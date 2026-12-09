@@ -32,6 +32,25 @@ export function formatarData(iso) {
   }).format(data);
 }
 
+export function formatarDataCurta(iso) {
+  if (!iso) return "sem data";
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return iso;
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Manaus",
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(data)
+      .map((parte) => [parte.type, parte.value]),
+  );
+  return `${partes.day}/${partes.month} ${partes.hour}:${partes.minute}`;
+}
+
 export function rotuloMedida(produto) {
   if (!produto.quantidade || !produto.unidade) return "";
   const q = produto.quantidade;

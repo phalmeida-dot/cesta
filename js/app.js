@@ -1,6 +1,6 @@
-import { buscar, criarIndice, fold } from "./busca.js";
+import { buscar, criarIndice, relevancia } from "./busca.js";
 import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
-import { formatarData, formatarPreco, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
+import { formatarData, formatarDataCurta, formatarPreco, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
 import { adicionar, alterarQtd, lerLista, limpar, remover, totais } from "./lista.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 
@@ -69,14 +69,11 @@ function filtrar(lista) {
   });
 }
 
-function parecePet(produto) {
-  return /\b(caes|cao|cachorro|gato|pet|racao)\b/.test(fold(`${produto.nome} ${produto.marca || ""}`));
-}
-
 function ordenar(lista) {
   const copia = [...lista];
-  const consultaPet = /\b(caes|cao|cachorro|gato|pet|racao)\b/.test(fold(estado.consulta));
-  const penalidade = (produto) => (!consultaPet && parecePet(produto) ? 1 : 0);
+  // Relevância primeiro (nome começa pelo termo / termo é o produto principal,
+  // depois ingredientes e complementos, pet no fim), preço dentro de cada grupo.
+  const rel = new Map(copia.map((produto) => [produto, relevancia(produto, estado.consulta)]));
   const chavePreco = (produto) => menorOferta(produto, estado.mercado).preco;
   const chaveBase = (produto) => {
     const oferta = menorOferta(produto, estado.mercado);
@@ -84,8 +81,8 @@ function ordenar(lista) {
   };
   if (estado.ordem === "base") {
     copia.sort((a, b) => {
-      const pa = penalidade(a) - penalidade(b);
-      if (pa) return pa;
+      const ra = rel.get(a) - rel.get(b);
+      if (ra) return ra;
       const ka = chaveBase(a);
       const kb = chaveBase(b);
       if (ka == null && kb == null) return chavePreco(a) - chavePreco(b);
@@ -94,7 +91,7 @@ function ordenar(lista) {
       return ka - kb || chavePreco(a) - chavePreco(b);
     });
   } else {
-    copia.sort((a, b) => penalidade(a) - penalidade(b) || chavePreco(a) - chavePreco(b));
+    copia.sort((a, b) => rel.get(a) - rel.get(b) || chavePreco(a) - chavePreco(b));
   }
   return copia;
 }
@@ -187,6 +184,22 @@ function cartao(produto) {
   return card;
 }
 
+function atualizarFadeFiltros() {
+  const barra = document.getElementById("filtros");
+  const rolo = barra.parentElement;
+  if (!rolo || !rolo.classList.contains("filtros-rolo")) return;
+  const sobra = barra.scrollWidth - barra.clientWidth;
+  rolo.classList.toggle("tem-antes", sobra > 2 && barra.scrollLeft > 2);
+  rolo.classList.toggle("tem-depois", sobra > 2 && barra.scrollLeft < sobra - 2);
+}
+
+function ligarFadeFiltros() {
+  const barra = document.getElementById("filtros");
+  barra.addEventListener("scroll", atualizarFadeFiltros, { passive: true });
+  window.addEventListener("resize", atualizarFadeFiltros);
+  if ("ResizeObserver" in window) new ResizeObserver(atualizarFadeFiltros).observe(barra);
+}
+
 function renderFiltros() {
   const barra = document.getElementById("filtros");
   barra.replaceChildren();
@@ -238,6 +251,7 @@ function renderFiltros() {
   select.append(new Option("Menor preço por kg/L", "base"));
   select.value = estado.ordem;
   barra.append(select);
+  atualizarFadeFiltros();
 }
 
 function renderSugestoes() {
@@ -529,7 +543,17 @@ function aplicarDocumento(doc) {
   estado.base = doc.produtos || [];
   montarIndice();
   const quando = document.getElementById("atualizado");
-  quando.textContent = doc.gerado_em ? `Atualizado ${formatarData(doc.gerado_em)}` : "Catálogo sem data";
+  if (doc.gerado_em) {
+    // No celular cabe "Atualizado 09/12 10:26"; a data completa fica no title.
+    quando.replaceChildren(
+      "Atualizado ",
+      el("span", { class: "so-estreito" }, [formatarDataCurta(doc.gerado_em)]),
+      el("span", { class: "so-largo" }, [formatarData(doc.gerado_em)]),
+    );
+    quando.title = `Atualizado ${formatarData(doc.gerado_em)}`;
+  } else {
+    quando.textContent = "Catálogo sem data";
+  }
   renderFiltros();
   renderFontes();
   renderResultados();
@@ -678,6 +702,7 @@ function ligar() {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
   ligarCupom();
+  ligarFadeFiltros();
 }
 
 ligar();

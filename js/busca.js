@@ -84,6 +84,44 @@ function mesmaMedida(produto, medida) {
   return Math.abs(produto.quantidade - medida.quantidade) / base < 0.03;
 }
 
+const PET = /\b(caes|cao|cachorro|cachorros|gata|gatas|gato|gatos|pet|pets|racao|racoes)\b/;
+
+function palavras(texto) {
+  return fold(texto).split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/**
+ * Nota de relevância (menor = mais relevante) para reordenar, nunca esconder:
+ *   0  o nome começa pelo termo, ou o termo é o produto principal
+ *      (o nome começa pela primeira palavra do termo),
+ *      por exemplo "Leite UHT Elegê Integral" para "leite integral"
+ *   2  o termo só aparece como ingrediente ou complemento
+ *      ("Sardinha com Óleo de Soja", "Biscoito de Arroz")
+ * Pet (ração, "para cães/gatos") soma 10 quando a busca não fala em pet.
+ */
+export function relevancia(produto, consulta) {
+  const q = fold(consulta).trim();
+  const medida = medidaDaConsulta(q);
+  const texto = medida ? q.replace(medida.bruto, " ") : q;
+  const termo = palavras(texto);
+  const conteudo = termo.filter((t) => !PARADAS.has(t) && !/^\d/.test(t));
+  const base = conteudo.length ? conteudo : termo;
+  let nota = 2;
+  if (base.length) {
+    let nome = palavras(produto.nome);
+    const marca = palavras(produto.marca || "");
+    if (marca.length && marca.length < nome.length && marca.every((t, i) => nome[i] === t) && !base.includes(marca[0])) {
+      nome = nome.slice(marca.length);
+    }
+    const comeca = termo.length && nome.length >= termo.length && termo.every((t, i) => nome[i] === t);
+    if (comeca || nome[0] === base[0]) nota = 0;
+  }
+  const pet = PET.test(palavras(`${produto.nome} ${produto.marca || ""}`).join(" "));
+  const consultaPet = PET.test(palavras(q).join(" "));
+  if (pet && !consultaPet) nota += 10;
+  return nota;
+}
+
 export function buscar(indice, consulta) {
   const q = fold(consulta).trim();
   if (q.length < 2) return [];
@@ -119,6 +157,13 @@ export function buscar(indice, consulta) {
     const comMedida = produtos.filter((item) => mesmaMedida(item.produto, medida));
     if (comMedida.length) produtos = comMedida;
   }
-  produtos.sort((a, b) => b.nota - a.nota || a.produto.nome.localeCompare(b.produto.nome, "pt"));
-  return produtos.map((item) => item.produto).slice(0, 80);
+  produtos.sort(
+    (a, b) =>
+      b.nota - a.nota ||
+      relevancia(a.produto, consulta) - relevancia(b.produto, consulta) ||
+      a.produto.nome.localeCompare(b.produto.nome, "pt"),
+  );
+  // Sem corte: a tela mostra 20 por vez ("Mostrar mais"). Cortar aqui por ordem
+  // alfabética escondia, por exemplo, todo "Leite ..." na busca "leite".
+  return produtos.map((item) => item.produto);
 }

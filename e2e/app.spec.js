@@ -102,3 +102,69 @@ test("funciona offline com o catálogo já aberto", async ({ page, context }, te
   await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("arroz");
   await expect(page.locator("#resultados .card").first()).toBeVisible();
 });
+
+async function nomesDosResultados(page) {
+  const mais = page.locator("#resultados button.mais");
+  for (let i = 0; i < 30 && (await mais.count()); i += 1) {
+    await mais.first().click();
+    await page.waitForTimeout(150);
+  }
+  return page.locator("#resultados .card h2.nome").allInnerTexts();
+}
+
+test("relevância: óleo primeiro, sardinha com óleo de soja depois", async ({ page }) => {
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
+  await expect(page.locator("#resultados .card").first()).toBeVisible();
+  const nomes = await nomesDosResultados(page);
+  expect(nomes[0]).toMatch(/^óleo de soja/i);
+  const sardinha = nomes.findIndex((nome) => /sardinha/i.test(nome));
+  if (sardinha >= 0) {
+    const ultimoOleo = nomes.map((nome) => /^óleo de soja/i.test(nome)).lastIndexOf(true);
+    expect(sardinha).toBeGreaterThan(ultimoOleo);
+  }
+});
+
+test("relevância: arroz para cães não fica no topo de arroz 5kg", async ({ page }) => {
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("arroz 5kg");
+  await expect(page.locator("#resultados .card").first()).toBeVisible();
+  const nomes = await nomesDosResultados(page);
+  expect(nomes[0]).toMatch(/^arroz/i);
+  expect(nomes[0]).not.toMatch(/cães|cachorro|gato|pet|ração/i);
+  expect(nomes.some((nome) => /cães/i.test(nome))).toBeTruthy();
+});
+
+test("relevância: leite integral começa por leite líquido", async ({ page }) => {
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("leite integral");
+  await expect(page.locator("#resultados .card").first()).toBeVisible();
+  const nomes = await nomesDosResultados(page);
+  expect(nomes[0]).toMatch(/^leite/i);
+  expect(nomes[0]).not.toMatch(/em pó|condensado|fermentado/i);
+  const resumo = await page.locator("#resumo").innerText();
+  expect(Number(resumo.match(/\d+/)[0])).toBe(nomes.length);
+});
+
+test("celular: data curta em uma linha e fade nos filtros de mercado", async ({ page }, testInfo) => {
+  const quando = page.locator("#atualizado");
+  await expect(quando).toContainText(/Atualizado/);
+  const linhas = await quando.evaluate((el) => {
+    const estilo = getComputedStyle(el);
+    return Math.round(el.getBoundingClientRect().height / parseFloat(estilo.lineHeight));
+  });
+  expect(linhas).toBe(1);
+  const texto = (await quando.innerText()).trim();
+  const rolo = page.locator(".filtros-rolo");
+  if (testInfo.project.name === "mobile") {
+    expect(texto).toMatch(/^Atualizado \d{2}\/\d{2} \d{2}:\d{2}$/);
+    await expect(rolo).toHaveClass(/tem-depois/);
+    await expect(rolo).not.toHaveClass(/tem-antes/);
+    await page.locator("#filtros").evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    await expect(rolo).toHaveClass(/tem-antes/);
+    await expect(rolo).not.toHaveClass(/tem-depois/);
+  } else if (testInfo.project.name === "desktop") {
+    expect(texto).toMatch(/^Atualizado \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}$/);
+  }
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+  expect(estouro).toBeFalsy();
+});

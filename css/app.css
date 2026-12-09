@@ -119,14 +119,15 @@ h1, h2, h3, p { margin: 0; }
   line-height: 1;
 }
 .tag { color: var(--faint); font-size: 0.82rem; margin-top: 3px; }
-.topo-meta { text-align: right; }
+.topo-meta { text-align: right; flex: 0 0 auto; }
 .quando {
   color: var(--muted);
   font-size: 0.75rem;
-  max-width: 9.2rem;
   line-height: 1.25;
   text-align: right;
+  white-space: nowrap;
 }
+.so-largo { display: none; }
 .aviso {
   margin-top: 8px;
   color: var(--muted);
@@ -193,6 +194,31 @@ h1 {
   scrollbar-width: none;
 }
 .filtros::-webkit-scrollbar, .sugestoes::-webkit-scrollbar { display: none; }
+/* Rolagem lateral dos filtros de mercado: fade suave na borda que ainda tem
+   conteúdo, para deixar claro que dá para arrastar. O JS liga/desliga cada lado. */
+.filtros-rolo { position: relative; max-width: var(--largura); margin: 0 auto; }
+.filtros-rolo::before,
+.filtros-rolo::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 4px;
+  width: 44px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 1;
+}
+.filtros-rolo::before {
+  left: 0;
+  background: linear-gradient(to right, var(--paper) 10%, rgba(243, 239, 230, 0));
+}
+.filtros-rolo::after {
+  right: 0;
+  background: linear-gradient(to left, var(--paper) 10%, rgba(243, 239, 230, 0));
+}
+.filtros-rolo.tem-antes::before,
+.filtros-rolo.tem-depois::after { opacity: 1; }
 .chip, .sugestoes button, select {
   flex: 0 0 auto;
   height: 38px;
@@ -481,7 +507,9 @@ dialog.cupom button {
 
 @media (min-width: 768px) {
   .topo { padding: 16px 28px 0; }
-  .quando { max-width: none; font-size: 0.86rem; }
+  .quando { font-size: 0.86rem; }
+  .so-estreito { display: none; }
+  .so-largo { display: inline; }
   .nav-topo {
     display: flex;
     gap: 8px;
@@ -509,6 +537,7 @@ dialog.cupom button {
 
 @media (min-width: 1100px) {
   .filtros { flex-wrap: wrap; overflow: visible; }
+  .filtros-rolo::before, .filtros-rolo::after { display: none; }
   .topo-linha, .aviso, .nav-topo { max-width: var(--largura); margin-left: auto; margin-right: auto; }
   .topo-linha { margin-right: auto; }
   .wordmark { font-size: 1.8rem; }
@@ -519,4 +548,5 @@ dialog.cupom button {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .filtros-rolo::before, .filtros-rolo::after { transition: none; }
 }
