@@ -1,7 +1,19 @@
 import { buscar, criarIndice, relevancia } from "./busca.js";
 import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
-import { formatarData, formatarDataCurta, formatarPreco, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
+import { formatarData, formatarDataCurta, formatarPreco, formatarReais, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
 import { adicionar, alterarQtd, lerLista, limpar, remover, totais } from "./lista.js";
+import {
+  agruparPorMercado,
+  distanciaDoMercado,
+  formatarDistancia,
+  lerLocalizacao,
+  linkComoChegar,
+  lojasDoMercado,
+  salvarLocalizacao,
+  temCoordenada,
+  haversineKm,
+} from "./lojas.js";
+import { carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, resultadosOrdenados } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
@@ -17,6 +29,10 @@ const estado = {
   ordem: "preco",
   limite: 20,
   timer: 0,
+  lojasPorMercado: new Map(),
+  posicao: null,
+  localStatus: "",
+  sefaz: null,
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -90,10 +106,34 @@ function ordenar(lista) {
       if (kb == null) return -1;
       return ka - kb || chavePreco(a) - chavePreco(b);
     });
+  } else if (estado.ordem === "perto" && estado.posicao) {
+    const dist = new Map(copia.map((produto) => [produto, distanciaDoProduto(produto)]));
+    copia.sort((a, b) => {
+      const ra = rel.get(a) - rel.get(b);
+      if (ra) return ra;
+      const da = dist.get(a);
+      const db = dist.get(b);
+      if (da == null && db == null) return chavePreco(a) - chavePreco(b);
+      if (da == null) return 1;
+      if (db == null) return -1;
+      return da - db || chavePreco(a) - chavePreco(b);
+    });
   } else {
     copia.sort((a, b) => rel.get(a) - rel.get(b) || chavePreco(a) - chavePreco(b));
   }
   return copia;
+}
+
+// Distância até a loja mais perto entre os mercados que têm o produto
+// (respeitando o filtro de mercado).
+function distanciaDoProduto(produto) {
+  let melhor = null;
+  for (const oferta of ofertasComparaveis(produto, estado.mercado)) {
+    if (oferta.pago) continue;
+    const d = distanciaDoMercado(estado.lojasPorMercado, oferta.mercado, estado.posicao);
+    if (d != null && (melhor == null || d < melhor)) melhor = d;
+  }
+  return melhor;
 }
 
 function foto(produto) {
@@ -114,6 +154,63 @@ function foto(produto) {
   return caixa;
 }
 
+const ICONE_PINO =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+const ICONE_ROTA =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19V8.5A2.5 2.5 0 0 1 8.5 6H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m14 3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="19" r="1.8" fill="currentColor"/></svg>';
+
+function icone(svg) {
+  const caixa = el("span", { class: "icone", "aria-hidden": "true" });
+  caixa.innerHTML = svg;
+  return caixa;
+}
+
+function linkRota(loja, texto = "Como chegar") {
+  const a = el("a", { class: "rota", href: linkComoChegar(loja), target: "_blank", rel: "noopener noreferrer" }, [icone(ICONE_ROTA), texto]);
+  a.setAttribute("aria-label", `${texto}: ${loja.nome}`);
+  return a;
+}
+
+// Linha compacta para a busca: distância da loja mais perto do mercado e "Como chegar".
+function linhaLocalOferta(mercado) {
+  const lojas = lojasDoMercado(estado.lojasPorMercado, mercado, estado.posicao);
+  if (!lojas.length) return null;
+  const perto = lojas[0];
+  const linha = el("p", { class: "local-oferta" });
+  if (estado.posicao && perto.distancia != null) {
+    const extra = lojas.length > 1 ? ` · ${lojas.length} lojas` : "";
+    linha.append(el("span", { class: "distancia" }, [icone(ICONE_PINO), `${formatarDistancia(perto.distancia)} em linha reta${extra}`]));
+  } else if (lojas.length > 1) {
+    linha.append(el("span", { class: "distancia sem-dist" }, [icone(ICONE_PINO), `${lojas.length} lojas`]));
+  }
+  linha.append(linkRota(perto));
+  return linha;
+}
+
+// Lista de lojas de um mercado (tela Mercados e lista de compras).
+function listaDeLojas(mercado, { compacta = false } = {}) {
+  const lojas = lojasDoMercado(estado.lojasPorMercado, mercado, estado.posicao);
+  if (!lojas.length) return null;
+  const ul = el("ul", { class: compacta ? "lojas compacta" : "lojas" });
+  for (const loja of lojas) {
+    const li = el("li", { class: "loja-item" });
+    const texto = el("div", { class: "loja-texto" });
+    texto.append(el("p", { class: "loja-nome" }, [loja.nome]));
+    texto.append(el("p", { class: "loja-endereco" }, [loja.endereco]));
+    li.append(texto);
+    const acoes = el("div", { class: "loja-acoes" });
+    if (estado.posicao && loja.distancia != null) {
+      acoes.append(el("span", { class: "distancia" }, [icone(ICONE_PINO), `${formatarDistancia(loja.distancia)} em linha reta`]));
+    } else if (estado.posicao) {
+      acoes.append(el("span", { class: "distancia sem-dist" }, ["distância indisponível"]));
+    }
+    acoes.append(linkRota(loja));
+    li.append(acoes);
+    ul.append(li);
+  }
+  return ul;
+}
+
 function linhaOferta(produto, oferta, menor) {
   const linha = el("div", { class: oferta.pago ? "oferta pago" : menor ? "oferta menor" : "oferta", "data-mercado": oferta.mercado });
   const info = el("div", { class: "oferta-info" });
@@ -131,6 +228,10 @@ function linhaOferta(produto, oferta, menor) {
     meta.append(el("s", {}, [formatarPreco(oferta.lista)]));
   }
   if (meta.childNodes.length) info.append(meta);
+  if (!oferta.pago) {
+    const local = linhaLocalOferta(oferta.mercado);
+    if (local) info.append(local);
+  }
   const bloco = el("div", { class: "oferta-preco" });
   bloco.append(el("p", { class: "preco" }, [formatarPreco(oferta.preco)]));
   if (oferta.url) {
@@ -249,6 +350,8 @@ function renderFiltros() {
   });
   select.append(new Option("Menor preço", "preco"));
   select.append(new Option("Menor preço por kg/L", "base"));
+  if (estado.posicao) select.append(new Option("Mais perto", "perto"));
+  if (estado.ordem === "perto" && !estado.posicao) estado.ordem = "preco";
   select.value = estado.ordem;
   barra.append(select);
   atualizarFadeFiltros();
@@ -303,6 +406,90 @@ function renderFontes() {
   faixa.textContent = texto;
 }
 
+const URL_SEFAZ = "https://buscapreco.sefaz.am.gov.br/home";
+
+function creditoSefaz(doc) {
+  const linha = el("p", { class: "sefaz-credito" });
+  const a = el("a", { href: doc?.url || URL_SEFAZ, target: "_blank", rel: "noopener noreferrer" }, ["Busca Preço AM, SEFAZ-AM"]);
+  linha.append("Fonte: ", a);
+  if (doc?.gerado_em) {
+    linha.append(" · consulta de ");
+    linha.append(el("span", { class: "so-estreito" }, [formatarDataCurta(doc.gerado_em)]));
+    linha.append(el("span", { class: "so-largo" }, [formatarData(doc.gerado_em)]));
+  }
+  return linha;
+}
+
+function cartaoSefazItem(item) {
+  const card = el("article", { class: "card sefaz-card" });
+  card.append(el("h3", { class: "sefaz-busca" }, [item.busca]));
+  const resultados = resultadosOrdenados(item);
+  if (!resultados.length) {
+    card.append(el("p", { class: "marca" }, ["Sem preço de nota fiscal nesta consulta."]));
+    return card;
+  }
+  const lista = el("ol", { class: "sefaz-lista" });
+  resultados.forEach((r, i) => {
+    const li = el("li", { class: i === 0 && resultados.length > 1 ? "sefaz-item menor" : "sefaz-item" });
+    const info = el("div", { class: "sefaz-info" });
+    const nome = el("p", { class: "loja" }, [r.estabelecimento || "Estabelecimento não informado"]);
+    if (i === 0 && resultados.length > 1) nome.append(el("span", { class: "selo" }, ["menor preço"]));
+    info.append(nome);
+    if (r.descricao) info.append(el("p", { class: "marca" }, [r.descricao]));
+    const endereco = [r.endereco, r.cep].filter(Boolean).join(" · ");
+    if (endereco) info.append(el("p", { class: "sefaz-endereco" }, [endereco]));
+    const acoes = el("p", { class: "local-oferta" });
+    if (r.ha) acoes.append(el("span", { class: "distancia" }, [r.ha]));
+    if (estado.posicao && temCoordenada(r)) {
+      acoes.append(el("span", { class: "distancia" }, [`${formatarDistancia(haversineKm(estado.posicao, r))} em linha reta`]));
+    }
+    const rota = temCoordenada(r)
+      ? `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`
+      : linkMapsEndereco(r);
+    acoes.append(
+      el("a", { class: "rota", href: rota, target: "_blank", rel: "noopener noreferrer" }, [icone(ICONE_ROTA), "Como chegar"]),
+    );
+    info.append(acoes);
+    const preco = el("div", { class: "oferta-preco" });
+    preco.append(el("p", { class: "preco" }, [formatarReais(Number(r.preco))]));
+    li.append(info, preco);
+    lista.append(li);
+  });
+  card.append(lista);
+  return card;
+}
+
+function cabecalhoSefaz(doc) {
+  const topo = el("div", { class: "sefaz-topo" });
+  topo.append(el("h2", { class: "secao" }, ["Notas fiscais (SEFAZ)"]));
+  topo.append(creditoSefaz(doc));
+  topo.append(el("p", { class: "sefaz-aviso" }, ["Preço praticado em nota fiscal; pode variar."]));
+  return topo;
+}
+
+function blocoSefazBusca(consulta) {
+  const itens = itensSefazParaConsulta(estado.sefaz, consulta);
+  if (!itens.length) return null;
+  const bloco = el("section", { class: "sefaz-bloco", "aria-label": "Notas fiscais (SEFAZ)" });
+  bloco.append(cabecalhoSefaz(estado.sefaz));
+  for (const item of itens) bloco.append(cartaoSefazItem(item));
+  return bloco;
+}
+
+function renderSefazMercados(painel) {
+  const doc = estado.sefaz;
+  if (!doc || !doc.itens.length) return;
+  const bloco = el("section", { class: "sefaz-bloco", "aria-label": "Notas fiscais (SEFAZ)" });
+  bloco.append(cabecalhoSefaz(doc));
+  bloco.append(
+    el("p", { class: "lead" }, [
+      `${doc.itens.length} ${doc.itens.length === 1 ? "item pesquisado" : "itens pesquisados"} nas notas fiscais. Na busca, eles aparecem junto com os preços dos sites.`,
+    ]),
+  );
+  for (const item of doc.itens) bloco.append(cartaoSefazItem(item));
+  painel.append(bloco);
+}
+
 function renderResultados() {
   renderSugestoes();
   const caixa = document.getElementById("resultados");
@@ -321,9 +508,16 @@ function renderResultados() {
     return;
   }
   const encontrados = ordenar(filtrar(buscar(estado.indice, consulta)));
+  const sefaz = blocoSefazBusca(consulta);
   if (!encontrados.length) {
-    resumo.textContent = `Nada encontrado para “${consulta}”.`;
-    caixa.append(el("p", { class: "vazio" }, ["Tente a marca, o EAN ou um termo mais curto."]));
+    resumo.textContent = "";
+    if (!sefaz) {
+      const vazio = el("div", { class: "vazio estado-vazio" });
+      vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
+      vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
+      caixa.append(vazio);
+    }
+    if (sefaz) caixa.append(sefaz);
     return;
   }
   resumo.textContent = `${encontrados.length} ${encontrados.length === 1 ? "produto" : "produtos"}`;
@@ -345,6 +539,7 @@ function renderResultados() {
       ),
     );
   }
+  if (sefaz) caixa.append(sefaz);
 }
 
 function renderLista() {
@@ -363,6 +558,17 @@ function renderLista() {
     banner.append(el("p", { class: "kicker" }, ["Mais barato para a lista inteira"]));
     banner.append(el("p", { class: "vencedor-nome" }, [conta.vencedor.mercado.nome]));
     banner.append(el("p", { class: "vencedor-preco" }, [formatarPreco(conta.vencedor.total)]));
+    const lojasVencedor = lojasDoMercado(estado.lojasPorMercado, conta.vencedor.mercado.id, estado.posicao);
+    if (lojasVencedor.length) {
+      const perto = lojasVencedor[0];
+      const linha = el("p", { class: "vencedor-local" });
+      if (estado.posicao && perto.distancia != null) {
+        const extra = lojasVencedor.length > 1 ? ` · loja mais perto de ${lojasVencedor.length}` : "";
+        linha.append(el("span", { class: "distancia" }, [icone(ICONE_PINO), `${formatarDistancia(perto.distancia)} em linha reta${extra}`]));
+      }
+      linha.append(linkRota(perto));
+      banner.append(linha);
+    }
     resumo.append(banner);
   } else {
     resumo.append(el("p", { class: "vazio" }, ["Nenhum mercado cobre a lista inteira com o estoque online desta coleta."]));
@@ -370,7 +576,10 @@ function renderLista() {
   const tabela = el("div", { class: "totais" });
   for (const linha of conta.linhas) {
     const row = el("div", { class: linha.completo ? "total-linha" : "total-linha incompleta" });
-    row.append(el("span", {}, [linha.mercado.nome]));
+    const nomeLinha = el("span", { class: "total-nome" }, [linha.mercado.nome]);
+    const dLinha = distanciaDoMercado(estado.lojasPorMercado, linha.mercado.id, estado.posicao);
+    if (dLinha != null) nomeLinha.append(el("small", { class: "distancia" }, [`${formatarDistancia(dLinha)} em linha reta`]));
+    row.append(nomeLinha);
     row.append(
       el("strong", {}, [
         linha.faltam ? `faltam ${linha.faltam}` : formatarPreco(linha.total),
@@ -432,6 +641,14 @@ function cartaoMercado(mercado) {
     if (coleta.erro) card.append(el("p", { class: "erro" }, [coleta.erro]));
     if (coleta.aviso) card.append(el("p", { class: "erro" }, [coleta.aviso]));
   }
+  const lojas = listaDeLojas(mercado.id);
+  if (lojas) {
+    const bloco = el("div", { class: "lojas-bloco" });
+    const n = estado.lojasPorMercado.get(mercado.id)?.length || 0;
+    bloco.append(el("p", { class: "lojas-titulo" }, [n === 1 ? "Endereço da loja" : `${n} lojas`]));
+    bloco.append(lojas);
+    card.append(bloco);
+  }
   if (mercado.site) {
     const link = el("a", { href: mercado.site, target: "_blank", rel: "noopener noreferrer" }, ["site da loja"]);
     card.append(link);
@@ -458,6 +675,7 @@ function renderMercados() {
   );
   painel.append(el("p", { class: "lead" }, ["Preços de nota fiscal, no site da SEFAZ. A busca de lá tem captcha e não entra na coleta."]));
   painel.append(buscaPreco);
+  renderSefazMercados(painel);
   painel.append(el("h2", { class: "secao" }, ["Com coleta automática"]));
   for (const mercado of estado.doc.mercados || []) painel.append(cartaoMercado(mercado));
   painel.append(el("h2", { class: "secao" }, ["Ainda sem fonte"]));
@@ -604,8 +822,28 @@ async function lerNota(link) {
 }
 
 let leitorQr = null;
+let cargaQr = null;
+
+// O leitor de QR (376 KB) só é baixado quando a pessoa abre o cupom.
+function carregarLeitorQr() {
+  if (window.Html5Qrcode) return Promise.resolve(true);
+  if (!cargaQr) {
+    cargaQr = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "vendor/html5-qrcode.min.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => {
+        cargaQr = null;
+        resolve(false);
+      };
+      document.head.append(script);
+    });
+  }
+  return cargaQr;
+}
 
 async function abrirCamera() {
+  if (!window.Html5Qrcode) await carregarLeitorQr();
   if (!window.Html5Qrcode) {
     statusCupom("A leitura pela câmera não carregou. Cole o link do QR.");
     return;
@@ -635,6 +873,7 @@ async function abrirCamera() {
 function ligarCupom() {
   const dialogo = document.getElementById("cupom");
   document.getElementById("abrir-cupom").addEventListener("click", () => {
+    carregarLeitorQr();
     document.getElementById("proxy-cupom").value = lerProxy();
     statusCupom("");
     dialogo.showModal();
@@ -660,6 +899,80 @@ function ligarCupom() {
     salvarProxy(document.getElementById("proxy-cupom").value);
     statusCupom("Endereço do proxy guardado neste aparelho.");
   });
+}
+
+function statusLocal(texto) {
+  const linha = document.getElementById("local-status");
+  if (!linha) return;
+  linha.textContent = texto || "";
+  linha.hidden = !texto;
+}
+
+function atualizarBotaoLocal() {
+  const botao = document.getElementById("usar-local");
+  const texto = document.getElementById("usar-local-texto");
+  if (!botao || !texto) return;
+  const ativo = !!estado.posicao;
+  botao.setAttribute("aria-pressed", ativo ? "true" : "false");
+  texto.textContent = ativo ? "Localização ativada" : "Usar minha localização";
+  botao.title = ativo ? "Toque para apagar sua localização deste aparelho" : "Usada só neste aparelho para calcular a distância até as lojas";
+}
+
+function redesenharTudo() {
+  renderFiltros();
+  renderResultados();
+  if (!document.getElementById("tela-lista").hidden) renderLista();
+  if (!document.getElementById("tela-mercados").hidden) renderMercados();
+}
+
+function pedirLocalizacao() {
+  if (estado.posicao) {
+    estado.posicao = null;
+    salvarLocalizacao(null);
+    statusLocal("Localização apagada deste aparelho.");
+    atualizarBotaoLocal();
+    redesenharTudo();
+    return;
+  }
+  if (!("geolocation" in navigator)) {
+    statusLocal("Este navegador não informa a localização. As lojas continuam com o link “Como chegar”.");
+    return;
+  }
+  const botao = document.getElementById("usar-local");
+  botao.disabled = true;
+  statusLocal("Pedindo sua localização…");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      botao.disabled = false;
+      estado.posicao = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      salvarLocalizacao(estado.posicao);
+      statusLocal("Distâncias em linha reta até você. Sua localização fica só neste aparelho.");
+      atualizarBotaoLocal();
+      redesenharTudo();
+    },
+    (erro) => {
+      botao.disabled = false;
+      const negada = erro && erro.code === 1;
+      statusLocal(
+        negada
+          ? "Localização não autorizada. O app segue normal, com o link “Como chegar” de cada loja."
+          : "Não consegui obter sua localização agora. Tente de novo ou use “Como chegar”.",
+      );
+      atualizarBotaoLocal();
+    },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
+  );
+}
+
+async function carregarLojas() {
+  try {
+    const resposta = await fetch("data/lojas.json", { cache: "no-cache" });
+    if (!resposta.ok) return;
+    const doc = await resposta.json();
+    estado.lojasPorMercado = agruparPorMercado(doc.lojas || []);
+  } catch {
+    estado.lojasPorMercado = new Map();
+  }
 }
 
 function ligar() {
@@ -703,10 +1016,20 @@ function ligar() {
   }
   ligarCupom();
   ligarFadeFiltros();
+  document.getElementById("usar-local")?.addEventListener("click", pedirLocalizacao);
+  estado.posicao = lerLocalizacao();
+  atualizarBotaoLocal();
 }
 
 ligar();
 renderSugestoes();
+carregarSefaz().then((doc) => {
+  estado.sefaz = doc;
+  if (doc && estado.doc) redesenharTudo();
+});
+carregarLojas().then(() => {
+  if (estado.doc) redesenharTudo();
+});
 carregar()
   .then(aplicarDocumento)
   .catch(() => {

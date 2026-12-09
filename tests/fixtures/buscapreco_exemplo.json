@@ -1,0 +1,21 @@
+{
+  "_comentario": "EXEMPLO SÓ PARA TESTES. Preços e estabelecimentos inventados; não é dado real e não deve ser publicado em data/.",
+  "gerado_em": "2026-12-09T07:00:00-04:00",
+  "fonte": "Busca Preço AM (SEFAZ-AM)",
+  "url": "https://buscapreco.sefaz.am.gov.br/home",
+  "itens": [
+    {
+      "busca": "óleo de soja 900ml",
+      "resultados": [
+        {"descricao": "OLEO SOJA EXEMPLO B 900ML", "preco": 8.49, "estabelecimento": "MERCADO EXEMPLO B", "endereco": "RUA EXEMPLO, 20, BAIRRO", "cep": "69000-000", "ha": "Há 2 dias 3 h 0 min"},
+        {"descricao": "OLEO SOJA EXEMPLO A 900ML", "preco": 7.19, "estabelecimento": "MERCADO EXEMPLO A", "endereco": "AV EXEMPLO, 10, BAIRRO", "cep": "69000-000", "ha": "Há 5 dias 11 h 10 min"}
+      ]
+    },
+    {
+      "busca": "arroz 5kg",
+      "resultados": [
+        {"descricao": "ARROZ EXEMPLO 5KG", "preco": 24.9, "estabelecimento": "MERCADO EXEMPLO C", "endereco": "RUA EXEMPLO, 30, BAIRRO", "cep": "69000-000", "ha": "Há 1 dia 2 h 5 min"}
+      ]
+    }
+  ]
+}

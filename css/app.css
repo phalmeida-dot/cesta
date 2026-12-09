@@ -550,3 +550,251 @@ dialog.cupom button {
   html { scroll-behavior: auto; }
   .filtros-rolo::before, .filtros-rolo::after { transition: none; }
 }
+
+/* ===== Ações: cupom e localização ===== */
+.acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: var(--largura);
+  margin: 10px auto 0;
+}
+.acao-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+@media (max-width: 359px) {
+  .acoes { grid-template-columns: 1fr; }
+}
+.acao-botao svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--green); }
+.acao-botao:hover { border-color: #cfc5b4; }
+.acao-botao:active { transform: scale(0.985); }
+.acao-botao[aria-pressed="true"] {
+  background: var(--mint);
+  border-color: #bcd8c6;
+  color: var(--green);
+}
+.acao-botao:disabled { opacity: 0.65; cursor: progress; }
+.local-status {
+  max-width: var(--largura);
+  margin: 8px auto 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+/* ===== Distância e "Como chegar" ===== */
+.icone { display: inline-flex; flex: 0 0 auto; }
+.icone svg { width: 15px; height: 15px; display: block; }
+.local-oferta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 0.82rem;
+}
+.distancia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.distancia.sem-dist { color: var(--faint); }
+.rota {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--green);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.rota:hover { text-decoration: underline; }
+.vencedor-local {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(247, 244, 238, 0.22);
+}
+.vencedor .distancia, .vencedor .rota { color: #f7f4ee; }
+.total-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.total-nome small { font-size: 0.8rem; font-weight: 400; }
+
+.lojas-bloco { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lojas-titulo {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.lojas { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.loja-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6f2ea;
+}
+.loja-texto { min-width: 0; }
+.loja-nome { font-weight: 650; font-size: 0.95rem; }
+.loja-endereco { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+.loja-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+  font-size: 0.84rem;
+}
+@media (max-width: 420px) {
+  .loja-item { flex-direction: column; }
+  .loja-acoes { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+}
+
+/* ===== Esqueleto de carregamento ===== */
+.esqueleto {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+.esqueleto span {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ece6da 0%, #f6f2ea 50%, #ece6da 100%);
+  background-size: 200% 100%;
+  animation: brilho 1.4s ease-in-out infinite;
+}
+.esqueleto span:nth-child(1) { width: 62%; height: 18px; }
+.esqueleto span:nth-child(2) { width: 38%; }
+.esqueleto span:nth-child(3) { width: 100%; height: 54px; border-radius: 14px; }
+@keyframes brilho {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* ===== Refinamento visual ===== */
+:root {
+  --shadow: 0 1px 2px rgba(28, 36, 31, 0.05), 0 6px 18px -12px rgba(28, 36, 31, 0.18);
+  --raio: 18px;
+}
+.topo { box-shadow: 0 1px 0 rgba(28, 36, 31, 0.02); }
+.card, .mercado, .item-lista, .totais { border-radius: var(--raio); }
+.card { transition: box-shadow 0.18s ease, border-color 0.18s ease; }
+.oferta { transition: background-color 0.16s ease; }
+.selo {
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-size: 0.7rem;
+  padding: 2px 8px 2px 6px;
+  gap: 3px;
+}
+.selo:not(.pago)::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: #cfe6d6;
+}
+.preco { font-size: 1.42rem; color: var(--ink); }
+.oferta .meta { font-size: 0.8rem; color: var(--faint); }
+.ponto { background: var(--green-2); }
+.ponto[data-mercado="patio_gourmet"],
+.ponto[data-mercado="atacadao_japiim"],
+.ponto[data-mercado="atacadao_cidade_nova"],
+.ponto[data-mercado="veneza"] { background: var(--green-2); }
+.ponto[data-mercado="cupom"] { background: var(--aviso); }
+.adicionar, .mais { transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease; }
+.adicionar:active, .mais:active { transform: scale(0.99); }
+.nav-baixo {
+  background: rgba(251, 248, 243, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -6px 18px -14px rgba(28, 36, 31, 0.25);
+}
+.nav-baixo button { transition: color 0.16s ease; }
+.nav-baixo button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  width: 44px;
+  height: 28px;
+  border-radius: 99px;
+  background: var(--mint);
+  z-index: -1;
+}
+.vazio {
+  text-align: center;
+  padding: 28px 18px;
+  background: rgba(251, 248, 243, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto span { animation: none; }
+  .acao-botao, .card, .oferta, .adicionar, .mais, .nav-baixo button { transition: none; }
+}
+.estado-vazio .estado-titulo {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+/* ===== Notas fiscais (SEFAZ) ===== */
+.sefaz-bloco {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.sefaz-bloco .secao { margin-top: 0; }
+.sefaz-credito { color: var(--muted); font-size: 0.86rem; }
+.sefaz-credito a { font-weight: 650; }
+.sefaz-aviso {
+  display: inline-block;
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--aviso-bg);
+  color: #5c4310;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.sefaz-card { padding: 14px; }
+.sefaz-busca { font-size: 1.02rem; font-weight: 650; letter-spacing: -0.01em; }
+.sefaz-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.sefaz-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f6f2ea;
+}
+.sefaz-item.menor { background: var(--mint); }
+.sefaz-info { min-width: 0; }
+.sefaz-endereco { color: var(--muted); font-size: 0.84rem; margin-top: 2px; }

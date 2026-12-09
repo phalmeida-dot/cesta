@@ -1,4 +1,4 @@
-const CACHE = "cesta-v3";
+const CACHE = "cesta-v5";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,6 +12,8 @@ const SHELL = [
   "./js/busca.js",
   "./js/formato.js",
   "./js/lista.js",
+  "./js/lojas.js",
+  "./js/sefaz.js",
   "./js/nfce.js",
   "./js/cupons.js",
   "./vendor/fuse.min.js",
@@ -23,6 +25,7 @@ const SHELL = [
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
   "./data/precos.json",
+  "./data/lojas.json",
 ];
 
 self.addEventListener("install", (event) => {

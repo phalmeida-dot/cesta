@@ -168,3 +168,135 @@ test("celular: data curta em uma linha e fade nos filtros de mercado", async ({ 
   const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(estouro).toBeFalsy();
 });
+
+const CENTRO = { latitude: -3.1316, longitude: -60.0233 };
+
+test.describe("localização e distância", () => {
+  test.use({ geolocation: CENTRO, permissions: ["geolocation"] });
+
+  test("usar minha localização mostra distância em linha reta e Como chegar", async ({ page }) => {
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja soya");
+    await expect(page.locator("#resultados .card").first()).toBeVisible();
+    await expect(page.locator("#resultados").getByText("em linha reta")).toHaveCount(0);
+    await page.getByRole("button", { name: "Usar minha localização" }).click();
+    await expect(page.locator("#usar-local")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#local-status")).toContainText("linha reta");
+    const distancias = await page.locator("#resultados .local-oferta .distancia").allInnerTexts();
+    expect(distancias.length).toBeGreaterThan(0);
+    for (const d of distancias) expect(d).toMatch(/\d+(,\d)? (km|m) em linha reta/);
+    const rotas = page.locator("#resultados .local-oferta .rota");
+    expect(await rotas.count()).toBeGreaterThan(0);
+    for (const href of await rotas.evaluateAll((as) => as.map((a) => a.href))) {
+      expect(href).toMatch(/^https:\/\/www\.google\.com\/maps\/(dir|search)\/\?api=1/);
+    }
+    await expect(page.getByRole("option", { name: "Mais perto" })).toHaveCount(1);
+    const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    expect(estouro).toBeFalsy();
+  });
+
+  test("lista mostra a distância do mercado mais barato e Mercados lista as lojas", async ({ page }) => {
+    await page.getByRole("button", { name: "Usar minha localização" }).click();
+    await expect(page.locator("#usar-local")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja soya");
+    const card = page.locator("#resultados .card").filter({ hasText: "Óleo de Soja SOYA" }).first();
+    await card.getByRole("button", { name: "Adicionar à lista" }).click();
+    await page.locator("[data-tela=lista]:visible").first().click();
+    await expect(page.locator(".vencedor")).toBeVisible();
+    await expect(page.locator(".vencedor .vencedor-local")).toContainText("em linha reta");
+    await page.locator("[data-tela=mercados]:visible").first().click();
+    await expect(page.locator("#painel-mercados .loja-item")).toHaveCount(10);
+    await expect(page.locator("#painel-mercados .loja-item .distancia:not(.sem-dist)")).toHaveCount(8);
+    const semCoord = page.locator("#painel-mercados .loja-item").filter({ hasText: "Djalma Batista" });
+    await expect(semCoord.locator(".rota")).toHaveAttribute("href", /maps\/search/);
+  });
+
+  test("ordenar por mais perto coloca a loja mais próxima primeiro", async ({ page }) => {
+    await page.getByRole("button", { name: "Usar minha localização" }).click();
+    await expect(page.locator("#usar-local")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("leite");
+    await expect(page.locator("#resultados .card").first()).toBeVisible();
+    await page.getByLabel("Ordenar").selectOption("perto");
+    await page.waitForTimeout(300);
+    const textos = await page.locator("#resultados .card").evaluateAll((cards) =>
+      cards.map((c) => {
+        const ds = [...c.querySelectorAll(".local-oferta .distancia")]
+          .map((d) => d.textContent.match(/(\d+(?:,\d+)?) (km|m)/))
+          .filter(Boolean)
+          .map((m) => (m[2] === "m" ? Number(m[1].replace(",", ".")) / 1000 : Number(m[1].replace(",", "."))));
+        return ds.length ? Math.min(...ds) : null;
+      }),
+    );
+    const comDist = textos.filter((d) => d != null);
+    for (let i = 1; i < comDist.length; i += 1) expect(comDist[i]).toBeGreaterThanOrEqual(comDist[i - 1] - 0.05);
+  });
+});
+
+test("localização negada não quebra o app", async ({ browser }, testInfo) => {
+  const ctx = await browser.newContext({ permissions: [], viewport: testInfo.project.use.viewport });
+  const page = await ctx.newPage();
+  const erros = [];
+  page.on("pageerror", (e) => erros.push(e.message));
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (_ok, falha) => falha && falha({ code: 1, message: "negada" });
+  });
+  await page.goto("/");
+  await page.waitForFunction(() => window.__cestaPronto === true);
+  await page.getByRole("button", { name: "Usar minha localização" }).click();
+  await expect(page.locator("#local-status")).toContainText("não autorizada");
+  await expect(page.locator("#usar-local")).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("arroz");
+  await expect(page.locator("#resultados .card").first()).toBeVisible();
+  await expect(page.locator("#resultados .rota").first()).toBeVisible();
+  expect(erros).toEqual([]);
+  await ctx.close();
+});
+
+test.describe("notas fiscais (SEFAZ)", () => {
+  const exemplo = require("fs").readFileSync("tests/fixtures/buscapreco_exemplo.json", "utf8");
+  test.use({ serviceWorkers: "block" });
+
+  test("busca mostra os resultados da SEFAZ ordenados por preço", async ({ page }) => {
+    await page.context().route("**/data/buscapreco.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: exemplo }),
+    );
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
+    const bloco = page.locator("#resultados .sefaz-bloco");
+    await expect(bloco).toBeVisible();
+    await expect(bloco.getByRole("heading", { name: "Notas fiscais (SEFAZ)" })).toBeVisible();
+    await expect(bloco).toContainText("Fonte: Busca Preço AM, SEFAZ-AM");
+    await expect(bloco).toContainText("Preço praticado em nota fiscal; pode variar.");
+    const precos = await bloco.locator(".sefaz-item .preco").allInnerTexts();
+    expect(precos.map((p) => p.replace(/\s/g, " "))).toEqual(["R$ 7,19", "R$ 8,49"]);
+    await expect(bloco.locator(".sefaz-item").first()).toContainText("MERCADO EXEMPLO A");
+    await expect(bloco.locator(".sefaz-item").first()).toContainText("Há 5 dias 11 h 10 min");
+    await expect(bloco.locator(".rota").first()).toHaveAttribute("href", /google\.com\/maps\/search/);
+  });
+
+  test("sem o arquivo, o app segue normal e a tela Mercados não mostra a seção", async ({ page }) => {
+    await page.context().route("**/data/buscapreco.json", (route) => route.fulfill({ status: 404, body: "" }));
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
+    await expect(page.locator("#resultados .card").first()).toBeVisible();
+    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    await page.locator("[data-tela=mercados]:visible").first().click();
+    await expect(page.locator("#painel-mercados .sefaz-bloco")).toHaveCount(0);
+    expect(erros).toEqual([]);
+  });
+
+  test("tela Mercados lista a cesta da SEFAZ quando o arquivo existe", async ({ page }) => {
+    await page.context().route("**/data/buscapreco.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: exemplo }),
+    );
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
+    await page.locator("[data-tela=mercados]:visible").first().click();
+    const bloco = page.locator("#painel-mercados .sefaz-bloco");
+    await expect(bloco).toBeVisible();
+    await expect(bloco.locator(".sefaz-card")).toHaveCount(2);
+  });
+});

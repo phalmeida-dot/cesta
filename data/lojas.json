@@ -1,0 +1,107 @@
+{
+  "versao": 1,
+  "levantado_em": "2026-12-09",
+  "observacao": "Endereços e coordenadas só de fontes reais, com a fonte de cada loja. Loja sem coordenada confirmada fica com lat/lng nulos e mostra só o link de busca do Google Maps. O preço da Nova Era, do Pátio Gourmet e do Veneza é o do site de cada rede, não de uma loja específica.",
+  "lojas": [
+    {
+      "id": "nova_era_parque_dez",
+      "mercado": "nova_era",
+      "nome": "Super Nova Era – Parque Dez de Novembro",
+      "endereco": "Avenida Governador José Lindoso, 3007 – Parque Dez de Novembro, Manaus – AM, 69055-010",
+      "lat": -3.0660284,
+      "lng": -59.9904148,
+      "fonte": "API VTEX de pontos de retirada de www.supernovaera.com.br (/api/checkout/pub/pickup-points), ponto 'Retirada Nova Era - Parque Dez de Novembro 3007'; mesmo endereço no rodapé do site",
+      "fonte_url": "https://www.supernovaera.com.br/api/checkout/pub/pickup-points?geoCoordinates=-60.0233;-3.1316"
+    },
+    {
+      "id": "patio_adrianopolis",
+      "mercado": "patio_gourmet",
+      "nome": "Pátio Gourmet – Adrianópolis",
+      "endereco": "Rua Terezina, 351 – Adrianópolis, Manaus – AM, 69057-070",
+      "lat": -3.111932,
+      "lng": -60.01502,
+      "fonte": "Página oficial 'Nossas lojas' do Pátio Gourmet e API VTEX de pontos de retirada (ponto 'Pátio Gourmet - Adrianópolis')",
+      "fonte_url": "https://www.patiogourmet.com.br/nossas-lojas/"
+    },
+    {
+      "id": "patio_djalma_batista",
+      "mercado": "patio_gourmet",
+      "nome": "Pátio Gourmet – Djalma Batista",
+      "endereco": "Av. Djalma Batista, 1375 – Chapada, Manaus – AM, 69053-000",
+      "lat": null,
+      "lng": null,
+      "fonte": "Página oficial 'Nossas lojas' do Pátio Gourmet (endereço). Sem coordenada confirmada.",
+      "fonte_url": "https://www.patiogourmet.com.br/nossas-lojas/"
+    },
+    {
+      "id": "patio_morada_do_sol",
+      "mercado": "patio_gourmet",
+      "nome": "Pátio Gourmet – Morada do Sol",
+      "endereco": "Av. Via Láctea, 825 – Aleixo, Manaus – AM, 69060-085",
+      "lat": null,
+      "lng": null,
+      "fonte": "Página oficial 'Nossas lojas' do Pátio Gourmet (endereço). Sem coordenada confirmada.",
+      "fonte_url": "https://www.patiogourmet.com.br/nossas-lojas/"
+    },
+    {
+      "id": "atacadao_japiim",
+      "mercado": "atacadao_japiim",
+      "nome": "Atacadão – Manaus Japiim",
+      "endereco": "Avenida Rodrigo Otávio, 900 – Japiim, Manaus – AM, 69077-000",
+      "lat": -3.114358901977539,
+      "lng": -59.9824104309082,
+      "fonte": "API VTEX de pontos de retirada de www.atacadao.com.br, ponto 'Atacadão - MANAUS JAPIIM' (seller atacadaobr286)",
+      "fonte_url": "https://www.atacadao.com.br/api/checkout/pub/pickup-points?geoCoordinates=-60.0233;-3.1316"
+    },
+    {
+      "id": "atacadao_cidade_nova",
+      "mercado": "atacadao_cidade_nova",
+      "nome": "Atacadão – Manaus Cidade Nova",
+      "endereco": "Avenida Max Teixeira, 3856 – Cidade Nova, Manaus – AM, 69090-002",
+      "lat": -3.0358098,
+      "lng": -59.9928884,
+      "fonte": "API VTEX de pontos de retirada de www.atacadao.com.br, ponto 'Atacadão - MANAUS CIDADE NOVA' (seller atacadaobr149)",
+      "fonte_url": "https://www.atacadao.com.br/api/checkout/pub/pickup-points?geoCoordinates=-60.0233;-3.1316"
+    },
+    {
+      "id": "veneza_parque_10",
+      "mercado": "veneza",
+      "nome": "Super Veneza – Parque 10",
+      "endereco": "Av. Tancredo Neves, 915 – Parque 10, Manaus – AM",
+      "lat": -3.06978,
+      "lng": -60.005871,
+      "fonte": "Página oficial 'Nossas lojas' do Super Veneza: endereço na lista e coordenada do marcador 'Super Veneza' no mapa da página",
+      "fonte_url": "https://superveneza.com/nossas-lojas/"
+    },
+    {
+      "id": "veneza_express_lago_azul",
+      "mercado": "veneza",
+      "nome": "Veneza Express – Lago Azul",
+      "endereco": "Av. Torquato Tapajós, 13118 – Lago Azul, Manaus – AM",
+      "lat": -2.969059,
+      "lng": -60.015466,
+      "fonte": "Página oficial 'Nossas lojas' do Super Veneza: endereço na lista e coordenada do marcador 'Veneza Express' no mapa da página",
+      "fonte_url": "https://superveneza.com/nossas-lojas/"
+    },
+    {
+      "id": "veneza_centro",
+      "mercado": "veneza",
+      "nome": "Veneza Centro",
+      "endereco": "Av. Joaquim Nabuco, 2167 – Centro, Manaus – AM",
+      "lat": -3.122884,
+      "lng": -60.020584,
+      "fonte": "Página oficial 'Nossas lojas' do Super Veneza: endereço na lista e coordenada do marcador 'Veneza Centro' no mapa da página",
+      "fonte_url": "https://superveneza.com/nossas-lojas/"
+    },
+    {
+      "id": "veneza_ponta_negra",
+      "mercado": "veneza",
+      "nome": "Veneza – Ponta Negra (Tarumã)",
+      "endereco": "Av. do Turismo, 116 – Tarumã, Manaus – AM",
+      "lat": -3.068078,
+      "lng": -60.093537,
+      "fonte": "Página oficial 'Nossas lojas' do Super Veneza: endereço na lista e coordenada do marcador 'Ponta Negra' no mapa da página",
+      "fonte_url": "https://superveneza.com/nossas-lojas/"
+    }
+  ]
+}
