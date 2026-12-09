@@ -299,4 +299,20 @@ test.describe("notas fiscais (SEFAZ)", () => {
     await expect(bloco).toBeVisible();
     await expect(bloco.locator(".sefaz-card")).toHaveCount(2);
   });
+  test("arquivo vazio publicado (gerado_em nulo, itens vazio) esconde a seção SEFAZ", async ({ page }) => {
+    const falhas = [];
+    page.on("response", (r) => {
+      if (r.status() >= 400) falhas.push(`${r.status()} ${r.url()}`);
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
+    await page.waitForTimeout(500);
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
+    await expect(page.locator("#resultados .card").first()).toBeVisible();
+    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    await page.locator("[data-tela=mercados]:visible").first().click();
+    await expect(page.locator("#painel-mercados")).toBeVisible();
+    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    expect(falhas).toEqual([]);
+  });
 });

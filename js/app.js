@@ -13,7 +13,7 @@ import {
   temCoordenada,
   haversineKm,
 } from "./lojas.js";
-import { carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, resultadosOrdenados } from "./sefaz.js";
+import { carregarSefaz, sefazDisponivel, itensSefazParaConsulta, linkMapsEndereco, resultadosOrdenados } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
@@ -478,7 +478,7 @@ function blocoSefazBusca(consulta) {
 
 function renderSefazMercados(painel) {
   const doc = estado.sefaz;
-  if (!doc || !doc.itens.length) return;
+  if (!sefazDisponivel(doc)) return;
   const bloco = el("section", { class: "sefaz-bloco", "aria-label": "Notas fiscais (SEFAZ)" });
   bloco.append(cabecalhoSefaz(doc));
   bloco.append(

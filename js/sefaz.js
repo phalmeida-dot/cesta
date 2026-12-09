@@ -22,8 +22,13 @@ function combina(palavraConsulta, palavrasItem) {
 
 // Itens da cesta da SEFAZ cuja busca contém todas as palavras da consulta
 // (ou o contrário, quando a consulta é mais longa que o item).
+// O arquivo vazio publicado no repositório (gerado_em nulo, itens vazio) não mostra a seção.
+export function sefazDisponivel(doc) {
+  return Boolean(doc && doc.gerado_em && Array.isArray(doc.itens) && doc.itens.length);
+}
+
 export function itensSefazParaConsulta(doc, consulta) {
-  if (!doc || !Array.isArray(doc.itens)) return [];
+  if (!sefazDisponivel(doc)) return [];
   const q = palavrasSefaz(consulta);
   if (!q.length || fold(consulta).trim().length < 2) return [];
   return doc.itens.filter((item) => {

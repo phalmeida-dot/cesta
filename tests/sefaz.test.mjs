@@ -29,3 +29,16 @@ test("link do mapa usa o endereço", () => {
   assert.match(href, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
   assert.match(decodeURIComponent(href), /MERCADO EXEMPLO B, RUA EXEMPLO, 20/);
 });
+
+test("arquivo vazio publicado (gerado_em nulo, itens vazio) esconde a seção SEFAZ", async () => {
+  
+  const { sefazDisponivel } = await import("../js/sefaz.js");
+  const vazio = JSON.parse(readFileSync(new URL("../data/buscapreco.json", import.meta.url), "utf8"));
+  assert.deepEqual(vazio, { gerado_em: null, fonte: "Busca Preço AM (SEFAZ-AM)", url: "https://buscapreco.sefaz.am.gov.br/home", itens: [] });
+  assert.equal(sefazDisponivel(vazio), false);
+  assert.equal(itensSefazParaConsulta(vazio, "óleo de soja").length, 0);
+  const exemplo = JSON.parse(readFileSync(new URL("./fixtures/buscapreco_exemplo.json", import.meta.url), "utf8"));
+  assert.equal(sefazDisponivel({ ...exemplo, gerado_em: null }), false);
+  assert.equal(sefazDisponivel({ ...exemplo, itens: [] }), false);
+  assert.equal(sefazDisponivel(exemplo), true);
+});
