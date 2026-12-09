@@ -1,4 +1,4 @@
-const CACHE = "cesta-v5";
+const CACHE = "cesta-v6";
 const SHELL = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const SHELL = [
   "./js/lista.js",
   "./js/lojas.js",
   "./js/sefaz.js",
+  "./js/amazon.js",
   "./js/nfce.js",
   "./js/cupons.js",
   "./vendor/fuse.min.js",

@@ -316,3 +316,48 @@ test.describe("notas fiscais (SEFAZ)", () => {
     expect(falhas).toEqual([]);
   });
 });
+
+test.describe("comparativo Amazon", () => {
+  const exemploAmazon = require("fs").readFileSync("tests/fixtures/amazon_exemplo.json", "utf8");
+  test.use({ serviceWorkers: "block" });
+
+  test("cada produto tem o link Buscar na Amazon, mesmo sem dados", async ({ page }) => {
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
+    const link = page.locator("#resultados .card .amazon-link").first();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", /^https:\/\/www\.amazon\.com\.br\/s\?k=/);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(page.locator(".amazon-bloco")).toHaveCount(0);
+    const largura = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(largura).toBeLessThanOrEqual(0);
+  });
+
+  test("com data/amazon.json mostra preço, Prime, Frete grátis, Similar e link direto", async ({ page }) => {
+    await page.context().route("**/data/amazon.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: exemploAmazon }),
+    );
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
+    const bloco = page.locator(".amazon-bloco");
+    await expect(bloco).toBeVisible();
+    await expect(bloco.getByRole("heading", { name: "Amazon Brasil" })).toBeVisible();
+    const precos = await bloco.locator(".sefaz-item .preco").allInnerTexts();
+    expect(precos.map((p) => p.replace(/\s/g, " "))).toEqual(["R$ 7,50", "R$ 8,90"]);
+    await expect(bloco.locator(".selo-amz.prime")).toHaveCount(1);
+    await expect(bloco.locator(".selo-amz.frete")).toHaveCount(2);
+    await expect(bloco.locator(".selo-amz.similar")).toHaveCount(1);
+    await expect(bloco.locator("a.rota").first()).toHaveAttribute("href", "https://www.amazon.com.br/dp/B000000001");
+  });
+
+  test("arquivo ausente não gera erro de página", async ({ page }) => {
+    await page.context().route("**/data/amazon.json", (route) => route.fulfill({ status: 404, body: "" }));
+    const erros = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("arroz 5kg");
+    await expect(page.locator("#resultados .card").first()).toBeVisible();
+    expect(erros).toEqual([]);
+  });
+});

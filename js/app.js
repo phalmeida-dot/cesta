@@ -13,6 +13,7 @@ import {
   temCoordenada,
   haversineKm,
 } from "./lojas.js";
+import { amazonDisponivel, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazon } from "./amazon.js";
 import { carregarSefaz, sefazDisponivel, itensSefazParaConsulta, linkMapsEndereco, resultadosOrdenados } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 
@@ -33,6 +34,7 @@ const estado = {
   posicao: null,
   localStatus: "",
   sefaz: null,
+  amazon: null,
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -282,6 +284,12 @@ function cartao(produto) {
     [naLista ? "Na lista" : "Adicionar à lista"],
   );
   card.append(botao);
+  card.append(
+    el("a", { class: "amazon-link", href: linkBuscaAmazon(produto.nome), target: "_blank", rel: "noopener noreferrer" }, [
+      "Buscar na Amazon",
+      el("span", { class: "so-leitor" }, [" (abre a Amazon Brasil em outra aba)"]),
+    ]),
+  );
   return card;
 }
 
@@ -490,6 +498,54 @@ function renderSefazMercados(painel) {
   painel.append(bloco);
 }
 
+function cartaoAmazonItem(item) {
+  const card = el("article", { class: "card amazon-card" });
+  card.append(el("h3", { class: "sefaz-busca" }, [item.busca]));
+  const lista = el("ol", { class: "sefaz-lista" });
+  ofertasAmazon(item).forEach((r, i, todas) => {
+    const li = el("li", { class: i === 0 && todas.length > 1 ? "sefaz-item menor" : "sefaz-item" });
+    const info = el("div", { class: "sefaz-info" });
+    const selos = el("p", { class: "loja" }, [r.titulo]);
+    info.append(selos);
+    const marcas = el("p", { class: "amazon-selos" });
+    if (r.prime) marcas.append(el("span", { class: "selo-amz prime" }, ["Prime"]));
+    if (r.frete_gratis) marcas.append(el("span", { class: "selo-amz frete" }, ["Frete grátis"]));
+    if (r.similar) marcas.append(el("span", { class: "selo-amz similar" }, ["Similar"]));
+    if (marcas.childNodes.length) info.append(marcas);
+    info.append(
+      el("p", { class: "local-oferta" }, [
+        el("a", { class: "rota", href: r.url, target: "_blank", rel: "noopener noreferrer" }, ["Ver na Amazon"]),
+      ]),
+    );
+    const preco = el("div", { class: "oferta-preco" });
+    preco.append(el("p", { class: "preco" }, [formatarReais(Number(r.preco))]));
+    li.append(info, preco);
+    lista.append(li);
+  });
+  card.append(lista);
+  return card;
+}
+
+function blocoAmazonBusca(consulta) {
+  const itens = itensAmazonParaConsulta(estado.amazon, consulta);
+  if (!itens.length) return null;
+  const bloco = el("section", { class: "sefaz-bloco amazon-bloco", "aria-label": "Amazon Brasil" });
+  const topo = el("div", { class: "sefaz-topo" });
+  topo.append(el("h2", { class: "secao" }, ["Amazon Brasil"]));
+  const cred = el("p", { class: "sefaz-credito" });
+  cred.append("Fonte: ", el("a", { href: estado.amazon.url || "https://www.amazon.com.br/", target: "_blank", rel: "noopener noreferrer" }, ["amazon.com.br"]));
+  if (estado.amazon.gerado_em) {
+    cred.append(" · consulta de ");
+    cred.append(el("span", { class: "so-estreito" }, [formatarDataCurta(estado.amazon.gerado_em)]));
+    cred.append(el("span", { class: "so-largo" }, [formatarData(estado.amazon.gerado_em)]));
+  }
+  topo.append(cred);
+  topo.append(el("p", { class: "sefaz-aviso" }, ["Preço, Prime e frete podem mudar; confira na Amazon."]));
+  bloco.append(topo);
+  for (const item of itens) bloco.append(cartaoAmazonItem(item));
+  return bloco;
+}
+
 function renderResultados() {
   renderSugestoes();
   const caixa = document.getElementById("resultados");
@@ -509,15 +565,18 @@ function renderResultados() {
   }
   const encontrados = ordenar(filtrar(buscar(estado.indice, consulta)));
   const sefaz = blocoSefazBusca(consulta);
+  const amazon = blocoAmazonBusca(consulta);
   if (!encontrados.length) {
     resumo.textContent = "";
-    if (!sefaz) {
+    if (!sefaz && !amazon) {
       const vazio = el("div", { class: "vazio estado-vazio" });
       vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
       vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
       caixa.append(vazio);
     }
+    if (amazon) caixa.append(amazon);
     if (sefaz) caixa.append(sefaz);
+    if (!sefaz && !amazon) caixa.append(el("a", { class: "amazon-link vazio-amazon", href: linkBuscaAmazon(consulta), target: "_blank", rel: "noopener noreferrer" }, ["Buscar na Amazon"]));
     return;
   }
   resumo.textContent = `${encontrados.length} ${encontrados.length === 1 ? "produto" : "produtos"}`;
@@ -539,6 +598,7 @@ function renderResultados() {
       ),
     );
   }
+  if (amazon) caixa.append(amazon);
   if (sefaz) caixa.append(sefaz);
 }
 
@@ -1023,6 +1083,10 @@ function ligar() {
 
 ligar();
 renderSugestoes();
+carregarAmazon().then((doc) => {
+  estado.amazon = amazonDisponivel(doc) ? doc : null;
+  if (estado.amazon && estado.doc) redesenharTudo();
+});
 carregarSefaz().then((doc) => {
   estado.sefaz = doc;
   if (doc && estado.doc) redesenharTudo();

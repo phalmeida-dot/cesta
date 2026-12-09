@@ -1,0 +1,16 @@
+{
+  "_comentario": "EXEMPLO SÓ PARA TESTES. Produtos, preços e links inventados; não é dado real e não deve ser publicado em data/.",
+  "gerado_em": "2026-12-09T07:00:00-04:00",
+  "fonte": "Amazon Brasil",
+  "url": "https://www.amazon.com.br/",
+  "itens": [
+    {
+      "busca": "óleo de soja 900ml",
+      "resultados": [
+        {"titulo": "Óleo de Soja EXEMPLO B 900ml", "preco": 8.9, "url": "https://www.amazon.com.br/dp/B000000002", "prime": false, "frete_gratis": true, "similar": true},
+        {"titulo": "Óleo de Soja EXEMPLO A 900ml", "preco": 7.5, "url": "https://www.amazon.com.br/dp/B000000001", "prime": true, "frete_gratis": true, "similar": false},
+        {"titulo": "Link de outro site (deve ser ignorado)", "preco": 1.0, "url": "https://exemplo.invalid/p", "prime": true, "frete_gratis": true, "similar": false}
+      ]
+    }
+  ]
+}

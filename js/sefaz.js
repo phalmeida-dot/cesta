@@ -29,9 +29,14 @@ export function sefazDisponivel(doc) {
 
 export function itensSefazParaConsulta(doc, consulta) {
   if (!sefazDisponivel(doc)) return [];
+  return itensPorConsulta(doc.itens, consulta);
+}
+
+// Itens (com campo "busca") que combinam com a consulta do usuário.
+export function itensPorConsulta(itens, consulta) {
   const q = palavrasSefaz(consulta);
   if (!q.length || fold(consulta).trim().length < 2) return [];
-  return doc.itens.filter((item) => {
+  return itens.filter((item) => {
     const b = palavrasSefaz(item.busca || "");
     if (!b.length) return false;
     const consultaNoItem = q.every((t) => combina(t, b));
