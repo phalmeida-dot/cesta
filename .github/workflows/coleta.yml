@@ -1,0 +1,60 @@
+name: Coleta diária
+
+# 10:00 UTC = 06:00 em Manaus (AMT, UTC−4, sem horário de verão).
+on:
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: coleta-cesta
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+      - name: Coletar catálogo
+        run: python -m collector
+      - name: Commit do catálogo
+        run: |
+          git config user.name "cesta-coleta"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/precos.json
+          if [ -d data/partes ]; then git add -A data/partes; fi
+          if git diff --cached --quiet; then
+            echo "Catálogo idêntico ao que já está no repositório."
+          else
+            git commit -m "coleta: atualiza preços"
+            git push
+          fi
+      - name: Montar o site
+        run: |
+          mkdir -p _site
+          cp index.html sw.js manifest.webmanifest _site/
+          cp -r css js vendor icons data _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: coletar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

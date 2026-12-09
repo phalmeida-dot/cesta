@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e4636">
+  <meta name="description" content="Compare preços de supermercados de Manaus no celular.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cesta">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Cesta — preços em Manaus</title>
+  <link rel="icon" href="icons/favicon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="pular" href="#principal">Ir para o conteúdo</a>
+  <header class="topo">
+    <div class="topo-linha">
+      <div class="marca">
+        <svg class="emblema" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#1e4636"/>
+          <path d="M11 13.2c0-3 10-3 10 0" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M9.2 13.4h13.6l-1.3 9a2 2 0 0 1-2 1.7H12.5a2 2 0 0 1-2-1.7l-1.3-9z" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M13 13.4v10.2M16 13.4v10.2M19 13.4v10.2" stroke="#f4efe4" stroke-width="1.15"/>
+        </svg>
+        <div>
+          <p class="wordmark">Cesta</p>
+          <p class="tag">Preços de mercado em Manaus</p>
+        </div>
+      </div>
+      <div class="topo-meta">
+        <p id="atualizado" class="quando">Carregando o catálogo…</p>
+        <button type="button" id="instalar" hidden>Instalar</button>
+      </div>
+    </div>
+    <p class="aviso">Os preços vêm do site de cada mercado e podem diferir da loja física.</p>
+    <nav class="nav-topo" aria-label="Seções">
+      <button type="button" data-tela="busca" aria-current="page">Busca</button>
+      <button type="button" data-tela="lista">Lista <span id="badge-topo" class="badge" hidden></span></button>
+      <button type="button" data-tela="mercados">Mercados</button>
+    </nav>
+  </header>
+
+  <main id="principal">
+    <section id="tela-busca" aria-labelledby="titulo-busca">
+      <h1 id="titulo-busca" class="sr">Busca</h1>
+      <form id="form-busca" role="search">
+        <label class="campo" for="q">
+          <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Arroz, óleo de soja, leite integral…" aria-label="Buscar produtos">
+        </label>
+      </form>
+      <div class="filtros" id="filtros"></div>
+      <div class="sugestoes" id="sugestoes"></div>
+      <p id="faixa-fonte" class="faixa-fonte" hidden></p>
+      <p id="resumo" class="resumo" aria-live="polite"></p>
+      <div id="resultados" aria-label="Resultados"></div>
+    </section>
+
+    <section id="tela-lista" hidden aria-labelledby="titulo-lista">
+      <div class="pagina">
+        <h1 id="titulo-lista">Lista de compras</h1>
+        <p class="lead">Os totais usam o preço online desta coleta. O mercado mais barato é o que cobre a lista inteira.</p>
+        <div id="resumo-lista"></div>
+        <div id="itens-lista"></div>
+      </div>
+    </section>
+
+    <section id="tela-mercados" hidden aria-labelledby="titulo-mercados">
+      <div class="pagina">
+        <h1 id="titulo-mercados">Mercados</h1>
+        <p class="lead">O Cesta só mostra preço de fonte que foi coletada. O que ainda não tem API fica listado, sem número.</p>
+        <div id="painel-mercados"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav-baixo" aria-label="Seções">
+    <button type="button" data-tela="busca" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15.2L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Busca
+    </button>
+    <button type="button" data-tela="lista">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 7h.01M4.5 12h.01M4.5 17h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      Lista <span id="badge-baixo" class="badge" hidden></span>
+    </button>
+    <button type="button" data-tela="mercados">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19a1 1 0 0 1-1 1h-5.2v-5.2H10.2V20H5a1 1 0 0 1-1-1v-8.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      Mercados
+    </button>
+  </nav>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
