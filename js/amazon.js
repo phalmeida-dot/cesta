@@ -14,7 +14,7 @@ export function linkBuscaAmazon(termo) {
 export function urlAmazonValida(url) {
   try {
     const u = new URL(url);
-    return u.protocol === "https:" && (u.hostname === "www.amazon.com.br" || u.hostname === "amazon.com.br");
+    return u.protocol === "https:" && (u.hostname === "www.amazon.com.br" || u.hostname === "amazon.com.br") && /^\/dp\/[A-Z0-9]{10}/.test(u.pathname);
   } catch {
     return false;
   }

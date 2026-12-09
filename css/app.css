@@ -829,3 +829,4 @@ dialog.cupom button {
 .selo-amz.prime { background: #dfeaf5; color: #0d3f6e; }
 .selo-amz.frete { background: #e0efe4; color: #1c4a2c; }
 .selo-amz.similar { background: #ece6d8; color: #53492f; }
+.amazon-nota { margin: 10px 4px 0; color: var(--faint); font-size: 0.78rem; line-height: 1.35; }

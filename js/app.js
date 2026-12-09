@@ -540,10 +540,17 @@ function blocoAmazonBusca(consulta) {
     cred.append(el("span", { class: "so-largo" }, [formatarData(estado.amazon.gerado_em)]));
   }
   topo.append(cred);
-  topo.append(el("p", { class: "sefaz-aviso" }, ["Preço, Prime e frete podem mudar; confira na Amazon."]));
+  topo.append(el("p", { class: "sefaz-aviso" }, ["Preço e frete podem mudar; confira na Amazon."]));
   bloco.append(topo);
   for (const item of itens) bloco.append(cartaoAmazonItem(item));
+  if (itens.some((item) => itemFreteAmazonDesconhecido(item))) {
+    bloco.append(el("p", { class: "amazon-nota" }, ["Frete só conferido nas buscas de arroz, feijão e açúcar. Nos outros itens, sem o selo não quer dizer que há frete."]));
+  }
   return bloco;
+}
+
+function itemFreteAmazonDesconhecido(item) {
+  return !/^(arroz|feij[aã]o|a[cç][uú]car)\b/i.test(String(item.busca || "").trim());
 }
 
 function renderResultados() {

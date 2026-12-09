@@ -262,7 +262,7 @@ test.describe("notas fiscais (SEFAZ)", () => {
     await page.reload();
     await page.waitForFunction(() => window.__cestaPronto === true);
     await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
-    const bloco = page.locator("#resultados .sefaz-bloco");
+    const bloco = page.locator('#resultados .sefaz-bloco:not(.amazon-bloco)');
     await expect(bloco).toBeVisible();
     await expect(bloco.getByRole("heading", { name: "Notas fiscais (SEFAZ)" })).toBeVisible();
     await expect(bloco).toContainText("Fonte: Busca Preço AM, SEFAZ-AM");
@@ -282,9 +282,9 @@ test.describe("notas fiscais (SEFAZ)", () => {
     await page.waitForFunction(() => window.__cestaPronto === true);
     await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
     await expect(page.locator("#resultados .card").first()).toBeVisible();
-    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    await expect(page.locator('.sefaz-bloco:not(.amazon-bloco)')).toHaveCount(0);
     await page.locator("[data-tela=mercados]:visible").first().click();
-    await expect(page.locator("#painel-mercados .sefaz-bloco")).toHaveCount(0);
+    await expect(page.locator('#painel-mercados .sefaz-bloco:not(.amazon-bloco)')).toHaveCount(0);
     expect(erros).toEqual([]);
   });
 
@@ -295,7 +295,7 @@ test.describe("notas fiscais (SEFAZ)", () => {
     await page.reload();
     await page.waitForFunction(() => window.__cestaPronto === true);
     await page.locator("[data-tela=mercados]:visible").first().click();
-    const bloco = page.locator("#painel-mercados .sefaz-bloco");
+    const bloco = page.locator('#painel-mercados .sefaz-bloco:not(.amazon-bloco)');
     await expect(bloco).toBeVisible();
     await expect(bloco.locator(".sefaz-card")).toHaveCount(2);
   });
@@ -309,10 +309,10 @@ test.describe("notas fiscais (SEFAZ)", () => {
     await page.waitForTimeout(500);
     await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
     await expect(page.locator("#resultados .card").first()).toBeVisible();
-    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    await expect(page.locator('.sefaz-bloco:not(.amazon-bloco)')).toHaveCount(0);
     await page.locator("[data-tela=mercados]:visible").first().click();
     await expect(page.locator("#painel-mercados")).toBeVisible();
-    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    await expect(page.locator('.sefaz-bloco:not(.amazon-bloco)')).toHaveCount(0);
     expect(falhas).toEqual([]);
   });
 });
@@ -322,6 +322,11 @@ test.describe("comparativo Amazon", () => {
   test.use({ serviceWorkers: "block" });
 
   test("cada produto tem o link Buscar na Amazon, mesmo sem dados", async ({ page }) => {
+    await page.context().route("**/data/amazon.json", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ gerado_em: null, fonte: "Amazon Brasil", url: "https://www.amazon.com.br/", itens: [] }) }),
+    );
+    await page.reload();
+    await page.waitForFunction(() => window.__cestaPronto === true);
     await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
     const link = page.locator("#resultados .card .amazon-link").first();
     await expect(link).toBeVisible();
