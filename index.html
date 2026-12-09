@@ -55,6 +55,7 @@
           <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Arroz, óleo de soja, leite integral…" aria-label="Buscar produtos">
         </label>
       </form>
+      <button type="button" id="abrir-cupom" class="cupom-botao">Escanear cupom</button>
       <div class="filtros" id="filtros"></div>
       <div class="sugestoes" id="sugestoes"></div>
       <p id="faixa-fonte" class="faixa-fonte" hidden></p>
@@ -94,6 +95,25 @@
       Mercados
     </button>
   </nav>
+  <dialog id="cupom" class="cupom">
+    <form method="dialog">
+      <h2>Escanear cupom</h2>
+      <p>Aponte a câmera para o QR da NFC-e ou cole o link. O preço pago fica só neste aparelho.</p>
+      <div id="leitor"></div>
+      <button type="button" id="ligar-camera">Abrir câmera</button>
+      <label class="campo-cupom" for="link-cupom">Link do QR
+        <input id="link-cupom" type="url" inputmode="url" placeholder="https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp?p=…" autocomplete="off">
+      </label>
+      <button type="button" id="ler-link">Ler link</button>
+      <label class="campo-cupom" for="proxy-cupom">Proxy, se o navegador bloquear
+        <input id="proxy-cupom" type="url" inputmode="url" placeholder="https://seu-worker.workers.dev" autocomplete="off">
+      </label>
+      <button type="button" id="salvar-proxy">Guardar proxy</button>
+      <p id="cupom-status" role="status"></p>
+      <button type="button" id="fechar-cupom">Fechar</button>
+    </form>
+  </dialog>
+  <script src="vendor/html5-qrcode.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -27,10 +27,11 @@ A máquina sai por IP dos EUA, no mesmo tipo de região em que roda o GitHub Act
 | Super Nova Era | ok | 4.016 ofertas | 182 s | Catálogo de Manaus, sem CEP. |
 | Pátio Gourmet | ok | 4.623 ofertas | 338 s | Catálogo próprio, preços diferentes da Nova Era. |
 | Atacadão | ok | 9.578 ofertas | 1.455 s | Sessão no CEP 69090-002. 6.030 SKUs simulados nas duas lojas, 0 lotes com falha. |
+| Super Veneza | ok | 54 ofertas | 3 s | WooCommerce, sem EAN. Segunda passagem, 09:42. |
 
 O Atacadão virou duas lojas: Japiim (`atacadaobr286`, 4.999 ofertas) e Cidade Nova (`atacadaobr149`, 4.579 ofertas). A API de região devolveu os nomes “Manaus Japim” e “Manaus Cidade Nova”.
 
-No total, 2.132 requisições e 11.223 produtos agrupados. Arquivo `data/precos.json`: **5.926.905 bytes** (cerca de 5,7 MB), gerado em **09/12/2026 09:27** no horário de Manaus (`2026-12-09T09:27:54-04:00`). Não precisou fragmentar (o limite interno é 7 MB).
+No total, as três VTEX usaram 2.132 requisições. O Veneza entrou depois, com mais 2 requisições à Store API, e o arquivo foi regravado sem zerar as outras fontes. Catálogo atual: **11.276 produtos**, `data/precos.json` com **5.941.544 bytes** (cerca de 5,7 MB), gerado em **09/12/2026 09:42** no horário de Manaus (`2026-12-09T09:42:49-04:00`). Não precisou fragmentar (o limite interno é 7 MB).
 
 Conferência com o estudo do mesmo dia, sem ajustar número nenhum:
 
@@ -45,16 +46,30 @@ Conferência com o estudo do mesmo dia, sem ajustar número nenhum:
 
 Os valores batem com a prova do estudo (incluindo 25,90 contra 26,75 no Bulnez).
 
+## Super Veneza
+
+A loja virtual tem 144 produtos na Store API. Entraram 55 com preço acima de zero e fora de promoção sazonal vencida; um se agrupou com outro e ficaram **54 ofertas**. Foram descartados 76 itens a R$ 0,00 e 13 ovos de Páscoa (categoria “Pascoa cheia de ofertas”), em 09/12/2026, fora da época. Não havia item sem estoque. O arroz Catarinão branco saiu a **R$ 3,99**, como no teste do anexo, e não recebeu EAN inventado. O nome no site não traz gramatura, então ele não foi colado num arroz de 1 kg ou 5 kg de outra loja.
+
+## Cupom NFC-e e encarte
+
+- Botão **Escanear cupom**: câmera (html5-qrcode) ou link colado. Só a URL `consultarNFCe.jsp` da SEFAZ-AM. O preço fica no aparelho, na busca, como “preço pago em &lt;mercado&gt; em &lt;data&gt;”, e não entra no total da lista como se fosse preço de catálogo.
+- Ainda não há cupom real. O parser foi testado com HTML de exemplo em `tests/fixtures/` (preços inventados, marcados no arquivo). A página sem nota devolve erro e não cria item.
+- Se o CORS bloquear, o app pede o proxy. O worker mínimo está em `workers/nfce-proxy.js`, só para esse domínio e esse caminho. **Não foi implantado.**
+- Ofertas de encarte: `collector/fontes/ofertas_manaus.py` com `COLETAR = False`. O teste garante que a coleta levanta erro e não chama a rede. A tabela de exemplo no teste é inventada. Nada do Ofertas Manaus foi coletado nem publicado. A tela Mercados mostra a fonte como desligada.
+- A mesma tela tem o link **Conferir no Busca Preço AM (SEFAZ)** (`https://buscapreco.sefaz.am.gov.br/`). A busca de lá continua com captcha e fora da coleta.
+
 ## Testes
 
-- `pytest`: **38 testes passaram** (medida, preço por kg/L, EAN, agrupamento, preservação da coleta anterior, bloqueio de `/busca/`).
-- Playwright, Chrome, viewports 390, 768 e 1440: **10 passaram**, 2 ignorados de propósito (o teste offline só roda em 390 px, e nesse viewport passou). A busca cobriu “arroz 5kg”, “oleo de soja” e “leite integral”, a lista e a tela de mercados (cobertos e sem fonte).
+- `pytest`: **44 testes passaram** (medida, preço por kg/L, EAN, agrupamento por nome e gramatura, Veneza, encarte desligado, preservação da coleta anterior, bloqueio de `/busca/`).
+- `node --test tests/nfce.test.mjs`: **4 testes passaram** (dois formatos de exemplo, nota não encontrada, URL só da SEFAZ-AM).
+- Playwright, Chrome, viewports 390, 768 e 1440: **11 passaram**, 4 ignorados de propósito (cupom de exemplo e offline só rodam em 390 px, e nesses dois passaram). A busca cobriu “arroz 5kg”, “oleo de soja” e “leite integral”, a lista, os mercados (incluindo Super Veneza, o link da SEFAZ e a fonte desligada) e o cupom de exemplo.
 
 Capturas em `capturas/`: `busca-390.png`, `busca-1440.png`, `lista-390.png`, `mercados-1440.png`, `mercados-768.png`.
 
 ## Limitações
 
-- Carrefour, Assaí, DB, Coema, Baratão da Carne, Veneza e iFood continuam sem preço. O motivo está na tela Mercados. Não estimei valor.
+- Carrefour, Assaí, DB, Coema, Baratão da Carne e iFood continuam sem preço. O motivo está na tela Mercados. Não estimei valor.
+- O encarte do Ofertas Manaus continua desligado, à espera de autorização. DB, Assaí, Coema, Baratão e Carrefour não ganharam preço por esse caminho.
 - No Atacadão, a simulação só rodou para SKU que já tinha preço positivo na sessão de Manaus. Um item sem preço na sessão e com estoque só na outra loja pode ficar de fora.
 - Categoria acima de 2.500 itens é varrida pelos filhos. Algum produto que exista só no pai, e não no filho, pode ficar de fora.
 - Item com preço 0 ou indisponível no site não entra. Por isso o arroz 5 kg online, nesta coleta, tem só três produtos: o resto estava sem preço na loja virtual.

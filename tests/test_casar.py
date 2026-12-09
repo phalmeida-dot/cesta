@@ -121,6 +121,44 @@ def test_sem_ean_marcas_diferentes_nao_agrupam():
     assert len(grupos) == 2
 
 
+def test_veneza_sem_ean_casa_por_nome_e_gramatura():
+    grupos = agrupar(
+        [
+            item(
+                nome="Arroz Branco 1kg",
+                marca="Catarinão",
+                ean="7890000000017",
+                quantidade=1,
+                unidade="kg",
+                sku="cat",
+            ),
+            item(
+                fonte="veneza",
+                mercado="veneza",
+                nome="Arroz Catarinão Branco 1kg",
+                marca="",
+                ean=None,
+                preco=3.99,
+                lista=3.99,
+                sku="vz",
+                quantidade=1,
+                unidade="kg",
+            ),
+            item(
+                nome="Arroz Integral Tio João 1kg",
+                marca="Tio João",
+                ean="7890000000024",
+                sku="tj",
+            ),
+        ]
+    )
+    catarinao = next(grupo for grupo in grupos if grupo.get("ean") == "7890000000017")
+    assert {oferta["mercado"] for oferta in catarinao["ofertas"]} == {"nova_era", "veneza"}
+    assert all(grupo.get("ean") != "7890000000017" or "veneza" in {o["mercado"] for o in grupo["ofertas"]} for grupo in grupos)
+    integral = next(grupo for grupo in grupos if grupo.get("ean") == "7890000000024")
+    assert all(oferta["mercado"] != "veneza" for oferta in integral["ofertas"])
+
+
 def test_sem_ean_encaixa_no_grupo_do_mesmo_produto():
     grupos = agrupar(
         [

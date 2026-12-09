@@ -1,12 +1,15 @@
 import { buscar, criarIndice, fold } from "./busca.js";
+import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
 import { formatarData, formatarPreco, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
 import { adicionar, alterarQtd, lerLista, limpar, remover, totais } from "./lista.js";
+import { analisarNfce, urlConsulta } from "./nfce.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
 
 const estado = {
   doc: null,
   indice: null,
+  base: [],
   porId: new Map(),
   consulta: "",
   mercado: "todos",
@@ -36,13 +39,18 @@ function nomeMercado(id) {
   return estado.doc?.mercados?.find((mercado) => mercado.id === id)?.nome || id;
 }
 
-function menorOferta(produto, mercado = "todos") {
-  let ofertas = produto.ofertas;
+function ofertasComparaveis(produto, mercado = "todos") {
+  let ofertas = produto.ofertas.filter((oferta) => !oferta.pago);
+  if (!ofertas.length) ofertas = produto.ofertas;
   if (mercado !== "todos") {
     const filtradas = ofertas.filter((oferta) => oferta.mercado === mercado);
     if (filtradas.length) ofertas = filtradas;
   }
-  return ofertas.reduce((melhor, oferta) => (oferta.preco < melhor.preco ? oferta : melhor));
+  return ofertas;
+}
+
+function menorOferta(produto, mercado = "todos") {
+  return ofertasComparaveis(produto, mercado).reduce((melhor, oferta) => (oferta.preco < melhor.preco ? oferta : melhor));
 }
 
 function ofertasVisiveis(produto) {
@@ -110,12 +118,13 @@ function foto(produto) {
 }
 
 function linhaOferta(produto, oferta, menor) {
-  const linha = el("div", { class: menor ? "oferta menor" : "oferta", "data-mercado": oferta.mercado });
+  const linha = el("div", { class: oferta.pago ? "oferta pago" : menor ? "oferta menor" : "oferta", "data-mercado": oferta.mercado });
   const info = el("div", { class: "oferta-info" });
   const loja = el("p", { class: "loja" });
-  loja.append(el("span", { class: "ponto", "data-mercado": oferta.mercado }));
-  loja.append(document.createTextNode(nomeMercado(oferta.mercado)));
-  if (menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
+  loja.append(el("span", { class: "ponto", "data-mercado": oferta.pago ? "cupom" : oferta.mercado }));
+  loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : nomeMercado(oferta.mercado)));
+  if (oferta.pago) loja.append(el("span", { class: "selo pago" }, ["cupom"]));
+  else if (menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
   info.append(loja);
   const meta = el("p", { class: "meta" });
   const base = precoPorBase(oferta, produto);
@@ -128,8 +137,8 @@ function linhaOferta(produto, oferta, menor) {
   const bloco = el("div", { class: "oferta-preco" });
   bloco.append(el("p", { class: "preco" }, [formatarPreco(oferta.preco)]));
   if (oferta.url) {
-    const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, ["ver no site"]);
-    link.setAttribute("aria-label", `Ver ${produto.nome} no site ${nomeMercado(oferta.mercado)}`);
+    const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, [oferta.pago ? "ver a nota" : "ver no site"]);
+    link.setAttribute("aria-label", oferta.pago ? `Ver a NFC-e de ${produto.nome}` : `Ver ${produto.nome} no site ${nomeMercado(oferta.mercado)}`);
     bloco.append(link);
   }
   linha.append(info, bloco);
@@ -142,7 +151,14 @@ function cartao(produto) {
   const cabeca = el("div", { class: "cabeca" });
   const texto = el("div");
   texto.append(el("h2", { class: "nome" }, [produto.nome]));
-  const detalhes = [produto.marca, rotuloMedida(produto), `${produto.ofertas.length} ${produto.ofertas.length === 1 ? "loja" : "lojas"}`]
+  const lojas = produto.ofertas.filter((oferta) => !oferta.pago).length;
+  const cupons = produto.ofertas.filter((oferta) => oferta.pago).length;
+  const detalhes = [
+    produto.marca,
+    rotuloMedida(produto),
+    lojas ? `${lojas} ${lojas === 1 ? "loja" : "lojas"}` : "",
+    cupons ? "cupom" : "",
+  ]
     .filter(Boolean)
     .join(" · ");
   texto.append(el("p", { class: "marca" }, [detalhes]));
@@ -416,12 +432,42 @@ function renderMercados() {
     painel.append(el("p", { class: "vazio" }, ["O catálogo ainda não foi carregado."]));
     return;
   }
+  const buscaPreco = el(
+    "a",
+    {
+      class: "busca-preco",
+      href: estado.doc.busca_preco || "https://buscapreco.sefaz.am.gov.br/",
+      target: "_blank",
+      rel: "noopener noreferrer",
+    },
+    ["Conferir no Busca Preço AM (SEFAZ)"],
+  );
+  painel.append(el("p", { class: "lead" }, ["Preços de nota fiscal, no site da SEFAZ. A busca de lá tem captcha e não entra na coleta."]));
+  painel.append(buscaPreco);
   painel.append(el("h2", { class: "secao" }, ["Com coleta automática"]));
   for (const mercado of estado.doc.mercados || []) painel.append(cartaoMercado(mercado));
   painel.append(el("h2", { class: "secao" }, ["Ainda sem fonte"]));
   painel.append(
     el("p", { class: "lead" }, ["Estes mercados não têm catálogo com preço que dê para coletar todo dia. Nenhum valor é estimado."]),
   );
+  const desligadas = estado.doc.desligadas || [
+    {
+      nome: "Ofertas de encarte",
+      motivo:
+        "O módulo existe e está desligado. Os termos do Ofertas Manaus proíbem copiar e exibir o material sem autorização, então nada dessa fonte é coletado nem publicado.",
+    },
+  ];
+  if (desligadas.length) {
+    painel.append(el("h2", { class: "secao" }, ["Preparado, ainda desligado"]));
+    for (const fonte of desligadas) {
+      const card = el("article", { class: "mercado sem" });
+      const topo = el("div", { class: "mercado-topo" });
+      topo.append(el("h3", {}, [fonte.nome]));
+      topo.append(el("p", { class: "pill fora" }, ["Desligada"]));
+      card.append(topo, el("p", {}, [fonte.motivo]));
+      painel.append(card);
+    }
+  }
   for (const mercado of estado.doc.sem_coleta || []) {
     const card = el("article", { class: "mercado sem" });
     const topo = el("div", { class: "mercado-topo" });
@@ -472,10 +518,16 @@ async function carregar() {
   return doc;
 }
 
+function montarIndice() {
+  const produtos = aplicarCupons(estado.base, lerCupons());
+  estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
+  estado.indice = criarIndice(produtos);
+}
+
 function aplicarDocumento(doc) {
   estado.doc = doc;
-  estado.porId = new Map(doc.produtos.map((produto) => [produto.id, produto]));
-  estado.indice = criarIndice(doc.produtos);
+  estado.base = doc.produtos || [];
+  montarIndice();
   const quando = document.getElementById("atualizado");
   quando.textContent = doc.gerado_em ? `Atualizado ${formatarData(doc.gerado_em)}` : "Catálogo sem data";
   renderFiltros();
@@ -483,6 +535,107 @@ function aplicarDocumento(doc) {
   renderResultados();
   atualizarBadge();
   window.__cestaPronto = true;
+}
+
+function statusCupom(texto) {
+  document.getElementById("cupom-status").textContent = texto;
+}
+
+async function lerNota(link) {
+  const destino = urlConsulta(link);
+  if (!destino) {
+    statusCupom("Esse link não é a consulta da NFC-e da SEFAZ-AM.");
+    return;
+  }
+  statusCupom("Consultando a SEFAZ…");
+  let html = "";
+  try {
+    const resposta = await fetch(destino);
+    if (!resposta.ok) throw new Error("http");
+    html = await resposta.text();
+  } catch {
+    const proxy = lerProxy();
+    if (!proxy) {
+      statusCupom("O navegador bloqueou a leitura da SEFAZ (CORS). O worker em workers/nfce-proxy.js está pronto e não foi implantado. Quando publicar, cole o endereço dele no campo de proxy.");
+      return;
+    }
+    try {
+      const resposta = await fetch(`${proxy.replace(/\/$/, "")}/?url=${encodeURIComponent(destino)}`);
+      if (!resposta.ok) throw new Error("proxy");
+      html = await resposta.text();
+    } catch {
+      statusCupom("Não consegui ler a nota nem pelo proxy.");
+      return;
+    }
+  }
+  const nota = analisarNfce(html);
+  if (!nota.ok) {
+    statusCupom(nota.erro);
+    return;
+  }
+  gravarCupom(nota, destino);
+  montarIndice();
+  renderResultados();
+  statusCupom(`${nota.itens.length} itens guardados neste aparelho. Eles aparecem na busca como preço pago.`);
+}
+
+let leitorQr = null;
+
+async function abrirCamera() {
+  if (!window.Html5Qrcode) {
+    statusCupom("A leitura pela câmera não carregou. Cole o link do QR.");
+    return;
+  }
+  const leitor = new window.Html5Qrcode("leitor");
+  leitorQr = leitor;
+  try {
+    await leitor.start(
+      { facingMode: "environment" },
+      { fps: 8, qrbox: { width: 220, height: 220 } },
+      async (texto) => {
+        try {
+          await leitor.stop();
+        } catch {
+          /* a câmera já pode ter parado */
+        }
+        leitorQr = null;
+        await lerNota(texto);
+      },
+      () => {},
+    );
+  } catch {
+    statusCupom("Não foi possível abrir a câmera. Cole o link do QR.");
+  }
+}
+
+function ligarCupom() {
+  const dialogo = document.getElementById("cupom");
+  document.getElementById("abrir-cupom").addEventListener("click", () => {
+    document.getElementById("proxy-cupom").value = lerProxy();
+    statusCupom("");
+    dialogo.showModal();
+  });
+  document.getElementById("fechar-cupom").addEventListener("click", async () => {
+    if (leitorQr) {
+      try {
+        await leitorQr.stop();
+      } catch {
+        /* ignora */
+      }
+      leitorQr = null;
+    }
+    dialogo.close();
+  });
+  document.getElementById("ligar-camera").addEventListener("click", () => {
+    abrirCamera();
+  });
+  document.getElementById("ler-link").addEventListener("click", () => {
+    lerNota(document.getElementById("link-cupom").value);
+  });
+  document.getElementById("salvar-proxy").addEventListener("click", () => {
+    salvarProxy(document.getElementById("proxy-cupom").value);
+    statusCupom("Endereço do proxy guardado neste aparelho.");
+  });
 }
 
 function ligar() {
@@ -524,6 +677,7 @@ function ligar() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+  ligarCupom();
 }
 
 ligar();

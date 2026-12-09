@@ -5,7 +5,7 @@
   "description": "Cesta — comparação de preços de supermercados de Manaus.",
   "scripts": {
     "start": "python3 -m http.server 4173 --bind 127.0.0.1",
-    "test:unit": "python3 -m pytest -q",
+    "test:unit": "python3 -m pytest -q && node --test tests/nfce.test.mjs",
     "test:e2e": "playwright test"
   },
   "repository": {
@@ -16,7 +16,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "fuse.js": "^7.5.0"
+    "fuse.js": "^7.5.0",
+    "html5-qrcode": "^2.3.9"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

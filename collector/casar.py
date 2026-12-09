@@ -52,6 +52,27 @@ def _jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b)
 
 
+def _tokens_marca(*marcas: str) -> set[str]:
+    achados = set()
+    for marca in marcas:
+        achados.update(re.findall(r"[a-z0-9]+", fold(marca or "")))
+    return achados
+
+
+def _nome_e_gramatura(tokens_a, tokens_b, *marcas: str) -> bool:
+    """O nome menor cabe no maior, e o que sobra é só a marca conhecida."""
+    esquerda, direita = set(tokens_a), set(tokens_b)
+    if len(esquerda) < 2 or len(direita) < 2:
+        return False
+    if esquerda == direita:
+        return True
+    menor, maior = (esquerda, direita) if len(esquerda) <= len(direita) else (direita, esquerda)
+    if not menor <= maior:
+        return False
+    extras = maior - menor
+    return not extras or extras <= _tokens_marca(*marcas)
+
+
 def _pontuar(item: dict, grupo: dict) -> float | None:
     si = assinatura(item)
     sg = grupo["sig"]
@@ -59,13 +80,11 @@ def _pontuar(item: dict, grupo: dict) -> float | None:
         return 1.0
     if si[1] != sg[1]:
         return None
-    if si[0] != sg[0]:
-        if si[0] and sg[0]:
-            return None
-        if si[2] != sg[2] or not si[2]:
-            return None
-        return 0.96
-    if not si[2] or not sg[2]:
+    if si[0] and sg[0] and si[0] != sg[0]:
+        return None
+    if _nome_e_gramatura(si[2], sg[2], si[0], sg[0]):
+        return 0.97
+    if si[0] != sg[0] or not si[2] or not sg[2]:
         return None
     inter = set(si[2]) & set(sg[2])
     if len(inter) < 2:

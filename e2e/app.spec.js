@@ -51,6 +51,9 @@ test("mercados cobertos e os que ainda não têm fonte", async ({ page }, testIn
   await expect(page.getByRole("heading", { name: "Pátio Gourmet" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Atacadão Japiim" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Atacadão Cidade Nova" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Super Veneza" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Conferir no Busca Preço AM (SEFAZ)" })).toBeVisible();
+  await expect(page.getByText(/Ofertas Manaus proíbem/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Carrefour" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assaí" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "DB Supermercados" })).toBeVisible();
@@ -59,12 +62,28 @@ test("mercados cobertos e os que ainda não têm fonte", async ({ page }, testIn
   await expect(page.getByText("Sem coleta").first()).toBeVisible();
   const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(estouro).toBeFalsy();
+  await page.getByRole("link", { name: "Conferir no Busca Preço AM (SEFAZ)" }).scrollIntoViewIfNeeded();
   if (testInfo.project.name === "desktop") {
     await page.screenshot({ path: "capturas/mercados-1440.png" });
   }
   if (testInfo.project.name === "tablet") {
     await page.screenshot({ path: "capturas/mercados-768.png" });
   }
+});
+
+test("cupom de exemplo aparece na busca como preço pago", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "um viewport basta");
+  const html = require("fs").readFileSync("tests/fixtures/nfce_exemplo.html", "utf8");
+  await page.route("https://sistemas.sefaz.am.gov.br/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html }),
+  );
+  await page.getByRole("button", { name: "Escanear cupom" }).click();
+  await page.getByLabel("Link do QR").fill("https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp?p=exemplo-de-teste");
+  await page.getByRole("button", { name: "Ler link" }).click();
+  await expect(page.getByRole("status")).toContainText(/guardados/);
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("oleo de soja");
+  await expect(page.getByText(/preço pago em MERCADO EXEMPLO LTDA em 09\/12\/2026/)).toBeVisible();
 });
 
 test("funciona offline com o catálogo já aberto", async ({ page, context }, testInfo) => {

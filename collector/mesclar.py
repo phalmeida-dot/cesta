@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .casar import agrupar
-from .mercados import AVISO, MERCADOS, SEM_COLETA
+from .mercados import AVISO, BUSCA_PRECO, FONTES_DESLIGADAS, MERCADOS, SEM_COLETA
 
 
 @dataclass
@@ -129,6 +129,8 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
         "fontes": fontes_out,
         "mercados": mercados,
         "sem_coleta": SEM_COLETA,
+        "desligadas": FONTES_DESLIGADAS,
+        "busca_preco": BUSCA_PRECO,
         "total_produtos": len(produtos),
         "produtos": produtos,
     }

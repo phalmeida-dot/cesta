@@ -9,8 +9,25 @@ Comparador de preços de supermercados de Manaus, feito para o celular. Não tem
 | Super Nova Era | API VTEX de [supernovaera.com.br](https://www.supernovaera.com.br). O grupo comprou o Atack e a bandeira foi incorporada, então o Atack entra por aqui. |
 | Pátio Gourmet | Mesmo grupo, bandeira premium, API própria em [patiogourmet.com.br](https://www.patiogourmet.com.br). |
 | Atacadão Japiim e Atacadão Cidade Nova | Sessão com o CEP 69090-002 e simulação de checkout nos sellers `atacadaobr286` e `atacadaobr149`. |
+| Super Veneza | API pública WooCommerce em [superveneza.com](https://superveneza.com), sem login e sem EAN. Itens a R$ 0, sem estoque e promoções sazonais vencidas (ovo de Páscoa fora da época) ficam de fora. O casamento com os outros mercados é pelo nome e pela gramatura. |
 
-Ainda sem fonte coletável: Carrefour, Assaí, DB Supermercados, Coema, Baratão da Carne, Veneza e iFood. O motivo de cada um está no app.
+Ainda sem fonte coletável: Carrefour, Assaí, DB Supermercados, Coema, Baratão da Carne e iFood. O motivo de cada um está no app.
+
+Ofertas de encarte (Ofertas Manaus) têm módulo em `collector/fontes/ofertas_manaus.py`, com validade separada do preço de catálogo. A flag `COLETAR` está `False`: os termos do site proíbem exibir o material sem autorização, então o coletor não chama essa fonte e nada dela entra no JSON.
+
+## Cupom (NFC-e)
+
+O botão **Escanear cupom** lê o QR com a câmera (html5-qrcode) ou aceita o link colado. Só vale a consulta `https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp?p=…`. A consulta manual com captcha não é usada. Os itens ficam no aparelho, na busca, com o texto “preço pago em &lt;mercado&gt; em &lt;data&gt;”.
+
+Se o navegador bloquear a página da SEFAZ por CORS, publique o worker gratuito que está em `workers/nfce-proxy.js` (ele não foi implantado) e grave a URL no campo de proxy:
+
+```bash
+npx wrangler deploy workers/nfce-proxy.js --name cesta-nfce
+```
+
+O worker só encaminha esse domínio e esse caminho. Ainda não há cupom real de teste: o parser usa fixtures marcadas como exemplo em `tests/fixtures/`.
+
+Na tela Mercados, **Conferir no Busca Preço AM (SEFAZ)** abre o site da SEFAZ. A busca de lá tem captcha e não entra na coleta.
 
 ## Abrir no computador
 
@@ -70,6 +87,7 @@ Enquanto a fonte não existir, o mercado continua na lista “Ainda sem fonte”
 
 ```bash
 .venv/bin/python -m pytest -q
+node --test tests/nfce.test.mjs
 npm install
 npx playwright test
 ```

@@ -46,6 +46,35 @@ MERCADOS = [
         "coberto": True,
         "nota": "Preço da loja Cidade Nova (seller atacadaobr149), simulado no checkout com o CEP 69090-002.",
     },
+    {
+        "id": "veneza",
+        "fonte": "veneza",
+        "nome": "Super Veneza",
+        "grupo": "Veneza",
+        "site": "https://superveneza.com",
+        "coberto": True,
+        "nota": (
+            "Loja virtual WooCommerce, sem EAN. Itens a R$ 0, sem estoque e promoções sazonais "
+            "vencidas (ovo de Páscoa fora da época, por exemplo) não entram. "
+            "O casamento com os outros mercados usa o nome e a gramatura."
+        ),
+    },
+]
+
+BUSCA_PRECO = "https://buscapreco.sefaz.am.gov.br/"
+
+# Estrutura pronta e desligada. Não há preço desta fonte no catálogo.
+FONTES_DESLIGADAS = [
+    {
+        "id": "ofertas_manaus",
+        "nome": "Ofertas de encarte",
+        "ligada": False,
+        "motivo": (
+            "O módulo existe e está desligado. Os termos do Ofertas Manaus proíbem copiar e "
+            "exibir o material sem autorização, então nada dessa fonte é coletado nem publicado. "
+            "Quando houver autorização, a oferta entra com validade, separada do preço de catálogo."
+        ),
+    },
 ]
 
 # Sem API de preço testada. Não inventar valor para estes mercados.
@@ -74,11 +103,6 @@ SEM_COLETA = [
         "id": "baratao",
         "nome": "Baratão da Carne",
         "motivo": "O site institucional não tem catálogo com preço.",
-    },
-    {
-        "id": "veneza",
-        "nome": "Veneza",
-        "motivo": "Não verificado. Há promoções no site e presença no iFood, sem fonte coletável testada.",
     },
     {
         "id": "ifood",

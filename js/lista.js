@@ -54,7 +54,7 @@ export function totais(lista, porId, mercados) {
         faltam += 1;
         continue;
       }
-      const oferta = produto.ofertas.find((o) => o.mercado === mercado.id);
+      const oferta = produto.ofertas.find((o) => o.mercado === mercado.id && !o.pago);
       if (!oferta) {
         faltam += 1;
         continue;
