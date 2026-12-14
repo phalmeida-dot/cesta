@@ -7,8 +7,9 @@
     {
       "busca": "óleo de soja 900ml",
       "resultados": [
-        {"descricao": "OLEO SOJA EXEMPLO B 900ML", "preco": 8.49, "estabelecimento": "MERCADO EXEMPLO B", "endereco": "RUA EXEMPLO, 20, BAIRRO", "cep": "69000-000", "ha": "Há 2 dias 3 h 0 min"},
-        {"descricao": "OLEO SOJA EXEMPLO A 900ML", "preco": 7.19, "estabelecimento": "MERCADO EXEMPLO A", "endereco": "AV EXEMPLO, 10, BAIRRO", "cep": "69000-000", "ha": "Há 5 dias 11 h 10 min"}
+        {"descricao": "OLEO SOJA EXEMPLO B 900ML", "preco": 8.49, "estabelecimento": "MERCADO EXEMPLO B", "endereco": "RUA EXEMPLO, 20, BAIRRO", "cep": "69000-000", "ha": "Há 6 hora(s)"},
+        {"descricao": "OLEO SOJA EXEMPLO A 900ML", "preco": 7.19, "estabelecimento": "MERCADO EXEMPLO A", "endereco": "AV EXEMPLO, 10, BAIRRO", "cep": "69000-000", "ha": "Há 4 hora(s)"},
+        {"descricao": "OLEO SOJA EXEMPLO VELHO", "preco": 1.0, "estabelecimento": "MERCADO EXEMPLO VELHO", "endereco": "RUA EXEMPLO, 1, BAIRRO", "cep": "69000-000", "ha": "Há 5 dias"}
       ]
     },
     {

@@ -1,9 +1,12 @@
 name: Coleta diária
 
-# 10:00 UTC = 06:00 em Manaus (AMT, UTC−4, sem horário de verão).
+# 09:00 UTC = 05:00 em Manaus (UTC−4). A coleta leva cerca de 40 min e
+# termina antes do push externo de data/amazon.json e data/buscapreco.json,
+# por volta das 06:50. O GitHub pode atrasar o cron; o push com rebase
+# cobre esse atraso.
 on:
   schedule:
-    - cron: "0 10 * * *"
+    - cron: "0 9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Instalar dependências
@@ -32,20 +35,26 @@ jobs:
         run: |
           git config user.name "cesta-coleta"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/precos.json
+          git add data/precos.json data/historico
           if [ -d data/partes ]; then git add -A data/partes; fi
           if git diff --cached --quiet; then
             echo "Catálogo idêntico ao que já está no repositório."
           else
             git commit -m "coleta: atualiza preços"
-            git push
+            ok=0
+            for i in 1 2 3 4; do
+              git pull --rebase origin main && git push && ok=1 && break
+              echo "push rejeitado, nova tentativa $i"
+              sleep $((i * 8))
+            done
+            test "$ok" = 1
           fi
       - name: Montar o site
         run: |
           mkdir -p _site
           cp index.html sw.js manifest.webmanifest _site/
           cp -r css js vendor icons data _site/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 

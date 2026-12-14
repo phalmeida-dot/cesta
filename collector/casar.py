@@ -166,7 +166,43 @@ def _id_semelhante(marca: str, quantidade, unidade, tokens: tuple[str, ...]) -> 
 
 
 def _novo_grupo(item: dict, ean: str | None) -> dict:
-    return {"ean": ean, "sig": assinatura(item), "membros": [item]}
+    return {"ean": ean, "sig": assinatura(item), "membros": [item], "sufixo": ""}
+
+
+def _chave_tamanho(item):
+    quantidade = item.get("quantidade")
+    unidade = item.get("unidade")
+    if not quantidade or unidade not in {"kg", "l", "un"}:
+        return None
+    return (round(float(quantidade), 3), unidade)
+
+
+def _separar_embalagens(grupo: dict) -> list[dict]:
+    """O mesmo EAN em caixa e em unidade vira produtos diferentes."""
+    por: dict = {}
+    sem = []
+    for membro in grupo["membros"]:
+        chave = _chave_tamanho(membro)
+        if chave is None:
+            sem.append(membro)
+        else:
+            por.setdefault(chave, []).append(membro)
+    if len(por) <= 1:
+        return [grupo]
+    tamanhos = sorted(por)
+    if len({unidade for _, unidade in tamanhos}) == 1:
+        menor, maior = tamanhos[0][0], tamanhos[-1][0]
+        if menor > 0 and maior / menor < 1.8:
+            return [grupo]
+    saida = []
+    for chave, membros in por.items():
+        novo = _novo_grupo(membros[0], grupo["ean"])
+        novo["membros"] = list(membros)
+        novo["sufixo"] = f"{chave[0]:g}{chave[1]}"
+        saida.append(novo)
+    if sem and saida:
+        saida[0]["membros"].extend(sem)
+    return saida or [grupo]
 
 
 def _finalizar(grupo: dict) -> dict | None:
@@ -209,6 +245,8 @@ def _finalizar(grupo: dict) -> dict | None:
     marca = _mais_comum(m.get("marca") for m in membros)
     if ean:
         ident = f"ean:{ean}"
+        if grupo.get("sufixo"):
+            ident = f"{ident}:{grupo['sufixo']}"
     else:
         ident = _id_semelhante(marca, quantidade, unidade, grupo["sig"][2])
     produto = {
@@ -270,8 +308,9 @@ def agrupar(itens: list[dict]) -> list[dict]:
 
     produtos = []
     for grupo in grupos:
-        produto = _finalizar(grupo)
-        if produto:
-            produtos.append(produto)
+        for parte in _separar_embalagens(grupo):
+            produto = _finalizar(parte)
+            if produto:
+                produtos.append(produto)
     produtos.sort(key=lambda produto: produto["id"])
     return produtos

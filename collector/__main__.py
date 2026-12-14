@@ -79,6 +79,9 @@ def executar(argv=None) -> int:
 
     documento = mesclar(anterior, coletas, agora)
     tamanho = salvar(documento, caminho)
+    from .historico import registrar as registrar_historico
+
+    registrar_historico(documento, caminho.parent / "historico", agora[:10])
     print(
         f"\nCatálogo: {documento['total_produtos']} produtos, {tamanho} bytes, gerado em {agora}",
         flush=True,

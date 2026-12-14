@@ -1,0 +1,32 @@
+"""Histórico diário compacto: menor preço de cada produto, em centavos."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+
+def registrar(documento: dict, pasta: Path, dia: str) -> None:
+    pasta.mkdir(parents=True, exist_ok=True)
+    mapa = {}
+    for produto in documento.get("produtos") or []:
+        ofertas = [o for o in produto.get("ofertas") or [] if o.get("preco")]
+        if not ofertas or not produto.get("id"):
+            continue
+        menor = min(ofertas, key=lambda o: o["preco"])
+        mapa[produto["id"]] = {"n": menor["preco"], "m": menor.get("mercado")}
+    (pasta / f"{dia}.json").write_text(
+        json.dumps(mapa, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    indice = pasta / "indice.json"
+    dias = []
+    if indice.exists():
+        try:
+            dias = list(json.loads(indice.read_text(encoding="utf-8")).get("dias") or [])
+        except json.JSONDecodeError:
+            dias = []
+    if dia not in dias:
+        dias.append(dia)
+    dias = sorted(set(dias))[-60:]
+    indice.write_text(json.dumps({"dias": dias}, ensure_ascii=False), encoding="utf-8")

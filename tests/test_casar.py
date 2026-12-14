@@ -121,6 +121,27 @@ def test_sem_ean_marcas_diferentes_nao_agrupam():
     assert len(grupos) == 2
 
 
+def test_mesmo_ean_com_embalagens_diferentes_nao_se_mistura():
+    grupos = agrupar(
+        [
+            item(nome="Twix 15g", ean="7890000000031", preco=1.99, quantidade=0.015, unidade="kg", sku="un"),
+            item(
+                nome="Twix caixa 30x15g",
+                ean="7890000000031",
+                preco=46.99,
+                quantidade=0.45,
+                unidade="kg",
+                sku="cx",
+                mercado="patio_gourmet",
+                fonte="patio_gourmet",
+            ),
+        ]
+    )
+    assert len(grupos) == 2
+    precos = sorted(oferta["preco"] for grupo in grupos for oferta in grupo["ofertas"])
+    assert precos == [199, 4699]
+
+
 def test_veneza_sem_ean_casa_por_nome_e_gramatura():
     grupos = agrupar(
         [

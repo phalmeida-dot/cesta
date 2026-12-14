@@ -1,4 +1,4 @@
-const CACHE = "cesta-v7";
+const CACHE = "cesta-v8";
 const SHELL = [
   "./",
   "./index.html",
@@ -17,6 +17,8 @@ const SHELL = [
   "./js/amazon.js",
   "./js/nfce.js",
   "./js/cupons.js",
+  "./js/favoritos.js",
+  "./js/historico.js",
   "./vendor/fuse.min.js",
   "./vendor/html5-qrcode.min.js",
   "./manifest.webmanifest",

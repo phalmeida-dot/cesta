@@ -19,16 +19,13 @@ test("busca, compara e cabe na tela", async ({ page }, testInfo) => {
 
   await campo.fill("arroz 5kg");
   await expect(page.locator("#resultados .card").first()).toContainText("5 kg");
-  const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-  expect(estouro).toBeFalsy();
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  if (testInfo.project.name === "mobile") {
-    await page.screenshot({ path: "capturas/busca-390.png" });
-  }
-  if (testInfo.project.name === "desktop") {
-    await page.screenshot({ path: "capturas/busca-1440.png" });
-  }
+  if (testInfo.project.name === "mobile") await page.screenshot({ path: "capturas/busca-390.png" });
+  if (testInfo.project.name === "tablet") await page.screenshot({ path: "capturas/busca-768.png" });
+  if (testInfo.project.name === "desktop") await page.screenshot({ path: "capturas/busca-1440.png" });
 });
 
 test("lista mostra o total e o mercado mais barato", async ({ page }, testInfo) => {
@@ -37,11 +34,11 @@ test("lista mostra o total e o mercado mais barato", async ({ page }, testInfo) 
   await page.getByRole("button", { name: /^Lista/ }).click();
   await expect(page.getByRole("heading", { name: "Lista de compras" })).toBeVisible();
   await expect(page.locator("#resumo-lista")).toContainText(/R\$/);
-  const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-  expect(estouro).toBeFalsy();
-  if (testInfo.project.name === "mobile") {
-    await page.screenshot({ path: "capturas/lista-390.png" });
-  }
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+  if (testInfo.project.name === "mobile") await page.screenshot({ path: "capturas/lista-390.png" });
+  if (testInfo.project.name === "tablet") await page.screenshot({ path: "capturas/lista-768.png" });
+  if (testInfo.project.name === "desktop") await page.screenshot({ path: "capturas/lista-1440.png" });
 });
 
 test("mercados cobertos e os que ainda não têm fonte", async ({ page }, testInfo) => {
@@ -60,15 +57,12 @@ test("mercados cobertos e os que ainda não têm fonte", async ({ page }, testIn
   await expect(page.getByRole("heading", { name: "Coema" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Baratão da Carne" })).toBeVisible();
   await expect(page.getByText("Sem coleta").first()).toBeVisible();
-  const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-  expect(estouro).toBeFalsy();
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
   await page.getByRole("link", { name: "Conferir no Busca Preço AM (SEFAZ)" }).scrollIntoViewIfNeeded();
-  if (testInfo.project.name === "desktop") {
-    await page.screenshot({ path: "capturas/mercados-1440.png" });
-  }
-  if (testInfo.project.name === "tablet") {
-    await page.screenshot({ path: "capturas/mercados-768.png" });
-  }
+  if (testInfo.project.name === "mobile") await page.screenshot({ path: "capturas/mercados-390.png" });
+  if (testInfo.project.name === "tablet") await page.screenshot({ path: "capturas/mercados-768.png" });
+  if (testInfo.project.name === "desktop") await page.screenshot({ path: "capturas/mercados-1440.png" });
 });
 
 test("cupom de exemplo aparece na busca como preço pago", async ({ page }, testInfo) => {
@@ -84,6 +78,17 @@ test("cupom de exemplo aparece na busca como preço pago", async ({ page }, test
   await page.getByRole("button", { name: "Fechar" }).click();
   await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("oleo de soja");
   await expect(page.getByText(/preço pago em MERCADO EXEMPLO LTDA em 09\/12\/2026/)).toBeVisible();
+});
+
+test("histórico abre sem estourar a tela", async ({ page }, testInfo) => {
+  await page.getByRole("button", { name: "Histórico", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Histórico" })).toBeVisible();
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+  const nome = testInfo.project.name;
+  if (nome === "mobile") await page.screenshot({ path: "capturas/historico-390.png" });
+  if (nome === "tablet") await page.screenshot({ path: "capturas/historico-768.png" });
+  if (nome === "desktop") await page.screenshot({ path: "capturas/historico-1440.png" });
 });
 
 test("funciona offline com o catálogo já aberto", async ({ page, context }, testInfo) => {
@@ -165,8 +170,8 @@ test("celular: data curta em uma linha e fade nos filtros de mercado", async ({ 
   } else if (testInfo.project.name === "desktop") {
     expect(texto).toMatch(/^Atualizado \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}$/);
   }
-  const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-  expect(estouro).toBeFalsy();
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
 });
 
 const CENTRO = { latitude: -3.1316, longitude: -60.0233 };
@@ -270,7 +275,8 @@ test.describe("notas fiscais (SEFAZ)", () => {
     const precos = await bloco.locator(".sefaz-item .preco").allInnerTexts();
     expect(precos.map((p) => p.replace(/\s/g, " "))).toEqual(["R$ 7,19", "R$ 8,49"]);
     await expect(bloco.locator(".sefaz-item").first()).toContainText("MERCADO EXEMPLO A");
-    await expect(bloco.locator(".sefaz-item").first()).toContainText("Há 5 dias 11 h 10 min");
+    await expect(bloco.locator(".sefaz-item").first()).toContainText("há 4 h");
+    await expect(bloco).toContainText("notas ocultas");
     await expect(bloco.locator(".rota").first()).toHaveAttribute("href", /google\.com\/maps\/search/);
   });
 
@@ -304,6 +310,13 @@ test.describe("notas fiscais (SEFAZ)", () => {
     page.on("response", (r) => {
       if (r.status() >= 400) falhas.push(`${r.status()} ${r.url()}`);
     });
+    await page.context().route("**/data/buscapreco.json", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ gerado_em: null, fonte: "Busca Preço AM (SEFAZ-AM)", url: "https://buscapreco.sefaz.am.gov.br/home", itens: [] }),
+      }),
+    );
     await page.reload();
     await page.waitForFunction(() => window.__cestaPronto === true);
     await page.waitForTimeout(500);

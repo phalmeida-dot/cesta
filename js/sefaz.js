@@ -1,6 +1,6 @@
 // Notas fiscais do Busca Preço AM (SEFAZ-AM), em data/buscapreco.json.
 // O arquivo é gerado por uma rotina separada e pode não existir.
-import { fold } from "./busca.js";
+import { fold, medidaDaConsulta } from "./busca.js";
 
 const PARADAS = new Set(["de", "da", "do", "das", "dos", "e", "em", "com", "para", "por", "tipo", "a", "o"]);
 
@@ -45,10 +45,56 @@ export function itensPorConsulta(itens, consulta) {
   });
 }
 
+const PET = /\b(caes|cao|cachorro|gato|pet|racao)\b/;
+
+export function horasDaNota(ha) {
+  const texto = fold(ha || "");
+  if (!texto) return null;
+  const dias = texto.match(/(\d+)\s*dia/);
+  const horas = texto.match(/(\d+)\s*hora/) || texto.match(/(\d+)\s*h\b/);
+  const minutos = texto.match(/(\d+)\s*minuto/) || texto.match(/(\d+)\s*min/);
+  const total = (dias ? Number(dias[1]) * 24 : 0) + (horas ? Number(horas[1]) : 0) + (minutos ? Number(minutos[1]) / 60 : 0);
+  return total > 0 ? total : null;
+}
+
+function mediana(valores) {
+  const lista = [...valores].sort((a, b) => a - b);
+  const meio = Math.floor(lista.length / 2);
+  if (!lista.length) return null;
+  return lista.length % 2 ? lista[meio] : (lista[meio - 1] + lista[meio]) / 2;
+}
+
+export function resultadosConfiaveis(item, consulta = "") {
+  const consultaPet = PET.test(fold(consulta || item.busca || "").replace(/[^a-z0-9]+/g, " "));
+  const brutos = [...(item.resultados || [])].filter((r) => Number.isFinite(Number(r.preco)) && Number(r.preco) > 0);
+  const recentes = [];
+  let ocultos = 0;
+  for (const resultado of brutos) {
+    const horas = horasDaNota(resultado.ha);
+    if (horas != null && horas > 24) {
+      ocultos += 1;
+      continue;
+    }
+    const texto = fold(`${resultado.descricao || ""} ${resultado.estabelecimento || ""}`);
+    if (!consultaPet && PET.test(texto)) {
+      ocultos += 1;
+      continue;
+    }
+    recentes.push({ ...resultado, horas });
+  }
+  const base = mediana(recentes.map((r) => Number(r.preco)));
+  const visiveis = recentes.filter((r) => {
+    if (base == null) return true;
+    const preco = Number(r.preco);
+    return preco >= base / 3 && preco <= base * 3;
+  });
+  ocultos += recentes.length - visiveis.length;
+  visiveis.sort((a, b) => Number(a.preco) - Number(b.preco));
+  return { visiveis, mediana: mediana(visiveis.map((r) => Number(r.preco))), ocultos };
+}
+
 export function resultadosOrdenados(item) {
-  return [...(item.resultados || [])]
-    .filter((r) => Number.isFinite(Number(r.preco)) && Number(r.preco) > 0)
-    .sort((a, b) => Number(a.preco) - Number(b.preco));
+  return resultadosConfiaveis(item, item.busca || "").visiveis;
 }
 
 export function linkMapsEndereco(resultado) {

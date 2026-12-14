@@ -1,5 +1,17 @@
 # Relatório — Cesta
 
+## Rodada de 14/12/2026
+
+O card em 390 px não estoura mais: os botões da busca quebram linha, os filtros rolam dentro da coluna e o preço cabe inteiro (`R$ 25,90`). O mesmo vale de 360 a 1440 px, conferido no Playwright.
+
+O mesmo EAN em caixa e em unidade deixa de ser um produto só. Na tela, se a razão de preço passa de 6, o selo “menor preço” some e aparece o aviso de embalagem. Notas da SEFAZ com mais de um dia, ração quando a busca não pede pet e preços longe da mediana ficam de fora; o que resta mostra a idade e a mediana. Na Amazon só entra anúncio com peso ou volume parecido com a busca, com R$/kg ou R$/L.
+
+A coleta diária passa a 05:00 de Manaus (09:00 UTC), para terminar antes do push das 06:50, e o envio faz rebase e tenta de novo se a `main` andar. O histórico do dia 13/12 está em `data/historico/`. Favoritos, código de barras e o plano de dividir a lista entre dois mercados ficam no aparelho.
+
+Ficou de fora: reagrupar agora os 11 mil produtos já gravados (o casamento novo vale na próxima coleta) e publicar o worker da NFC-e.
+
+
+
 App PWA em pt-BR para comparar preços de supermercados de Manaus. Sem login. Os preços do arquivo `data/precos.json` foram coletados de verdade nesta máquina; não há preço inventado no app. Exemplos usados só nos testes estão marcados no topo de cada arquivo em `tests/`.
 
 Não publiquei o site em lugar nenhum. O workflow de GitHub Pages está no repositório para o dono ligar quando quiser.
