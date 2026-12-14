@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { itensSefazParaConsulta, linkMapsEndereco, resultadosOrdenados } from "../js/sefaz.js";
+import { casaNotaComProduto, ehForaDeSupermercado, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, redeDe, resultadosOrdenados } from "../js/sefaz.js";
 
 const doc = JSON.parse(readFileSync(new URL("./fixtures/buscapreco_exemplo.json", import.meta.url), "utf8"));
 
@@ -42,4 +42,45 @@ test("arquivo vazio (gerado_em nulo, itens vazio) esconde a seção SEFAZ", asyn
   assert.equal(sefazDisponivel({ ...exemplo, gerado_em: null }), false);
   assert.equal(sefazDisponivel({ ...exemplo, itens: [] }), false);
   assert.equal(sefazDisponivel(exemplo), true);
+});
+
+test("nome fantasia, bairro e o que não é supermercado", () => {
+  assert.equal(redeDe("SENDAS DISTRIBUIDORA S/A").fantasia, "Assaí");
+  assert.equal(redeDe("SENDAS DISTRIBUIDORA S/A").id, "assai");
+  assert.equal(redeDe("SUPERMERCADOS DB LTDA").id, "db");
+  assert.equal(ehForaDeSupermercado("AUTO POSTO RIACHAO"), true);
+  assert.equal(ehForaDeSupermercado("TABACARIA E BOMBONIERE PASSOS"), true);
+  assert.equal(ehForaDeSupermercado("MERCADINHO CATARINENSE"), false);
+  const notas = prepararNotas({
+    gerado_em: "2026-12-13T06:58:45-04:00",
+    itens: [
+      {
+        busca: "arroz 5kg",
+        resultados: [
+          {
+            descricao: "ARROZ TREZE 5KG",
+            preco: 22.9,
+            estabelecimento: "SENDAS DISTRIBUIDORA S/A",
+            endereco: "TORQUATO TAPAJOS, NRO 100, CIDADE NOVA, MANAUS-AM, CEP 69000-000",
+            cep: "69000-000",
+            ha: "Há 4 hora(s)",
+          },
+          {
+            descricao: "ARROZ TREZE 5KG",
+            preco: 21,
+            estabelecimento: "AUTO POSTO RIACHAO",
+            endereco: "RUA X, NRO 1, CENTRO, MANAUS-AM",
+            cep: "69000-001",
+            ha: "Há 2 hora(s)",
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(notas.mercados.length, 1);
+  assert.equal(notas.mercados[0].nome, "Assaí · Cidade Nova");
+  assert.equal(notas.mercados[0].produtos, 1);
+  assert.equal(notas.outros.length, 1);
+  assert.equal(casaNotaComProduto("ARROZ TREZE 5KG", { nome: "Arroz Trezé Tipo 1 5kg", quantidade: 5, unidade: "kg" }), true);
+  assert.equal(casaNotaComProduto("ARROZ TREZE 5KG", { nome: "Arroz Meu Biju 5kg", quantidade: 5, unidade: "kg" }), false);
 });

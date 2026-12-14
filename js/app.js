@@ -16,7 +16,7 @@ import {
   haversineKm,
 } from "./lojas.js";
 import { amazonDisponivel, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
-import { carregarSefaz, sefazDisponivel, itensSefazParaConsulta, linkMapsEndereco, resultadosConfiaveis } from "./sefaz.js";
+import { anexarOfertas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 import { NOVA, apresentar, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
 
@@ -39,6 +39,9 @@ const estado = {
   sefaz: null,
   amazon: null,
   historico: { dias: [], series: {} },
+  mercados: [],
+  mercadosNota: [],
+  outrosNota: [],
   composicao: { itens: {} },
   dieta: "",
   aberta: null,
@@ -63,7 +66,11 @@ function el(tag, attrs = {}, children = []) {
 }
 
 function nomeMercado(id) {
-  return estado.doc?.mercados?.find((mercado) => mercado.id === id)?.nome || id;
+  return estado.mercados?.find((mercado) => mercado.id === id)?.nome || estado.doc?.mercados?.find((mercado) => mercado.id === id)?.nome || id;
+}
+
+function mercadosAtivos() {
+  return estado.mercados?.length ? estado.mercados : estado.doc?.mercados || [];
 }
 
 function ofertasComparaveis(produto, mercado = "todos") {
@@ -250,7 +257,8 @@ function linhaOferta(produto, oferta, menor) {
   loja.append(el("span", { class: "ponto", "data-mercado": oferta.pago ? "cupom" : oferta.mercado }));
   loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : nomeMercado(oferta.mercado)));
   if (oferta.pago) loja.append(el("span", { class: "selo pago" }, ["cupom"]));
-  else if (menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
+  else if (oferta.sefaz) loja.append(el("span", { class: "selo nota" }, ["nota fiscal"]));
+  if (!oferta.pago && menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
   info.append(loja);
   const meta = el("p", { class: "meta" });
   const base = precoPorBase(oferta, produto);
@@ -495,7 +503,7 @@ function ligarFadeFiltros() {
 function renderFiltros() {
   const barra = document.getElementById("filtros");
   barra.replaceChildren();
-  const mercados = [{ id: "todos", nome: "Todos" }, ...(estado.doc?.mercados || [])];
+  const mercados = [{ id: "todos", nome: "Todos" }, ...mercadosAtivos()];
   for (const mercado of mercados) {
     barra.append(
       el(
@@ -848,11 +856,18 @@ function renderLista() {
     return;
   }
   const distancias = {};
-  for (const mercado of estado.doc?.mercados || []) {
+  const mercadosLista = mercadosAtivos();
+  for (const mercado of mercadosLista) {
     const d = distanciaDoMercado(estado.lojasPorMercado, mercado.id, estado.posicao);
     if (d != null) distancias[mercado.id] = d;
   }
-  const conta = planos(lista, estado.porId, estado.doc?.mercados || [], distancias);
+  const conta = planos(lista, estado.porId, mercadosLista, distancias);
+  conta.linhas = [
+    ...conta.linhas.filter((linha) => !linha.mercado.sefaz),
+    ...conta.linhas
+      .filter((linha) => linha.mercado.sefaz && linha.faltam < lista.length)
+      .sort((a, b) => a.faltam - b.faltam || a.total - b.total),
+  ];
   if (conta.vencedor) {
     const banner = el("div", { class: "vencedor" });
     banner.append(el("p", { class: "kicker" }, ["Mais barato para a lista inteira"]));
@@ -882,6 +897,7 @@ function renderLista() {
   for (const linha of conta.linhas) {
     const row = el("div", { class: linha.completo ? "total-linha" : "total-linha incompleta" });
     const nomeLinha = el("span", { class: "total-nome" }, [linha.mercado.nome]);
+    if (linha.mercado.sefaz) nomeLinha.append(el("small", { class: "selo nota" }, ["nota fiscal"]));
     const dLinha = distanciaDoMercado(estado.lojasPorMercado, linha.mercado.id, estado.posicao);
     if (dLinha != null) nomeLinha.append(el("small", { class: "distancia" }, [`${formatarDistancia(dLinha)} em linha reta`]));
     row.append(nomeLinha);
@@ -961,6 +977,68 @@ function cartaoMercado(mercado) {
   return card;
 }
 
+function cartaoNota(mercado) {
+  const card = el("article", { class: "mercado nota" });
+  const topo = el("div", { class: "mercado-topo" });
+  topo.append(el("h3", {}, [mercado.nome]));
+  topo.append(el("p", { class: "pill nota" }, ["preço de nota fiscal (Sefaz)"]));
+  card.append(topo);
+  if (mercado.razao && foldNome(mercado.razao) !== foldNome(mercado.grupo)) {
+    card.append(el("p", { class: "grupo" }, [capitalizarRazao(mercado.razao)]));
+  }
+  const quando = mercado.gerado_em ? formatarDataCurta(mercado.gerado_em) : "";
+  const recente = mercado.horas == null ? "" : mercado.horas >= 48 ? `há ${Math.round(mercado.horas / 24)} dias` : `há ${Math.max(1, Math.round(mercado.horas))} h`;
+  card.append(
+    el("p", { class: "quando-mercado" }, [
+      [`${mercado.produtos} ${mercado.produtos === 1 ? "produto" : "produtos"}`, quando && `consulta de ${quando}`, recente && `último preço ${recente}`]
+        .filter(Boolean)
+        .join(" · "),
+    ]),
+  );
+  if (mercado.endereco) {
+    card.append(el("p", { class: "loja-endereco" }, [mercado.endereco]));
+    card.append(
+      el("p", { class: "local-oferta" }, [
+        el("a", { class: "rota", href: linkMapsEndereco({ estabelecimento: mercado.nome, endereco: mercado.endereco, cep: mercado.cep }), target: "_blank", rel: "noopener noreferrer" }, [icone(ICONE_ROTA), "Como chegar"]),
+      ]),
+    );
+  }
+  return card;
+}
+
+function foldNome(texto) {
+  return (texto || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function capitalizarRazao(texto) {
+  return String(texto || "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/\b\p{L}/gu, (letra) => letra.toLocaleUpperCase("pt-BR"));
+}
+
+function renderMercadosNota(painel) {
+  const mercados = estado.mercadosNota || [];
+  const outros = estado.outrosNota || [];
+  if (!mercados.length && !outros.length) return;
+  painel.append(el("h2", { class: "secao", id: "mercados-nota" }, ["Preço de nota fiscal (SEFAZ)"]));
+  painel.append(
+    el("p", { class: "lead" }, [
+      `${mercados.length} ${mercados.length === 1 ? "estabelecimento" : "estabelecimentos"} com preço de nota em Manaus. O nome é o da rede ou da loja, com o bairro. Farmácia, posto e tabacaria ficam de fora da comparação.`,
+    ]),
+  );
+  for (const mercado of mercados) painel.append(cartaoNota(mercado));
+  if (outros.length) {
+    painel.append(el("h2", { class: "secao" }, ["Fora do supermercado"]));
+    painel.append(el("p", { class: "lead" }, ["Aparecem na nota fiscal, mas não entram no filtro nem na lista."]));
+    for (const mercado of outros) {
+      const card = el("article", { class: "mercado sem" });
+      card.append(el("h3", {}, [mercado.nome]));
+      card.append(el("p", { class: "quando-mercado" }, [`${mercado.produtos} ${mercado.produtos === 1 ? "produto" : "produtos"} na nota`]));
+      painel.append(card);
+    }
+  }
+}
+
 function renderMercados() {
   const painel = document.getElementById("painel-mercados");
   painel.replaceChildren();
@@ -980,6 +1058,7 @@ function renderMercados() {
   );
   painel.append(el("p", { class: "lead" }, ["Preços de nota fiscal, no site da SEFAZ. A busca de lá tem captcha e não entra na coleta."]));
   painel.append(buscaPreco);
+  renderMercadosNota(painel);
   renderSefazMercados(painel);
   painel.append(el("h2", { class: "secao" }, ["Com coleta automática"]));
   painel.append(
@@ -1012,7 +1091,9 @@ function renderMercados() {
       painel.append(card);
     }
   }
+  const cobertos = new Set((estado.mercadosNota || []).map((mercado) => mercado.redeId).filter(Boolean));
   for (const mercado of estado.doc.sem_coleta || []) {
+    if (cobertos.has(mercado.id)) continue;
     const card = el("article", { class: "mercado sem" });
     const topo = el("div", { class: "mercado-topo" });
     topo.append(el("h3", {}, [mercado.nome]));
@@ -1099,6 +1180,31 @@ function montarIndice() {
   const produtos = aplicarCupons(estado.base, lerCupons());
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   estado.indice = criarIndice(produtos);
+  aplicarNotas();
+}
+
+function aplicarNotas() {
+  for (const produto of estado.porId.values()) {
+    const ofertas = produto.ofertas;
+    for (let i = ofertas.length - 1; i >= 0; i -= 1) {
+      if (ofertas[i].sefaz) ofertas.splice(i, 1);
+    }
+  }
+  const preparado = prepararNotas(estado.sefaz);
+  estado.mercadosNota = preparado.mercados;
+  estado.outrosNota = preparado.outros;
+  estado.mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
+  anexarOfertas([...estado.porId.values()], preparado.mercados);
+  registrarLojasNota();
+}
+
+function registrarLojasNota() {
+  for (const mercado of estado.mercadosNota || []) {
+    if (!mercado.endereco || estado.lojasPorMercado.has(mercado.id)) continue;
+    estado.lojasPorMercado.set(mercado.id, [
+      { mercado: mercado.id, nome: mercado.nome, endereco: [mercado.endereco, mercado.cep].filter(Boolean).join(" · ") },
+    ]);
+  }
 }
 
 function aplicarDocumento(doc) {
@@ -1398,8 +1504,10 @@ async function carregarLojas() {
     if (!resposta.ok) return;
     const doc = await resposta.json();
     estado.lojasPorMercado = agruparPorMercado(doc.lojas || []);
+    registrarLojasNota();
   } catch {
     estado.lojasPorMercado = new Map();
+    registrarLojasNota();
   }
 }
 
@@ -1457,7 +1565,10 @@ carregarAmazon().then((doc) => {
 });
 carregarSefaz().then((doc) => {
   estado.sefaz = doc;
-  if (doc && estado.doc) redesenharTudo();
+  if (estado.doc) {
+    aplicarNotas();
+    redesenharTudo();
+  }
 });
 carregarLojas().then(() => {
   if (estado.doc) redesenharTudo();

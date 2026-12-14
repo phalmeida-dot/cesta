@@ -35,6 +35,8 @@ jobs:
         run: |
           git config user.name "cesta-coleta"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # amazon.json e buscapreco.json são de outra rotina. Não entram neste commit.
+          git checkout -- data/amazon.json data/buscapreco.json 2>/dev/null || true
           git add data/precos.json data/historico data/composicao.json
           if [ -d data/partes ]; then git add -A data/partes; fi
           if git diff --cached --quiet; then
@@ -43,7 +45,31 @@ jobs:
             git commit -m "coleta: atualiza preços"
             ok=0
             for i in 1 2 3 4; do
-              git pull --rebase origin main && git push && ok=1 && break
+              git rebase --abort 2>/dev/null || true
+              git fetch origin main
+              if ! git rebase origin/main; then
+                while read -r arquivo; do
+                  case "$arquivo" in
+                    data/precos.json|data/composicao.json|data/historico/*|data/partes/*)
+                      git checkout --theirs -- "$arquivo" 2>/dev/null || true
+                      ;;
+                    *)
+                      git checkout --ours -- "$arquivo" 2>/dev/null || true
+                      ;;
+                  esac
+                  git add -- "$arquivo" 2>/dev/null || true
+                done < <(git diff --name-only --diff-filter=U)
+                if ! GIT_EDITOR=true git rebase --continue; then
+                  echo "rebase sem solução, tentativa $i"
+                  git rebase --abort 2>/dev/null || true
+                  sleep $((i * 8))
+                  continue
+                fi
+              fi
+              if git push origin HEAD:main; then
+                ok=1
+                break
+              fi
               echo "push rejeitado, nova tentativa $i"
               sleep $((i * 8))
             done

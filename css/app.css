@@ -479,6 +479,11 @@ dialog.cupom button {
 .pill.ok { background: var(--mint); color: var(--green); }
 .pill.aviso { background: var(--aviso-bg); color: var(--aviso); }
 .pill.fora { background: #ece7df; color: var(--faint); }
+.pill.nota, .selo.nota { background: var(--aviso-bg); color: #5c4310; }
+.mercado h3, .total-nome { overflow-wrap: anywhere; }
+.mercado.nota { min-width: 0; }
+.mercado.nota .mercado-topo { flex-direction: column; align-items: flex-start; gap: 8px; }
+.mercado.nota .pill { white-space: nowrap; }
 .erro { color: var(--aviso); font-size: 0.86rem; margin-top: 8px; }
 .mercado a { display: inline-block; margin-top: 10px; font-weight: 650; }
 

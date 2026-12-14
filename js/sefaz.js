@@ -102,6 +102,243 @@ export function linkMapsEndereco(resultado) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(partes.join(", "))}`;
 }
 
+const REDES = [
+  [/sendas|\bassai\b/, "Assaí", "assai"],
+  [/carrefour/, "Carrefour", "carrefour"],
+  [/\bdb\b/, "DB", "db"],
+  [/coema/, "Coema", "coema"],
+  [/baratao da carne/, "Baratão da Carne", "baratao"],
+  [/nova era/, "Super Nova Era", "nova_era"],
+  [/veneza/, "Super Veneza", "veneza"],
+  [/atacad/, "Atacadão", null],
+  [/bemol/, "Bemol", null],
+  [/ibby/, "Ibby", null],
+  [/karita/, "Karita", null],
+  [/boi zebu/, "Boi Zebu", null],
+  [/casas do oleo/, "Casas do Óleo", null],
+  [/big amigao/, "Big Amigão", null],
+  [/vitoria supermercado/, "Vitória", null],
+  [/mulateiro/, "Mulateiro", null],
+];
+
+const GENERICOS = new Set(
+  "arroz feijao carioca acucar cafe oleo soja leite integral farinha mandioca trigo macarrao espaguete ovo ovos frango congelado carne patinho picanha sabao po manteiga pao frances batata tomate banana sal detergente papel higienico branco branca tipo benef polido refinado moido pacote fardo cx un und kg ml".split(" "),
+);
+
+const BASICOS = ["arroz", "feijao", "acucar", "cafe", "oleo", "leite", "farinha", "macarrao", "ovo", "ovos", "frango", "carne", "sabao", "manteiga", "pao", "batata", "tomate", "banana", "sal", "detergente", "papel", "bacalhau", "camarao", "picanha"];
+
+function capitalizar(texto) {
+  const pequenos = new Set(["de", "da", "do", "das", "dos", "e", "em"]);
+  return String(texto || "")
+    .toLocaleLowerCase("pt-BR")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((palavra, indice) => {
+      if (indice > 0 && pequenos.has(palavra)) return palavra;
+      return palavra.charAt(0).toLocaleUpperCase("pt-BR") + palavra.slice(1);
+    })
+    .join(" ");
+}
+
+function limparRazao(nome) {
+  return String(nome || "")
+    .replace(/\s*-\s*(ME|EPP|EIRELI|LTDA)\b/gi, "")
+    .replace(/\b(LTDA|EIRELI|EPP|S\/A|S\.A\.|ME)\b/gi, "")
+    .replace(/\bCOMERCIO DE (PRODUTOS )?ALIMENTICIOS\b/gi, "")
+    .replace(/\bINDUSTRIA E COMERCIO DE PRODUTOS ALIMENTICIOS\b/gi, "")
+    .replace(/\bDISTRIBUIDORA S\/A\b/gi, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,-]+|[\s,-]+$/g, "");
+}
+
+export function redeDe(nome) {
+  const texto = fold(nome || "");
+  for (const [regra, fantasia, id] of REDES) {
+    if (regra.test(texto)) return { fantasia, id };
+  }
+  return { fantasia: capitalizar(limparRazao(nome)), id: null };
+}
+
+function bairroRuim(texto) {
+  const limpo = fold(texto || "");
+  if (limpo.length < 4) return true;
+  if (/lote|quadra|conjunto|comercial|supermercado|mercado|nro\b|km\s*\d|^\d|fundos|\bavenida\b|\bav\b|\brua\b/.test(limpo)) return true;
+  return false;
+}
+
+export function bairroDe(endereco) {
+  const partes = String(endereco || "")
+    .split(",")
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const cidade = partes.findIndex((parte) => /manaus/i.test(parte));
+  const antes = cidade > 0 ? partes.slice(0, cidade) : partes;
+  const candidatos = antes.filter((parte) => !/^(nro|nr|n[oº]|qd|qdr|lt|lote|loja|sala|bloco|conj|conjunto|cep)\b/i.test(parte) && !/^\d+$/.test(parte));
+  for (let i = candidatos.length - 1; i >= 1; i -= 1) {
+    if (!bairroRuim(candidatos[i])) return capitalizar(candidatos[i]);
+  }
+  return "";
+}
+
+export function ehForaDeSupermercado(nome) {
+  const texto = fold(nome || "");
+  const fora = /posto|farmac|drogar|tabacar|descartav/.test(texto);
+  const mercado = /mercado|supermercado|mercearia|acougue|panificadora/.test(texto);
+  return fora && !mercado;
+}
+
+function slug(texto) {
+  return fold(texto).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "loja";
+}
+
+function basico(texto) {
+  const palavras = new Set(palavrasSefaz(texto));
+  return BASICOS.find((palavra) => palavras.has(palavra)) || null;
+}
+
+function medidaTexto(texto) {
+  const medida = medidaDaConsulta(fold(texto || ""));
+  if (medida) return { quantidade: medida.quantidade, unidade: medida.unidade };
+  const unidade = fold(texto || "").match(/(\d+)\s*(un|und|unidade)/);
+  if (unidade) return { quantidade: Number(unidade[1]), unidade: "un" };
+  return null;
+}
+
+function medidaProduto(produto) {
+  if (produto?.quantidade && produto.unidade) {
+    if (produto.unidade === "g") return { quantidade: produto.quantidade / 1000, unidade: "kg" };
+    if (produto.unidade === "ml") return { quantidade: produto.quantidade / 1000, unidade: "l" };
+    if (produto.unidade === "kg" || produto.unidade === "l" || produto.unidade === "un") {
+      return { quantidade: produto.quantidade, unidade: produto.unidade };
+    }
+  }
+  return medidaTexto(produto?.nome || "");
+}
+
+function medidasCompativeis(a, b) {
+  if (!a || !b) return false;
+  if (a.unidade !== b.unidade) return false;
+  const maior = Math.max(a.quantidade, b.quantidade);
+  return maior > 0 && Math.abs(a.quantidade - b.quantidade) / maior <= 0.08;
+}
+
+function tokensSignificativos(texto) {
+  return palavrasSefaz(texto).filter((token) => !GENERICOS.has(token) && !/^\d+$/.test(token) && token.length >= 3);
+}
+
+export function casaNotaComProduto(descricao, produto) {
+  const basicoNota = basico(descricao);
+  const basicoProduto = basico(produto?.nome || "");
+  if (!basicoNota || basicoNota !== basicoProduto) return false;
+  if (!medidasCompativeis(medidaTexto(descricao), medidaProduto(produto))) return false;
+  const distintivos = tokensSignificativos(descricao);
+  const doProduto = new Set(tokensSignificativos(produto.nome || ""));
+  if (!distintivos.length) return doProduto.size === 0;
+  return distintivos.every((token) => {
+    if (doProduto.has(token)) return true;
+    for (const outro of doProduto) {
+      if (token.length >= 4 && outro.length >= 4 && (outro.startsWith(token) || token.startsWith(outro))) return true;
+    }
+    return false;
+  });
+}
+
+export function prepararNotas(doc) {
+  if (!sefazDisponivel(doc)) return { mercados: [], outros: [], gerado_em: null };
+  const porChave = new Map();
+  const vistos = new Map();
+  for (const item of doc.itens) {
+    const resumo = resultadosConfiaveis(item, item.busca || "");
+    const confiaveis = new Set(resumo.visiveis.map((resultado) => `${resultado.estabelecimento}|${resultado.descricao}|${resultado.preco}`));
+    for (const bruto of item.resultados || []) {
+      if (!(Number(bruto.preco) > 0) || !bruto.estabelecimento) continue;
+      const resultado = { ...bruto, horas: horasDaNota(bruto.ha) };
+      const confiavel = confiaveis.has(`${resultado.estabelecimento}|${resultado.descricao}|${resultado.preco}`);
+      const razao = resultado.estabelecimento || "Estabelecimento";
+      const rede = redeDe(razao);
+      const bairro = bairroDe(resultado.endereco);
+      const cep = String(resultado.cep || "").replace(/\D/g, "");
+      const chave = `${fold(rede.fantasia)}|${cep || fold(resultado.endereco || razao)}`;
+      let mercado = porChave.get(chave);
+      if (!mercado) {
+        let id = `sefaz-${slug(rede.fantasia)}-${slug(bairro || cep || razao)}`;
+        if (vistos.has(id)) id = `${id}-${vistos.get(id) + 1}`;
+        vistos.set(id, (vistos.get(id) || 0) + 1);
+        const fantasia = rede.fantasia || capitalizar(limparRazao(razao));
+        mercado = {
+          id,
+          nome: bairro ? `${fantasia} · ${bairro}` : fantasia,
+          grupo: fantasia,
+          razao,
+          bairro,
+          redeId: rede.id,
+          fonte: "sefaz",
+          sefaz: true,
+          endereco: resultado.endereco || "",
+          cep: resultado.cep || "",
+          outro: ehForaDeSupermercado(razao),
+          notas: [],
+          buscas: new Set(),
+          horas: null,
+        };
+        porChave.set(chave, mercado);
+      }
+      mercado.notas.push({
+        busca: item.busca || "",
+        descricao: resultado.descricao || "",
+        preco: Number(resultado.preco),
+        horas: resultado.horas,
+        confiavel,
+      });
+      if (item.busca) mercado.buscas.add(item.busca);
+      if (resultado.horas != null && (mercado.horas == null || resultado.horas < mercado.horas)) mercado.horas = resultado.horas;
+    }
+  }
+  const todos = [...porChave.values()].map((mercado) => ({
+    ...mercado,
+    produtos: mercado.buscas.size,
+    gerado_em: doc.gerado_em,
+  }));
+  todos.sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+  return {
+    mercados: todos.filter((mercado) => !mercado.outro),
+    outros: todos.filter((mercado) => mercado.outro),
+    gerado_em: doc.gerado_em,
+  };
+}
+
+export function anexarOfertas(produtos, mercados) {
+  const indice = new Map();
+  for (const produto of produtos || []) {
+    const chave = basico(produto.nome || "");
+    if (!chave) continue;
+    if (!indice.has(chave)) indice.set(chave, []);
+    indice.get(chave).push(produto);
+  }
+  let ofertas = 0;
+  for (const mercado of mercados || []) {
+    if (mercado.outro) continue;
+    for (const nota of mercado.notas || []) {
+      if (nota.confiavel === false) continue;
+      const chave = basico(nota.descricao) || basico(nota.busca);
+      const cents = Math.round(Number(nota.preco) * 100);
+      if (!chave || !cents) continue;
+      for (const produto of indice.get(chave) || []) {
+        if (!casaNotaComProduto(nota.descricao, produto)) continue;
+        if (produto.ofertas.some((oferta) => oferta.sefaz && oferta.mercado === mercado.id)) continue;
+        produto.ofertas.push({
+          mercado: mercado.id,
+          preco: cents,
+          sefaz: true,
+          descricao: nota.descricao,
+        });
+        ofertas += 1;
+      }
+    }
+  }
+  return ofertas;
+}
+
 export async function carregarSefaz() {
   try {
     const resposta = await fetch("data/buscapreco.json", { cache: "no-cache" });

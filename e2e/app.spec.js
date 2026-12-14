@@ -43,23 +43,30 @@ test("lista mostra o total e o mercado mais barato", async ({ page }, testInfo) 
 
 test("mercados cobertos e os que ainda não têm fonte", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Mercados", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Super Nova Era" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Super Nova Era", exact: true })).toBeVisible();
   await expect(page.getByText(/comprou o Atack/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pátio Gourmet" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Atacadão Japiim" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Atacadão Cidade Nova" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Super Veneza" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Super Veneza", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Conferir no Busca Preço AM (SEFAZ)" })).toBeVisible();
   await expect(page.getByText(/Ofertas Manaus proíbem/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preço de nota fiscal (SEFAZ)" })).toBeVisible();
+  await expect(page.getByText("preço de nota fiscal (Sefaz)").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Assaí/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^DB ·/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Coema/ }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Baratão da Carne/ }).first()).toBeVisible();
+  await expect(page.locator("#mercados-nota ~ .mercado.nota .rota").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Carrefour" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Assaí" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "DB Supermercados" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Coema" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Baratão da Carne" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "iFood Mercado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "DB Supermercados" })).toHaveCount(0);
   await expect(page.getByText("Sem coleta").first()).toBeVisible();
   const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(estouro).toBeLessThanOrEqual(1);
   await page.getByRole("link", { name: "Conferir no Busca Preço AM (SEFAZ)" }).scrollIntoViewIfNeeded();
+  await page.locator("#mercados-nota").scrollIntoViewIfNeeded();
+  if (testInfo.project.name === "estreito") await page.screenshot({ path: "capturas/mercados-360.png" });
   if (testInfo.project.name === "mobile") await page.screenshot({ path: "capturas/mercados-390.png" });
   if (testInfo.project.name === "tablet") await page.screenshot({ path: "capturas/mercados-768.png" });
   if (testInfo.project.name === "desktop") await page.screenshot({ path: "capturas/mercados-1440.png" });
@@ -207,7 +214,7 @@ test.describe("localização e distância", () => {
     await card.getByRole("button", { name: "Adicionar à lista" }).click();
     await page.locator("[data-tela=lista]:visible").first().click();
     await expect(page.locator(".vencedor")).toBeVisible();
-    await expect(page.locator(".vencedor .vencedor-local")).toContainText("em linha reta");
+    await expect(page.locator(".vencedor .rota")).toBeVisible();
     await page.locator("[data-tela=mercados]:visible").first().click();
     await expect(page.locator("#painel-mercados .loja-item")).toHaveCount(10);
     await expect(page.locator("#painel-mercados .loja-item .distancia:not(.sem-dist)")).toHaveCount(8);
