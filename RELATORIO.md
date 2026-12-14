@@ -1,5 +1,9 @@
 # Relatório — Cesta
 
+## Ficha legível
+
+O texto de OCR do Open Food Facts deixa de aparecer quando traz tabela nutricional, endereço, caractere quebrado ou palavras sem sentido. No lugar fica “Ingredientes indisponíveis em boa qualidade”. Glúten, trigo e soja citados no rótulo continuam em destaque, com a ressalva de que vieram do texto. A tabela usa vírgula, kcal inteiro e a ordem da ANVISA, com porção quando existe, Nutri-Score, NOVA e o selo ALTO EM da RDC 429/2020. Favoritar e Composição são botões de 44 px. O service worker é `cesta-v10`.
+
 ## Composição (Open Food Facts)
 
 O card tem o botão Composição. Com ficha, os alérgenos aparecem em destaque, junto da tabela por 100 g, do Nutri-Score e do grupo NOVA quando o Open Food Facts informa. Sem código, sem ficha ou item de nota fiscal, a tela mostra um aviso discreto. Os filtros Sem glúten e Sem lactose só entram quando já há ficha suficiente e só consideram o que está no cache.

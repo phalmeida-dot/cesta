@@ -15,7 +15,7 @@ import requests
 
 UA = "Cesta/1.0 (comparador de precos de supermercado; Manaus-AM; +https://phalmeida-dot.github.io/cesta/)"
 API = "https://world.openfoodfacts.org/api/v2/product/{ean}.json"
-CAMPOS = "product_name,product_name_pt,ingredients_text,ingredients_text_pt,allergens_tags,nutriscore_grade,nova_group,nutriments"
+CAMPOS = "product_name,product_name_pt,ingredients_text,ingredients_text_pt,ingredients_text_en,ingredients,ingredients_tags,allergens_tags,traces_tags,nutriscore_grade,nova_group,serving_size,nutriments"
 PAUSA = 0.65
 LIMITE = 200
 
@@ -36,15 +36,53 @@ ALERGENOS = {
     "en:sulphur-dioxide-and-sulphites": "sulfitos",
 }
 
-TABELA = (
-    ("kcal", "energy-kcal_100g"),
-    ("gordura", "fat_100g"),
-    ("gordura_saturada", "saturated-fat_100g"),
-    ("carboidrato", "carbohydrates_100g"),
-    ("acucar", "sugars_100g"),
-    ("proteina", "proteins_100g"),
-    ("sal", "salt_100g"),
+_RUIM = re.compile(
+    r"\ufffd|kcal|\bkj\b|\bvd\b|por[cç][aã]o|valor energ|nutricional|cnpj|fabricado por|zona rural|\bcep\b|\brua\b|km\s*\d+",
+    re.I,
 )
+_DETECTAR = (
+    ("glúten", re.compile(r"gl[uú]ten|gluten", re.I)),
+    ("trigo", re.compile(r"\btrigo\b|\bwheat\b", re.I)),
+    ("centeio", re.compile(r"\bcenteio\b|\brye\b", re.I)),
+    ("cevada", re.compile(r"\bcevada\b|\bbarley\b", re.I)),
+    ("aveia", re.compile(r"\baveia\b|\boats?\b", re.I)),
+    ("leite", re.compile(r"\bleite\b|\blactose\b|\bmilk\b", re.I)),
+    ("soja", re.compile(r"\bsoja\b|\bsoy\b", re.I)),
+    ("amendoim", re.compile(r"\bamendoim\b|\bpeanuts?\b", re.I)),
+)
+
+
+def _numero(valor):
+    return float(valor) if isinstance(valor, (int, float)) else None
+
+
+def _tabela(nutr: dict, sufixo: str) -> dict:
+    saida = {}
+    pares = (
+        ("kcal", f"energy-kcal_{sufixo}", 1),
+        ("gordura", f"fat_{sufixo}", 1),
+        ("gordura_saturada", f"saturated-fat_{sufixo}", 1),
+        ("carboidrato", f"carbohydrates_{sufixo}", 1),
+        ("acucar", f"sugars_{sufixo}", 1),
+        ("acucar_adicionado", f"added-sugars_{sufixo}", 1),
+        ("proteina", f"proteins_{sufixo}", 1),
+        ("fibra", f"fiber_{sufixo}", 1),
+    )
+    for destino, origem, fator in pares:
+        valor = _numero(nutr.get(origem))
+        if valor is not None:
+            saida[destino] = round(valor * fator, 2)
+    sodio = _numero(nutr.get(f"sodium_{sufixo}"))
+    sal = _numero(nutr.get(f"salt_{sufixo}"))
+    if sodio is not None:
+        saida["sodio"] = round(sodio * 1000, 2)
+    elif sal is not None:
+        saida["sodio"] = round(sal * 400, 2)
+    return saida
+
+
+def _ruim(texto: str) -> bool:
+    return not texto or bool(_RUIM.search(texto))
 
 
 _MEDIDA = re.compile(r"\d+\s*(kg|g|ml|l|un)\b", re.I)
@@ -90,16 +128,39 @@ def pendentes(eans: list[str], cache: dict, limite: int) -> list[str]:
     return novos[: max(0, limite)]
 
 
+def _nomes(tags, mapa) -> list[str]:
+    nomes = []
+    for tag in tags or []:
+        tag = str(tag)
+        if tag in mapa:
+            nome = mapa[tag]
+        elif re.fullmatch(r"[a-z]{2}:[a-z0-9-]{2,40}", tag):
+            nome = tag.split(":", 1)[-1].replace("-", " ")
+        else:
+            continue
+        if nome and nome not in nomes:
+            nomes.append(nome)
+    return nomes
+
+
 def ficha_de_resposta(corpo: dict) -> dict | None:
     if not corpo or corpo.get("status") != 1:
         return None
     produto = corpo.get("product") or {}
-    ingredientes = (produto.get("ingredients_text_pt") or produto.get("ingredients_text") or "").strip()
-    alergenos = []
-    for tag in produto.get("allergens_tags") or []:
-        nome = ALERGENOS.get(tag) or str(tag).split(":", 1)[-1].replace("-", " ")
-        if nome and nome not in alergenos:
-            alergenos.append(nome)
+    candidatos = [
+        (produto.get("ingredients_text_pt") or "").strip(),
+        (produto.get("ingredients_text") or "").strip(),
+        (produto.get("ingredients_text_en") or "").strip(),
+    ]
+    candidatos = [item for item in candidatos if item]
+    ingredientes = next((item for item in candidatos if not _ruim(item)), "")
+    bruto = candidatos[0] if candidatos and not ingredientes else ""
+    alergenos = _nomes(produto.get("allergens_tags"), ALERGENOS)
+    tracos = [nome for nome in _nomes(produto.get("traces_tags"), ALERGENOS) if nome not in alergenos]
+    do_rotulo = []
+    for nome, regra in _DETECTAR:
+        if regra.search(bruto) and nome not in alergenos and nome not in tracos and nome not in do_rotulo:
+            do_rotulo.append(nome)
     nota = produto.get("nutriscore_grade")
     if nota in {None, "", "unknown", "not-applicable"}:
         nota = None
@@ -109,23 +170,28 @@ def ficha_de_resposta(corpo: dict) -> dict | None:
     if nova not in {1, 2, 3, 4}:
         nova = None
     nutr = produto.get("nutriments") or {}
-    tabela = {}
-    for destino, origem in TABELA:
-        valor = nutr.get(origem)
-        if isinstance(valor, (int, float)):
-            tabela[destino] = round(float(valor), 2)
+    tabela = _tabela(nutr, "100g")
+    porcao_tabela = _tabela(nutr, "serving")
     ficha = {
         "nome": (produto.get("product_name_pt") or produto.get("product_name") or "").strip(),
         "ingredientes": ingredientes,
         "alergenos": alergenos,
+        "tracos": tracos,
+        "alergenos_rotulo": do_rotulo,
     }
+    if bruto:
+        ficha["ingredientes_ruins"] = True
     if nota:
         ficha["nutriscore"] = nota
     if nova:
         ficha["nova"] = nova
     if tabela:
         ficha["tabela"] = tabela
-    if not any((ficha["nome"], ficha["ingredientes"], ficha["alergenos"], ficha.get("nutriscore"), ficha.get("nova"), ficha.get("tabela"))):
+    porcao = (produto.get("serving_size") or "").strip()
+    if porcao and not _ruim(porcao) and porcao_tabela:
+        ficha["porcao"] = porcao
+        ficha["porcao_tabela"] = porcao_tabela
+    if not any((ficha["nome"], ficha["ingredientes"], ficha["alergenos"], ficha["tracos"], ficha["alergenos_rotulo"], ficha.get("nutriscore"), ficha.get("nova"), ficha.get("tabela"))):
         return None
     return ficha
 

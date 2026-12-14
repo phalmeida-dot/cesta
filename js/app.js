@@ -18,7 +18,7 @@ import {
 import { amazonDisponivel, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
 import { carregarSefaz, sefazDisponivel, itensSefazParaConsulta, linkMapsEndereco, resultadosConfiaveis } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
-import { NOVA, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
+import { NOVA, apresentar, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
 
@@ -173,6 +173,14 @@ const ICONE_PINO =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const ICONE_ROTA =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19V8.5A2.5 2.5 0 0 1 8.5 6H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m14 3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="19" r="1.8" fill="currentColor"/></svg>';
+const ICONE_ESTRELA =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.4 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.2 7 19l1.1-5.6L3.9 9.5l5.7-.7L12 3.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+const ICONE_ESTRELA_ON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.4 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.2 7 19l1.1-5.6L3.9 9.5l5.7-.7L12 3.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const ICONE_SETA =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICONE_LUPA =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.2 15.2 4.3 4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 function icone(svg) {
   const caixa = el("span", { class: "icone", "aria-hidden": "true" });
@@ -316,31 +324,29 @@ function cartao(produto) {
     "button",
     {
       type: "button",
-      class: "estrela",
+      class: ehFavorito(produto.id) ? "estrela ativo" : "estrela",
       onclick: () => {
         alternarFavorito(produto.id);
         renderResultados();
       },
     },
-    [ehFavorito(produto.id) ? "Nos favoritos" : "Favoritar"],
+    [icone(ehFavorito(produto.id) ? ICONE_ESTRELA_ON : ICONE_ESTRELA), ehFavorito(produto.id) ? "Nos favoritos" : "Favoritar"],
   );
-  card.append(botao, favorito);
   const aberta = estado.aberta === produto.id;
-  card.append(
-    el(
-      "button",
-      {
-        type: "button",
-        class: "composicao-botao",
-        "aria-expanded": aberta ? "true" : "false",
-        onclick: () => {
-          estado.aberta = aberta ? null : produto.id;
-          renderResultados();
-        },
+  const composicao = el(
+    "button",
+    {
+      type: "button",
+      class: aberta ? "composicao-botao aberta" : "composicao-botao",
+      "aria-expanded": aberta ? "true" : "false",
+      onclick: () => {
+        estado.aberta = aberta ? null : produto.id;
+        renderResultados();
       },
-      [aberta ? "Fechar composição" : "Composição"],
-    ),
+    },
+    [icone(ICONE_SETA), "Composição"],
   );
+  card.append(botao, el("div", { class: "acoes-ficha" }, [favorito, composicao]));
   if (aberta) card.append(painelComposicao(produto));
   card.append(
     el("a", { class: "amazon-link", href: linkBuscaAmazon(produto.nome), target: "_blank", rel: "noopener noreferrer" }, [
@@ -351,16 +357,6 @@ function cartao(produto) {
   return card;
 }
 
-const ROTULOS_TABELA = [
-  ["kcal", "kcal"],
-  ["gordura", "gordura"],
-  ["gordura_saturada", "gordura saturada"],
-  ["carboidrato", "carboidrato"],
-  ["acucar", "açúcar"],
-  ["proteina", "proteína"],
-  ["sal", "sal"],
-];
-
 function creditoOff() {
   const linha = el("p", { class: "composicao-fonte" });
   linha.append(
@@ -369,6 +365,13 @@ function creditoOff() {
     ", licença ODbL.",
   );
   return linha;
+}
+
+function faixaAlergenos(rotulo, itens) {
+  if (!itens.length) return null;
+  const faixa = el("p", { class: "alergenos" }, [`${rotulo} `]);
+  for (const item of itens) faixa.append(el("span", { class: item.rotulo ? "alergeno rotulo" : "alergeno" }, [item.nome]));
+  return faixa;
 }
 
 function painelComposicao(produto) {
@@ -398,36 +401,68 @@ function painelComposicao(produto) {
     caixa.append(creditoOff());
     return caixa;
   }
-  const ficha = pronto.ficha;
-  if (ficha.alergenos?.length) {
-    const faixa = el("p", { class: "alergenos" }, ["Alérgenos: "]);
-    for (const nome of ficha.alergenos) faixa.append(el("span", { class: "alergeno" }, [nome]));
-    caixa.append(faixa);
-  } else {
+  const vista = apresentar(pronto.ficha, { liquido: produto.unidade === "l" || produto.unidade === "ml" });
+  const alergenos = faixaAlergenos("Alérgenos", vista.alergenos);
+  const doRotulo = faixaAlergenos("No texto do rótulo", vista.rotulo);
+  const tracos = faixaAlergenos("Pode conter", vista.tracos);
+  if (alergenos) caixa.append(alergenos);
+  if (doRotulo) caixa.append(doRotulo);
+  if (vista.rotulo.length) caixa.append(el("p", { class: "composicao-nota" }, ["Segundo o texto do rótulo."]));
+  if (tracos) caixa.append(tracos);
+  if (!alergenos && !doRotulo && !tracos) {
     caixa.append(el("p", { class: "composicao-vazia" }, ["Nenhum alérgeno informado nesta ficha."]));
   }
-  const notas = el("p", { class: "notas-off" });
-  if (ficha.nutriscore) {
-    notas.append(el("span", { class: `nutri nutri-${ficha.nutriscore}` }, [`Nutri-Score ${ficha.nutriscore.toUpperCase()}`]));
+  const notas = el("div", { class: "notas-off" });
+  if (vista.nutriscore) {
+    const selo = el("span", { class: `nutri nutri-${vista.nutriscore}` }, [el("b", {}, [vista.nutriscore.toUpperCase()]), "Nutri-Score"]);
+    notas.append(selo);
   }
-  if (ficha.nova) {
-    notas.append(el("span", { class: ficha.nova === 4 ? "nova nova-4" : "nova" }, [`NOVA ${ficha.nova} · ${NOVA[ficha.nova]}`]));
+  if (vista.nova) {
+    notas.append(el("span", { class: vista.nova === 4 ? "nova nova-4" : "nova" }, [el("b", {}, [String(vista.nova)]), NOVA[vista.nova]]));
+  }
+  for (const nome of vista.altoEm) {
+    const selo = el("span", { class: "alto-em" });
+    const lupa = el("span", { class: "lupa", "aria-hidden": "true" });
+    lupa.append(icone(ICONE_LUPA));
+    selo.append(lupa, el("span", {}, [el("small", {}, ["ALTO EM"]), el("strong", {}, [nome])]));
+    notas.append(selo);
   }
   if (notas.childNodes.length) caixa.append(notas);
-  if (ficha.tabela && Object.keys(ficha.tabela).length) {
+  if (vista.linhas.length) {
     const tabela = el("table", { class: "tabela-nutri" });
+    const comPorcao = Boolean(vista.porcao) && vista.linhas.some((linha) => linha.porcao);
+    tabela.append(el("caption", {}, [comPorcao ? `Por 100 g e por porção de ${vista.porcao}` : "Por 100 g"]));
+    const cabeca = el("thead");
+    const topo = el("tr");
+    topo.append(el("th", {}, [""]));
+    topo.append(el("th", {}, ["100 g"]));
+    if (comPorcao) topo.append(el("th", {}, ["porção"]));
+    cabeca.append(topo);
     const corpo = el("tbody");
-    for (const [chave, rotulo] of ROTULOS_TABELA) {
-      if (ficha.tabela[chave] == null) continue;
-      const linha = el("tr");
-      linha.append(el("th", {}, [rotulo]), el("td", {}, [chave === "kcal" ? String(ficha.tabela[chave]) : String(ficha.tabela[chave]).replace(".", ",")]));
-      corpo.append(linha);
+    for (const linha of vista.linhas) {
+      const tr = el("tr", { class: linha.sub ? "sub" : "" });
+      tr.append(el("th", {}, [linha.nome]));
+      tr.append(el("td", {}, [linha.cem]));
+      if (comPorcao) tr.append(el("td", {}, [linha.porcao]));
+      corpo.append(tr);
     }
-    tabela.append(el("caption", {}, ["Por 100 g ou 100 ml"]), corpo);
+    tabela.append(cabeca, corpo);
     caixa.append(tabela);
   }
-  if (ficha.ingredientes) caixa.append(el("p", { class: "ingredientes" }, [ficha.ingredientes]));
-  else caixa.append(el("p", { class: "composicao-vazia" }, ["Ingredientes não informados nesta ficha."]));
+  if (vista.ingredientes) {
+    const bloco = el("details", { class: "ingredientes-bloco" });
+    bloco.append(el("summary", {}, ["Ingredientes", el("span", { class: "seta", "aria-hidden": "true" }, ["▾"])]));
+    const paragrafo = el("p", { class: "ingredientes" });
+    for (const trecho of vista.trechos) {
+      paragrafo.append(trecho.marca ? el("mark", {}, [trecho.texto]) : trecho.texto);
+    }
+    bloco.append(paragrafo);
+    caixa.append(bloco);
+  } else if (vista.ingredientesRuins) {
+    caixa.append(el("p", { class: "composicao-vazia" }, ["Ingredientes indisponíveis em boa qualidade."]));
+  } else {
+    caixa.append(el("p", { class: "composicao-vazia" }, ["Ingredientes não informados nesta ficha."]));
+  }
   caixa.append(creditoOff());
   return caixa;
 }

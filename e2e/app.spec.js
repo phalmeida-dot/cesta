@@ -421,10 +421,61 @@ test("composição mostra a ficha ou um aviso discreto", async ({ page }, testIn
   if (testInfo.project.name === "mobile") await painel.screenshot({ path: "capturas/composicao-390.png" });
   if (testInfo.project.name === "desktop") await painel.screenshot({ path: "capturas/composicao-1440.png" });
 
-  const semGluten = page.getByRole("button", { name: "Sem glúten" });
+  const semGluten = page.getByRole("button", { name: "Sem glúten", exact: true });
   if (await semGluten.count()) {
     await semGluten.click();
     await expect(page.locator("#resumo, .estado-titulo").first()).toBeVisible();
     expect(erros).toEqual([]);
   }
+});
+
+test("biscoito, ficha boa e item sem ficha cabem na tela", async ({ page }, testInfo) => {
+  const fs = require("fs");
+  const catalogo = JSON.parse(fs.readFileSync("data/precos.json", "utf8"));
+  const semEan = catalogo.produtos.find((produto) => !produto.ean && produto.nome);
+  const erros = [];
+  page.on("pageerror", (erro) => erros.push(erro.message));
+  const campo = page.getByRole("searchbox", { name: "Buscar produtos" });
+
+  await campo.fill("7622300830151");
+  const oreo = page.locator("#resultados .card", { has: page.getByRole("heading", { name: /OREO/ }) });
+  await expect(oreo).toBeVisible();
+  await oreo.getByRole("button", { name: "Composição", exact: true }).click();
+  await expect(oreo.getByText("Ingredientes indisponíveis em boa qualidade.")).toBeVisible();
+  await expect(oreo.getByText("Nenhum alérgeno informado")).toHaveCount(0);
+  await expect(oreo.locator(".alergeno", { hasText: "glúten" })).toBeVisible();
+  await expect(oreo.getByText("Segundo o texto do rótulo.")).toBeVisible();
+  await expect(oreo.getByRole("cell", { name: "453 kcal" })).toBeVisible();
+  await expect(oreo.getByText("Valor energético")).toBeVisible();
+  await expect(oreo.getByText("ALTO EM")).toBeVisible();
+  await expect(oreo.getByText("ANUTRICIONAL")).toHaveCount(0);
+  const altura = await oreo.locator(".composicao-botao").evaluate((node) => node.getBoundingClientRect().height);
+  const favorito = await oreo.locator(".estrela").evaluate((node) => node.getBoundingClientRect().height);
+  expect(altura).toBeGreaterThanOrEqual(44);
+  expect(favorito).toBeGreaterThanOrEqual(44);
+  let estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+  if (testInfo.project.name === "estreito") await oreo.locator(".composicao").screenshot({ path: "capturas/composicao-360.png" });
+  if (testInfo.project.name === "mobile") await oreo.locator(".composicao").screenshot({ path: "capturas/composicao-390.png" });
+  if (testInfo.project.name === "desktop") await oreo.locator(".composicao").screenshot({ path: "capturas/composicao-1440.png" });
+
+  await campo.fill("034000442652");
+  const boa = page.locator("#resultados .card", { has: page.getByRole("heading", { name: /Reese/ }) });
+  await expect(boa).toBeVisible();
+  await boa.getByRole("button", { name: "Composição", exact: true }).click();
+  await boa.locator("summary").click();
+  await expect(boa.locator(".ingredientes")).toContainText(/milk chocolate/i);
+  await expect(boa.locator(".alergeno", { hasText: "leite" })).toBeVisible();
+  estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+
+  await campo.fill(semEan.nome);
+  const titulo = page.getByRole("heading", { name: semEan.nome, exact: true });
+  await expect(titulo).toBeVisible();
+  const vazio = page.locator("#resultados .card", { has: titulo });
+  await vazio.getByRole("button", { name: "Composição", exact: true }).click();
+  await expect(vazio.locator(".composicao-vazia")).toContainText("Sem código de barras");
+  estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+  expect(erros).toEqual([]);
 });

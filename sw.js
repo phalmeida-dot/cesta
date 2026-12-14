@@ -1,4 +1,4 @@
-const CACHE = "cesta-v9";
+const CACHE = "cesta-v10";
 const SHELL = [
   "./",
   "./index.html",
