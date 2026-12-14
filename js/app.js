@@ -18,6 +18,7 @@ import {
 import { amazonDisponivel, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
 import { carregarSefaz, sefazDisponivel, itensSefazParaConsulta, linkMapsEndereco, resultadosConfiaveis } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
+import { NOVA, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
 
@@ -38,6 +39,11 @@ const estado = {
   sefaz: null,
   amazon: null,
   historico: { dias: [], series: {} },
+  composicao: { itens: {} },
+  dieta: "",
+  aberta: null,
+  fichas: new Map(),
+  consultando: new Set(),
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -86,6 +92,10 @@ function filtrar(lista) {
       if (!ofertas.length) return false;
     }
     if (estado.promo && !ofertas.some((oferta) => oferta.lista && oferta.lista > oferta.preco)) return false;
+    if (estado.dieta) {
+      const ficha = estado.composicao?.itens?.[produto.ean];
+      if (!ficha || temAlergeno(ficha, estado.dieta)) return false;
+    }
     return true;
   });
 }
@@ -315,6 +325,23 @@ function cartao(produto) {
     [ehFavorito(produto.id) ? "Nos favoritos" : "Favoritar"],
   );
   card.append(botao, favorito);
+  const aberta = estado.aberta === produto.id;
+  card.append(
+    el(
+      "button",
+      {
+        type: "button",
+        class: "composicao-botao",
+        "aria-expanded": aberta ? "true" : "false",
+        onclick: () => {
+          estado.aberta = aberta ? null : produto.id;
+          renderResultados();
+        },
+      },
+      [aberta ? "Fechar composição" : "Composição"],
+    ),
+  );
+  if (aberta) card.append(painelComposicao(produto));
   card.append(
     el("a", { class: "amazon-link", href: linkBuscaAmazon(produto.nome), target: "_blank", rel: "noopener noreferrer" }, [
       "Buscar na Amazon",
@@ -322,6 +349,96 @@ function cartao(produto) {
     ]),
   );
   return card;
+}
+
+const ROTULOS_TABELA = [
+  ["kcal", "kcal"],
+  ["gordura", "gordura"],
+  ["gordura_saturada", "gordura saturada"],
+  ["carboidrato", "carboidrato"],
+  ["acucar", "açúcar"],
+  ["proteina", "proteína"],
+  ["sal", "sal"],
+];
+
+function creditoOff() {
+  const linha = el("p", { class: "composicao-fonte" });
+  linha.append(
+    "Fonte: ",
+    el("a", { href: "https://world.openfoodfacts.org", target: "_blank", rel: "noopener noreferrer" }, ["Open Food Facts"]),
+    ", licença ODbL.",
+  );
+  return linha;
+}
+
+function painelComposicao(produto) {
+  const caixa = el("section", { class: "composicao", "aria-label": "Composição" });
+  if (!produto.ean) {
+    caixa.append(el("p", { class: "composicao-vazia" }, ["Sem código de barras. Carne, hortifrúti e itens avulsos ficam sem ficha."]));
+    return caixa;
+  }
+  const pronto = estado.fichas.get(produto.ean);
+  if (!pronto) {
+    caixa.append(el("p", { class: "composicao-vazia" }, ["Consultando a ficha…"]));
+    if (!estado.consultando.has(produto.ean)) {
+      estado.consultando.add(produto.ean);
+      fichaDoEan(produto.ean, estado.composicao?.itens).then((resposta) => {
+        estado.fichas.set(produto.ean, resposta);
+        estado.consultando.delete(produto.ean);
+        if (estado.aberta === produto.id) renderResultados();
+      });
+    }
+    return caixa;
+  }
+  if (pronto.estado !== "ok" || !pronto.ficha) {
+    const texto = pronto.estado === "indisponivel"
+      ? "A ficha não pôde ser consultada agora. Tente de novo mais tarde."
+      : "Sem ficha no Open Food Facts para este código.";
+    caixa.append(el("p", { class: "composicao-vazia" }, [texto]));
+    caixa.append(creditoOff());
+    return caixa;
+  }
+  const ficha = pronto.ficha;
+  if (ficha.alergenos?.length) {
+    const faixa = el("p", { class: "alergenos" }, ["Alérgenos: "]);
+    for (const nome of ficha.alergenos) faixa.append(el("span", { class: "alergeno" }, [nome]));
+    caixa.append(faixa);
+  } else {
+    caixa.append(el("p", { class: "composicao-vazia" }, ["Nenhum alérgeno informado nesta ficha."]));
+  }
+  const notas = el("p", { class: "notas-off" });
+  if (ficha.nutriscore) {
+    notas.append(el("span", { class: `nutri nutri-${ficha.nutriscore}` }, [`Nutri-Score ${ficha.nutriscore.toUpperCase()}`]));
+  }
+  if (ficha.nova) {
+    notas.append(el("span", { class: ficha.nova === 4 ? "nova nova-4" : "nova" }, [`NOVA ${ficha.nova} · ${NOVA[ficha.nova]}`]));
+  }
+  if (notas.childNodes.length) caixa.append(notas);
+  if (ficha.tabela && Object.keys(ficha.tabela).length) {
+    const tabela = el("table", { class: "tabela-nutri" });
+    const corpo = el("tbody");
+    for (const [chave, rotulo] of ROTULOS_TABELA) {
+      if (ficha.tabela[chave] == null) continue;
+      const linha = el("tr");
+      linha.append(el("th", {}, [rotulo]), el("td", {}, [chave === "kcal" ? String(ficha.tabela[chave]) : String(ficha.tabela[chave]).replace(".", ",")]));
+      corpo.append(linha);
+    }
+    tabela.append(el("caption", {}, ["Por 100 g ou 100 ml"]), corpo);
+    caixa.append(tabela);
+  }
+  if (ficha.ingredientes) caixa.append(el("p", { class: "ingredientes" }, [ficha.ingredientes]));
+  else caixa.append(el("p", { class: "composicao-vazia" }, ["Ingredientes não informados nesta ficha."]));
+  caixa.append(creditoOff());
+  return caixa;
+}
+
+function dadosDeDieta() {
+  const itens = estado.composicao?.itens || {};
+  let n = 0;
+  for (const ficha of Object.values(itens)) {
+    if (ficha && (ficha.alergenos?.length || ficha.ingredientes)) n += 1;
+  }
+  return n >= 8;
 }
 
 function atualizarFadeFiltros() {
@@ -380,6 +497,27 @@ function renderFiltros() {
       ["Só promoções"],
     ),
   );
+  if (dadosDeDieta()) {
+    for (const [id, rotulo] of [["gluten", "Sem glúten"], ["lactose", "Sem lactose"]]) {
+      barra.append(
+        el(
+          "button",
+          {
+            type: "button",
+            class: "chip",
+            "aria-pressed": estado.dieta === id ? "true" : "false",
+            onclick: () => {
+              estado.dieta = estado.dieta === id ? "" : id;
+              estado.limite = 20;
+              renderFiltros();
+              renderResultados();
+            },
+          },
+          [rotulo],
+        ),
+      );
+    }
+  }
   const select = el("select", {
     "aria-label": "Ordenar",
     onchange: (event) => {
@@ -510,6 +648,7 @@ function cabecalhoSefaz(doc) {
   topo.append(el("h2", { class: "secao" }, ["Notas fiscais (SEFAZ)"]));
   topo.append(creditoSefaz(doc));
   topo.append(el("p", { class: "sefaz-aviso" }, ["Preço praticado em nota fiscal; pode variar."]));
+  topo.append(el("p", { class: "composicao-vazia" }, ["Itens de nota fiscal não trazem composição."]));
   return topo;
 }
 
@@ -625,8 +764,14 @@ function renderResultados() {
     resumo.textContent = "";
     if (!sefaz && !amazon) {
       const vazio = el("div", { class: "vazio estado-vazio" });
-      vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
-      vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
+      if (estado.dieta) {
+        const qual = estado.dieta === "gluten" ? "sem glúten" : "sem lactose";
+        vazio.append(el("p", { class: "estado-titulo" }, [`Nenhuma ficha ${qual} para “${consulta}”`]));
+        vazio.append(el("p", {}, ["O filtro só olha produtos que já têm composição. Os demais ficam de fora, sem erro."]));
+      } else {
+        vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
+        vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
+      }
       caixa.append(vazio);
     }
     if (amazon) caixa.append(amazon);
@@ -802,6 +947,13 @@ function renderMercados() {
   painel.append(buscaPreco);
   renderSefazMercados(painel);
   painel.append(el("h2", { class: "secao" }, ["Com coleta automática"]));
+  painel.append(
+    el("p", { class: "lead" }, [
+      "A composição, quando existe, vem do ",
+      el("a", { href: "https://world.openfoodfacts.org", target: "_blank", rel: "noopener noreferrer" }, ["Open Food Facts"]),
+      ", licença ODbL. Carne, hortifrúti e itens sem código ficam sem ficha.",
+    ]),
+  );
   for (const mercado of estado.doc.mercados || []) painel.append(cartaoMercado(mercado));
   painel.append(el("h2", { class: "secao" }, ["Ainda sem fonte"]));
   painel.append(
@@ -1278,6 +1430,13 @@ carregarLojas().then(() => {
 carregarHistorico().then((historico) => {
   estado.historico = historico;
   if (estado.doc) redesenharTudo();
+});
+carregarComposicao().then((doc) => {
+  estado.composicao = doc;
+  if (estado.doc) {
+    renderFiltros();
+    renderResultados();
+  }
 });
 carregar()
   .then(aplicarDocumento)

@@ -1,5 +1,11 @@
 # Relatório — Cesta
 
+## Composição (Open Food Facts)
+
+O card tem o botão Composição. Com ficha, os alérgenos aparecem em destaque, junto da tabela por 100 g, do Nutri-Score e do grupo NOVA quando o Open Food Facts informa. Sem código, sem ficha ou item de nota fiscal, a tela mostra um aviso discreto. Os filtros Sem glúten e Sem lactose só entram quando já há ficha suficiente e só consideram o que está no cache.
+
+A consulta usa a API pública por EAN, com User-Agent do Cesta e pausa entre chamadas. O cache fica em `data/composicao.json`. Cada coleta pede no máximo 200 códigos novos e para no HTTP 429. No navegador, o que não está no cache é buscado na hora e guardado no aparelho. A fonte está citada no painel: Open Food Facts, licença ODbL.
+
 ## Rodada de 14/12/2026
 
 O card em 390 px não estoura mais: os botões da busca quebram linha, os filtros rolam dentro da coluna e o preço cabe inteiro (`R$ 25,90`). O mesmo vale de 360 a 1440 px, conferido no Playwright.

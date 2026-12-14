@@ -379,3 +379,52 @@ test.describe("comparativo Amazon", () => {
     expect(erros).toEqual([]);
   });
 });
+
+test("composição mostra a ficha ou um aviso discreto", async ({ page }, testInfo) => {
+  const fs = require("fs");
+  const cache = JSON.parse(fs.readFileSync("data/composicao.json", "utf8"));
+  const catalogo = JSON.parse(fs.readFileSync("data/precos.json", "utf8"));
+  const comFicha = Object.entries(cache.itens || {}).find(([, ficha]) => ficha && ficha.alergenos && ficha.alergenos.length);
+  const semEan = catalogo.produtos.find((produto) => !produto.ean && produto.nome);
+  expect(comFicha, "cache sem ficha de alérgeno").toBeTruthy();
+  const [ean, ficha] = comFicha;
+  const produto = catalogo.produtos.find((item) => String(item.ean) === ean);
+  const erros = [];
+  page.on("pageerror", (erro) => erros.push(erro.message));
+
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill(ean);
+  const card = page.locator("#resultados .card").first();
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Composição" }).click();
+  await expect(card.locator(".alergeno").first()).toHaveText(ficha.alergenos[0]);
+  await expect(card.getByText("Open Food Facts")).toBeVisible();
+  await expect(card.getByText("ODbL")).toBeVisible();
+
+  if (semEan) {
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill(semEan.nome);
+    const titulo = page.getByRole("heading", { name: semEan.nome, exact: true });
+    await expect(titulo).toBeVisible();
+    const outro = page.locator("#resultados .card", { has: titulo });
+    await outro.getByRole("button", { name: "Composição" }).click();
+    await expect(outro.locator(".composicao-vazia")).toContainText("Sem código de barras");
+  }
+
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill(ean);
+  const tituloFicha = page.getByRole("heading", { name: produto.nome, exact: true });
+  await expect(tituloFicha).toBeVisible();
+  await page.locator("#resultados .card", { has: tituloFicha }).getByRole("button", { name: "Composição", exact: true }).click();
+  await expect(page.locator(".alergeno").first()).toBeVisible();
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+  expect(erros).toEqual([]);
+  const painel = page.locator("#resultados .card", { has: tituloFicha });
+  if (testInfo.project.name === "mobile") await painel.screenshot({ path: "capturas/composicao-390.png" });
+  if (testInfo.project.name === "desktop") await painel.screenshot({ path: "capturas/composicao-1440.png" });
+
+  const semGluten = page.getByRole("button", { name: "Sem glúten" });
+  if (await semGluten.count()) {
+    await semGluten.click();
+    await expect(page.locator("#resumo, .estado-titulo").first()).toBeVisible();
+    expect(erros).toEqual([]);
+  }
+});

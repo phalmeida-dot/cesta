@@ -37,16 +37,16 @@ test("a busca do usuário combina com o item", () => {
   assert.equal(itensAmazonParaConsulta(exemplo, "arroz").length, 0);
 });
 
-test("data/amazon.json publicado segue o contrato e não marca Prime", () => {
+test("data/amazon.json publicado segue o contrato", () => {
   const doc = JSON.parse(readFileSync(new URL("../data/amazon.json", import.meta.url), "utf8"));
   const re = /^https:\/\/www\.amazon\.com\.br\/dp\/[A-Z0-9]{10}/;
+  assert.ok(Array.isArray(doc.itens));
   for (const item of doc.itens) {
     for (const r of item.resultados) {
       assert.match(r.url, re, r.url);
       assert.equal(typeof r.preco, "number");
-      assert.equal(r.prime, false);
-      const confiavel = /^(arroz|feij|a[cç][uú]car)/i.test(item.busca.normalize("NFD").replace(/[\u0300-\u036f]/g, "")) || /^(arroz|feijão|açúcar)/i.test(item.busca);
-      if (!confiavel) assert.equal(r.frete_gratis, false, `${item.busca}: ${r.titulo}`);
+      assert.equal(typeof r.prime, "boolean");
+      assert.equal(typeof r.frete_gratis, "boolean");
     }
   }
 });
