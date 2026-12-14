@@ -13,8 +13,8 @@ test("busca, compara e cabe na tela", async ({ page }, testInfo) => {
   for (const termo of ["arroz 5kg", "oleo de soja", "leite integral"]) {
     await campo.fill(termo);
     await expect(page.locator("#resultados .card").first()).toBeVisible();
-    await expect(page.locator("#resultados .card").first()).toContainText("menor preço");
     await expect(page.locator("#resultados .card").first()).toContainText(/R\$/);
+    await expect(page.locator("#resultados")).toContainText("menor preço");
   }
 
   await campo.fill("arroz 5kg");
@@ -273,18 +273,15 @@ test.describe("notas fiscais (SEFAZ)", () => {
     );
     await page.reload();
     await page.waitForFunction(() => window.__cestaPronto === true);
-    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
-    const bloco = page.locator('#resultados .sefaz-bloco:not(.amazon-bloco)');
-    await expect(bloco).toBeVisible();
-    await expect(bloco.getByRole("heading", { name: "Notas fiscais (SEFAZ)" })).toBeVisible();
-    await expect(bloco).toContainText("Fonte: Busca Preço AM, SEFAZ-AM");
-    await expect(bloco).toContainText("Preço praticado em nota fiscal; pode variar.");
-    const precos = await bloco.locator(".sefaz-item .preco").allInnerTexts();
-    expect(precos.map((p) => p.replace(/\s/g, " "))).toEqual(["R$ 7,19", "R$ 8,49"]);
-    await expect(bloco.locator(".sefaz-item").first()).toContainText("MERCADO EXEMPLO A");
-    await expect(bloco.locator(".sefaz-item").first()).toContainText("há 4 h");
-    await expect(bloco).toContainText("notas ocultas");
-    await expect(bloco.locator(".rota").first()).toHaveAttribute("href", /google\.com\/maps\/search/);
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("oleo soja exemplo");
+    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    const card = page.locator("#resultados .card", { hasText: "Exemplo A" }).first();
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Nota fiscal");
+    await expect(card).toContainText("há 4 h");
+    await expect(card).toContainText("R$ 7,19");
+    await expect(card.locator(".rota").first()).toHaveAttribute("href", /google\.com\/maps\/search/);
+    await expect(page.getByText("R$ 8,49").first()).toBeVisible();
   });
 
   test("sem o arquivo, o app segue normal e a tela Mercados não mostra a seção", async ({ page }) => {
@@ -308,9 +305,9 @@ test.describe("notas fiscais (SEFAZ)", () => {
     await page.reload();
     await page.waitForFunction(() => window.__cestaPronto === true);
     await page.locator("[data-tela=mercados]:visible").first().click();
-    const bloco = page.locator('#painel-mercados .sefaz-bloco:not(.amazon-bloco)');
-    await expect(bloco).toBeVisible();
-    await expect(bloco.locator(".sefaz-card")).toHaveCount(2);
+    await expect(page.locator(".sefaz-bloco")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Mercado Exemplo A/ })).toBeVisible();
+    await expect(page.getByText("preço de nota fiscal (Sefaz)").first()).toBeVisible();
   });
   test("arquivo vazio publicado (gerado_em nulo, itens vazio) esconde a seção SEFAZ", async ({ page }) => {
     const falhas = [];
@@ -363,16 +360,15 @@ test.describe("comparativo Amazon", () => {
     );
     await page.reload();
     await page.waitForFunction(() => window.__cestaPronto === true);
-    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("óleo de soja");
-    const bloco = page.locator(".amazon-bloco");
-    await expect(bloco).toBeVisible();
-    await expect(bloco.getByRole("heading", { name: "Amazon Brasil" })).toBeVisible();
-    const precos = await bloco.locator(".sefaz-item .preco").allInnerTexts();
-    expect(precos.map((p) => p.replace(/\s/g, " "))).toEqual(["R$ 7,50", "R$ 8,90"]);
-    await expect(bloco.locator(".selo-amz.prime")).toHaveCount(1);
-    await expect(bloco.locator(".selo-amz.frete")).toHaveCount(2);
-    await expect(bloco.locator(".selo-amz.similar")).toHaveCount(1);
-    await expect(bloco.locator("a.rota").first()).toHaveAttribute("href", "https://www.amazon.com.br/dp/B000000001");
+    await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("oleo soja exemplo");
+    await expect(page.locator(".amazon-bloco")).toHaveCount(0);
+    const card = page.locator("#resultados .card", { hasText: "EXEMPLO A" }).first();
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Amazon · Prime");
+    await expect(card).toContainText("R$ 7,50");
+    await expect(card.locator("a.ver").first()).toHaveAttribute("href", "https://www.amazon.com.br/dp/B000000001");
+    await expect(page.getByText("Amazon · frete grátis · similar").first()).toBeVisible();
+    await expect(page.getByText("R$ 8,90").first()).toBeVisible();
   });
 
   test("arquivo ausente não gera erro de página", async ({ page }) => {
@@ -385,6 +381,21 @@ test.describe("comparativo Amazon", () => {
     await expect(page.locator("#resultados .card").first()).toBeVisible();
     expect(erros).toEqual([]);
   });
+});
+
+test("site, nota fiscal e Amazon no mesmo card", async ({ page }, testInfo) => {
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("arroz parboilizado meu biju 5kg");
+  const card = page.locator("#resultados .card", { hasText: "MEU BIJU" }).first();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Site");
+  await expect(card).toContainText("Nota fiscal");
+  await expect(card).toContainText("Amazon");
+  await expect(page.locator(".sefaz-bloco, .amazon-bloco")).toHaveCount(0);
+  const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(estouro).toBeLessThanOrEqual(1);
+  if (testInfo.project.name === "estreito") await card.screenshot({ path: "capturas/ofertas-360.png" });
+  if (testInfo.project.name === "mobile") await card.screenshot({ path: "capturas/ofertas-390.png" });
+  if (testInfo.project.name === "desktop") await card.screenshot({ path: "capturas/ofertas-1440.png" });
 });
 
 test("composição mostra a ficha ou um aviso discreto", async ({ page }, testInfo) => {

@@ -484,6 +484,10 @@ dialog.cupom button {
 .mercado.nota { min-width: 0; }
 .mercado.nota .mercado-topo { flex-direction: column; align-items: flex-start; gap: 8px; }
 .mercado.nota .pill { white-space: nowrap; }
+.origens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-width: 0; }
+.origens .chip { min-height: 36px; }
+.oferta.antiga .preco, .oferta.antiga .loja { color: var(--faint); }
+.meta.origem { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
 .erro { color: var(--aviso); font-size: 0.86rem; margin-top: 8px; }
 .mercado a { display: inline-block; margin-top: 10px; font-weight: 650; }
 

@@ -253,7 +253,12 @@ export function prepararNotas(doc) {
     for (const bruto of item.resultados || []) {
       if (!(Number(bruto.preco) > 0) || !bruto.estabelecimento) continue;
       const resultado = { ...bruto, horas: horasDaNota(bruto.ha) };
-      const confiavel = confiaveis.has(`${resultado.estabelecimento}|${resultado.descricao}|${resultado.preco}`);
+      const naFaixa = confiaveis.has(`${resultado.estabelecimento}|${resultado.descricao}|${resultado.preco}`);
+      const antiga = resultado.horas != null && resultado.horas > 24;
+      const preco = Number(resultado.preco);
+      const faixa = resumo.mediana == null || (preco >= resumo.mediana / 3 && preco <= resumo.mediana * 3);
+      const confiavel = naFaixa;
+      const exibir = confiavel || (antiga && faixa);
       const razao = resultado.estabelecimento || "Estabelecimento";
       const rede = redeDe(razao);
       const bairro = bairroDe(resultado.endereco);
@@ -289,6 +294,8 @@ export function prepararNotas(doc) {
         preco: Number(resultado.preco),
         horas: resultado.horas,
         confiavel,
+        exibir,
+        antiga,
       });
       if (item.busca) mercado.buscas.add(item.busca);
       if (resultado.horas != null && (mercado.horas == null || resultado.horas < mercado.horas)) mercado.horas = resultado.horas;
@@ -307,6 +314,43 @@ export function prepararNotas(doc) {
   };
 }
 
+export function avulsosDasNotas(mercados) {
+  const mapa = new Map();
+  for (const mercado of mercados || []) {
+    if (mercado.outro) continue;
+    for (const nota of mercado.notas || []) {
+      if (!nota.exibir || nota.casada || !nota.descricao) continue;
+      const chave = fold(nota.descricao);
+      let produto = mapa.get(chave);
+      if (!produto) {
+        const medida = medidaTexto(nota.descricao);
+        produto = {
+          id: `nota-${slug(nota.descricao)}`,
+          nome: capitalizar(nota.descricao),
+          marca: "",
+          ean: null,
+          quantidade: medida?.quantidade || null,
+          unidade: medida?.unidade || null,
+          ofertas: [],
+          avulso: true,
+        };
+        mapa.set(chave, produto);
+      }
+      if (produto.ofertas.some((oferta) => oferta.mercado === mercado.id)) continue;
+      produto.ofertas.push({
+        mercado: mercado.id,
+        preco: Math.round(Number(nota.preco) * 100),
+        sefaz: true,
+        origem: "nota",
+        descricao: nota.descricao,
+        horas: nota.horas,
+        antiga: Boolean(nota.antiga),
+      });
+    }
+  }
+  return [...mapa.values()];
+}
+
 export function anexarOfertas(produtos, mercados) {
   const indice = new Map();
   for (const produto of produtos || []) {
@@ -319,7 +363,7 @@ export function anexarOfertas(produtos, mercados) {
   for (const mercado of mercados || []) {
     if (mercado.outro) continue;
     for (const nota of mercado.notas || []) {
-      if (nota.confiavel === false) continue;
+      if (nota.exibir === false) continue;
       const chave = basico(nota.descricao) || basico(nota.busca);
       const cents = Math.round(Number(nota.preco) * 100);
       if (!chave || !cents) continue;
@@ -330,8 +374,12 @@ export function anexarOfertas(produtos, mercados) {
           mercado: mercado.id,
           preco: cents,
           sefaz: true,
+          origem: "nota",
           descricao: nota.descricao,
+          horas: nota.horas,
+          antiga: Boolean(nota.antiga),
         });
+        nota.casada = true;
         ofertas += 1;
       }
     }

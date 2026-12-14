@@ -2,7 +2,7 @@
 // A Amazon limita consultas automáticas (503 intermitente na busca), então o Cesta não raspa a loja.
 // Sempre há o link "Buscar na Amazon". Se existir data/amazon.json com ofertas conferidas, elas aparecem junto.
 import { fold, medidaDaConsulta } from "./busca.js";
-import { itensPorConsulta } from "./sefaz.js";
+import { casaNotaComProduto, itensPorConsulta } from "./sefaz.js";
 
 export const URL_AMAZON = "https://www.amazon.com.br/";
 
@@ -56,6 +56,55 @@ export function amazonDisponivel(doc) {
 export function itensAmazonParaConsulta(doc, consulta) {
   if (!amazonDisponivel(doc)) return [];
   return itensPorConsulta(doc.itens, consulta).filter((i) => ofertasAmazon(i).length);
+}
+
+export function anexarAmazon(produtos, doc) {
+  if (!amazonDisponivel(doc)) return [];
+  const porEan = new Map();
+  for (const produto of produtos) {
+    if (produto.ean) porEan.set(String(produto.ean), produto);
+  }
+  const soltos = new Map();
+  for (const item of doc.itens) {
+    for (const bruta of ofertasAmazonCompativeis(item)) {
+      const cents = Math.round(Number(bruta.preco) * 100);
+      if (!cents) continue;
+      const ean = (String(bruta.titulo).match(/\b(\d{8}|\d{12,14})\b/) || [])[1];
+      let alvos = ean && porEan.get(ean) ? [porEan.get(ean)] : [];
+      if (!alvos.length) alvos = produtos.filter((produto) => casaNotaComProduto(bruta.titulo, produto));
+      const oferta = {
+        mercado: "amazon",
+        preco: cents,
+        amazon: true,
+        origem: "amazon",
+        url: bruta.url,
+        prime: Boolean(bruta.prime),
+        frete_gratis: Boolean(bruta.frete_gratis),
+        similar: Boolean(bruta.similar),
+        titulo: bruta.titulo,
+      };
+      if (alvos.length) {
+        for (const produto of alvos) {
+          if (produto.ofertas.some((itemOferta) => itemOferta.amazon && itemOferta.url === oferta.url)) continue;
+          produto.ofertas.push({ ...oferta });
+        }
+        continue;
+      }
+      const asin = (bruta.url.match(/\/dp\/([A-Z0-9]{10})/) || [])[1] || String(soltos.size);
+      if (soltos.has(asin)) continue;
+      soltos.set(asin, {
+        id: `amazon-${asin}`,
+        nome: bruta.titulo,
+        marca: "",
+        ean: ean || null,
+        quantidade: bruta.medida?.quantidade || null,
+        unidade: bruta.medida?.unidade || null,
+        ofertas: [oferta],
+        avulso: true,
+      });
+    }
+  }
+  return [...soltos.values()];
 }
 
 export async function carregarAmazon() {

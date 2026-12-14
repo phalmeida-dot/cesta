@@ -15,8 +15,8 @@ import {
   temCoordenada,
   haversineKm,
 } from "./lojas.js";
-import { amazonDisponivel, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
-import { anexarOfertas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
+import { amazonDisponivel, anexarAmazon, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
+import { anexarOfertas, avulsosDasNotas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 import { NOVA, apresentar, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
 
@@ -43,6 +43,8 @@ const estado = {
   mercadosNota: [],
   outrosNota: [],
   composicao: { itens: {} },
+  origem: "todos",
+  semOnline: false,
   dieta: "",
   aberta: null,
   fichas: new Map(),
@@ -83,12 +85,42 @@ function ofertasComparaveis(produto, mercado = "todos") {
   return ofertas;
 }
 
-function menorOferta(produto, mercado = "todos") {
-  return ofertasComparaveis(produto, mercado).reduce((melhor, oferta) => (oferta.preco < melhor.preco ? oferta : melhor));
+function menorOferta(produto, mercado = "todos", semOnline = false) {
+  let ofertas = ofertasComparaveis(produto, mercado);
+  if (semOnline) ofertas = ofertas.filter((oferta) => origemDa(oferta) !== "online");
+  if (!ofertas.length) return null;
+  return ofertas.reduce((melhor, oferta) => (chaveOferta(oferta, produto) < chaveOferta(melhor, produto) ? oferta : melhor));
+}
+
+function origemDa(oferta) {
+  if (oferta?.amazon || oferta?.origem === "amazon") return "online";
+  if (oferta?.sefaz || oferta?.origem === "nota") return "nota";
+  return "loja";
+}
+
+function idadeNota(horas) {
+  if (horas == null) return "";
+  if (horas >= 48) return `há ${Math.round(horas / 24)} dias`;
+  if (horas >= 24) return "há 1 dia";
+  return `há ${Math.max(1, Math.round(horas))} h`;
+}
+
+function chaveOferta(oferta, produto) {
+  const base = precoPorBase(oferta, produto);
+  return base != null ? base : oferta.preco / 100;
 }
 
 function ofertasVisiveis(produto) {
-  return [...produto.ofertas].sort((a, b) => a.preco - b.preco);
+  let lista = produto.ofertas.filter((oferta) => !oferta.pago);
+  if (!lista.length) lista = [...produto.ofertas];
+  if (estado.origem === "loja" || estado.origem === "nota" || estado.origem === "online") {
+    lista = lista.filter((oferta) => origemDa(oferta) === estado.origem);
+  }
+  return lista.sort((a, b) => chaveOferta(a, produto) - chaveOferta(b, produto) || a.preco - b.preco);
+}
+
+function ofertasParaConta(produto, semOnline = false) {
+  return produto.ofertas.filter((oferta) => !oferta.pago && !(semOnline && origemDa(oferta) === "online"));
 }
 
 function filtrar(lista) {
@@ -112,10 +144,10 @@ function ordenar(lista) {
   // Relevância primeiro (nome começa pelo termo / termo é o produto principal,
   // depois ingredientes e complementos, pet no fim), preço dentro de cada grupo.
   const rel = new Map(copia.map((produto) => [produto, relevancia(produto, estado.consulta)]));
-  const chavePreco = (produto) => menorOferta(produto, estado.mercado).preco;
+  const chavePreco = (produto) => menorOferta(produto, estado.mercado)?.preco ?? Number.POSITIVE_INFINITY;
   const chaveBase = (produto) => {
     const oferta = menorOferta(produto, estado.mercado);
-    return precoPorBase(oferta, produto);
+    return oferta ? precoPorBase(oferta, produto) : null;
   };
   if (estado.ordem === "base") {
     copia.sort((a, b) => {
@@ -250,16 +282,64 @@ function compararEmbalagem(produto) {
   return { absurdo: menor > 0 && maior / menor >= 6, razao: menor ? maior / menor : 1 };
 }
 
+function rotuloOrigem(oferta) {
+  const origem = origemDa(oferta);
+  if (origem === "online") {
+    const entrega = oferta.prime ? "Prime" : oferta.frete_gratis ? "frete grátis" : "entrega";
+    return oferta.similar ? `Amazon · ${entrega} · similar` : `Amazon · ${entrega}`;
+  }
+  if (origem === "nota") {
+    const idade = idadeNota(oferta.horas);
+    return idade ? `Nota fiscal · ${idade}` : "Nota fiscal";
+  }
+  return "Site";
+}
+
+function chipsOrigem(produto) {
+  const origens = new Set(produto.ofertas.filter((oferta) => !oferta.pago).map(origemDa));
+  if (origens.size < 2) return null;
+  const barra = el("div", { class: "origens", role: "group", "aria-label": "Origem do preço" });
+  for (const [id, rotulo] of [
+    ["todos", "Todos"],
+    ["loja", "Lojas físicas"],
+    ["nota", "Nota fiscal"],
+    ["online", "Online"],
+  ]) {
+    if (id !== "todos" && !origens.has(id)) continue;
+    barra.append(
+      el(
+        "button",
+        {
+          type: "button",
+          class: "chip",
+          "aria-pressed": estado.origem === id ? "true" : "false",
+          onclick: () => {
+            estado.origem = id;
+            renderResultados();
+          },
+        },
+        [rotulo],
+      ),
+    );
+  }
+  return barra;
+}
+
 function linhaOferta(produto, oferta, menor) {
-  const linha = el("div", { class: oferta.pago ? "oferta pago" : menor ? "oferta menor" : "oferta", "data-mercado": oferta.mercado });
+  const origem = origemDa(oferta);
+  const classes = ["oferta"];
+  if (oferta.pago) classes.push("pago");
+  if (menor) classes.push("menor");
+  if (oferta.antiga) classes.push("antiga");
+  const linha = el("div", { class: classes.join(" "), "data-mercado": oferta.mercado });
   const info = el("div", { class: "oferta-info" });
   const loja = el("p", { class: "loja" });
   loja.append(el("span", { class: "ponto", "data-mercado": oferta.pago ? "cupom" : oferta.mercado }));
-  loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : nomeMercado(oferta.mercado)));
+  loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : oferta.amazon ? "Amazon" : nomeMercado(oferta.mercado)));
   if (oferta.pago) loja.append(el("span", { class: "selo pago" }, ["cupom"]));
-  else if (oferta.sefaz) loja.append(el("span", { class: "selo nota" }, ["nota fiscal"]));
   if (!oferta.pago && menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
   info.append(loja);
+  info.append(el("p", { class: oferta.antiga ? "meta origem antiga" : "meta origem" }, [rotuloOrigem(oferta)]));
   const meta = el("p", { class: "meta" });
   const base = precoPorBase(oferta, produto);
   if (base != null) meta.append(document.createTextNode(rotuloBase(base, produto.unidade)));
@@ -268,15 +348,19 @@ function linhaOferta(produto, oferta, menor) {
     meta.append(el("s", {}, [formatarPreco(oferta.lista)]));
   }
   if (meta.childNodes.length) info.append(meta);
-  if (!oferta.pago) {
+  if (origem === "nota") {
     const local = linhaLocalOferta(oferta.mercado);
     if (local) info.append(local);
   }
   const bloco = el("div", { class: "oferta-preco" });
   bloco.append(el("p", { class: "preco" }, [formatarPreco(oferta.preco)]));
-  if (oferta.url) {
-    const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, [oferta.pago ? "ver a nota" : "ver no site"]);
-    link.setAttribute("aria-label", oferta.pago ? `Ver a NFC-e de ${produto.nome}` : `Ver ${produto.nome} no site ${nomeMercado(oferta.mercado)}`);
+  if (origem === "online" && oferta.url) {
+    const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, ["Comprar"]);
+    link.setAttribute("aria-label", `Comprar ${produto.nome} na Amazon`);
+    bloco.append(link);
+  } else if (origem === "loja" && oferta.url) {
+    const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, ["ver no site"]);
+    link.setAttribute("aria-label", `Ver ${produto.nome} no site ${nomeMercado(oferta.mercado)}`);
     bloco.append(link);
   }
   linha.append(info, bloco);
@@ -290,7 +374,7 @@ function cartao(produto) {
   const cabeca = el("div", { class: "cabeca" });
   const texto = el("div");
   texto.append(el("h2", { class: "nome" }, [produto.nome]));
-  const lojas = produto.ofertas.filter((oferta) => !oferta.pago).length;
+  const lojas = produto.ofertas.filter((oferta) => !oferta.pago && origemDa(oferta) !== "online").length + (produto.ofertas.some((oferta) => origemDa(oferta) === "online") ? 1 : 0);
   const cupons = produto.ofertas.filter((oferta) => oferta.pago).length;
   const detalhes = [
     produto.marca,
@@ -303,15 +387,21 @@ function cartao(produto) {
   texto.append(el("p", { class: "marca" }, [detalhes]));
   cabeca.append(foto(produto), texto);
   card.append(cabeca);
+  const filtrosOrigem = chipsOrigem(produto);
+  if (filtrosOrigem) card.append(filtrosOrigem);
   const lista = el("div", { class: "ofertas" });
-  for (const oferta of ofertasVisiveis(produto)) {
-    const destaque = Boolean(menor) && oferta.mercado === menor.mercado && oferta.preco === menor.preco && !oferta.pago;
+  const visiveis = ofertasVisiveis(produto);
+  const pagas = visiveis.filter((oferta) => !oferta.pago);
+  const melhorVisivel = embalagem.absurdo || pagas.length < 2 ? null : pagas[0];
+  for (const oferta of visiveis) {
+    const destaque = Boolean(melhorVisivel) && oferta === melhorVisivel;
     lista.append(linhaOferta(produto, oferta, destaque));
   }
+  if (!visiveis.length) lista.append(el("p", { class: "composicao-vazia" }, ["Nenhuma oferta nesta origem."]));
   if (embalagem.absurdo) {
     lista.append(el("p", { class: "aviso-embalagem" }, ["Embalagens diferentes ou preços fora do padrão. O selo de menor preço fica de fora."]));
   }
-  const queda = quedaPercentual(estado.historico.series?.[produto.id], menorOferta(produto).preco);
+  const queda = menor ? quedaPercentual(estado.historico.series?.[produto.id], menor.preco) : 0;
   if (queda) card.append(el("p", { class: "selo" }, [`caiu ${queda}% em 7 dias`]));
   card.append(lista);
   const naLista = lerLista().some((item) => item.id === produto.id);
@@ -801,25 +891,19 @@ function renderResultados() {
     return;
   }
   const encontrados = ordenar(filtrar(buscar(estado.indice, consulta)));
-  const sefaz = blocoSefazBusca(consulta);
-  const amazon = blocoAmazonBusca(consulta);
   if (!encontrados.length) {
     resumo.textContent = "";
-    if (!sefaz && !amazon) {
-      const vazio = el("div", { class: "vazio estado-vazio" });
-      if (estado.dieta) {
-        const qual = estado.dieta === "gluten" ? "sem glúten" : "sem lactose";
-        vazio.append(el("p", { class: "estado-titulo" }, [`Nenhuma ficha ${qual} para “${consulta}”`]));
-        vazio.append(el("p", {}, ["O filtro só olha produtos que já têm composição. Os demais ficam de fora, sem erro."]));
-      } else {
-        vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
-        vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
-      }
-      caixa.append(vazio);
+    const vazio = el("div", { class: "vazio estado-vazio" });
+    if (estado.dieta) {
+      const qual = estado.dieta === "gluten" ? "sem glúten" : "sem lactose";
+      vazio.append(el("p", { class: "estado-titulo" }, [`Nenhuma ficha ${qual} para “${consulta}”`]));
+      vazio.append(el("p", {}, ["O filtro só olha produtos que já têm composição. Os demais ficam de fora, sem erro."]));
+    } else {
+      vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
+      vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
     }
-    if (amazon) caixa.append(amazon);
-    if (sefaz) caixa.append(sefaz);
-    if (!sefaz && !amazon) caixa.append(el("a", { class: "amazon-link vazio-amazon", href: linkBuscaAmazon(consulta), target: "_blank", rel: "noopener noreferrer" }, ["Buscar na Amazon"]));
+    caixa.append(vazio);
+    caixa.append(el("a", { class: "amazon-link vazio-amazon", href: linkBuscaAmazon(consulta), target: "_blank", rel: "noopener noreferrer" }, ["Buscar na Amazon"]));
     return;
   }
   resumo.textContent = `${encontrados.length} ${encontrados.length === 1 ? "produto" : "produtos"}`;
@@ -841,8 +925,6 @@ function renderResultados() {
       ),
     );
   }
-  if (amazon) caixa.append(amazon);
-  if (sefaz) caixa.append(sefaz);
 }
 
 function renderLista() {
@@ -855,8 +937,24 @@ function renderLista() {
     resumo.append(el("p", { class: "vazio" }, ["Sua lista está vazia. Adicione produtos na busca."]));
     return;
   }
+  resumo.append(
+    el(
+      "button",
+      {
+        type: "button",
+        class: "chip",
+        "aria-pressed": estado.semOnline ? "true" : "false",
+        onclick: () => {
+          estado.semOnline = !estado.semOnline;
+          renderLista();
+        },
+      },
+      ["Ignorar online"],
+    ),
+  );
   const distancias = {};
-  const mercadosLista = mercadosAtivos();
+  let mercadosLista = mercadosAtivos();
+  if (estado.semOnline) mercadosLista = mercadosLista.filter((mercado) => !mercado.online);
   for (const mercado of mercadosLista) {
     const d = distanciaDoMercado(estado.lojasPorMercado, mercado.id, estado.posicao);
     if (d != null) distancias[mercado.id] = d;
@@ -921,8 +1019,8 @@ function renderLista() {
     }
     const info = el("div");
     info.append(el("h2", {}, [produto.nome]));
-    const menor = menorOferta(produto);
-    info.append(el("p", { class: "marca" }, [`a partir de ${formatarPreco(menor.preco)} · ${nomeMercado(menor.mercado)}`]));
+    const menor = menorOferta(produto, "todos", estado.semOnline);
+    info.append(el("p", { class: "marca" }, [menor ? `a partir de ${formatarPreco(menor.preco)} · ${nomeMercado(menor.mercado)}` : "sem preço nesta seleção"]));
     const passo = el("div", { class: "passo" });
     passo.append(el("button", { type: "button", "aria-label": "Diminuir quantidade", onclick: () => { alterarQtd(item.id, item.qtd - 1); renderLista(); atualizarBadge(); } }, ["–"]));
     passo.append(el("span", {}, [String(item.qtd)]));
@@ -1059,7 +1157,6 @@ function renderMercados() {
   painel.append(el("p", { class: "lead" }, ["Preços de nota fiscal, no site da SEFAZ. A busca de lá tem captcha e não entra na coleta."]));
   painel.append(buscaPreco);
   renderMercadosNota(painel);
-  renderSefazMercados(painel);
   painel.append(el("h2", { class: "secao" }, ["Com coleta automática"]));
   painel.append(
     el("p", { class: "lead" }, [
@@ -1179,22 +1276,29 @@ async function carregar() {
 function montarIndice() {
   const produtos = aplicarCupons(estado.base, lerCupons());
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
-  estado.indice = criarIndice(produtos);
   aplicarNotas();
 }
 
 function aplicarNotas() {
-  for (const produto of estado.porId.values()) {
-    const ofertas = produto.ofertas;
-    for (let i = ofertas.length - 1; i >= 0; i -= 1) {
-      if (ofertas[i].sefaz) ofertas.splice(i, 1);
-    }
+  const base = [...estado.porId.values()].filter((produto) => !produto.avulso);
+  for (const produto of base) {
+    produto.ofertas = produto.ofertas.filter((oferta) => !oferta.sefaz && !oferta.amazon);
   }
   const preparado = prepararNotas(estado.sefaz);
   estado.mercadosNota = preparado.mercados;
   estado.outrosNota = preparado.outros;
-  estado.mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
-  anexarOfertas([...estado.porId.values()], preparado.mercados);
+  anexarOfertas(base, preparado.mercados);
+  const notas = avulsosDasNotas(preparado.mercados);
+  const comNotas = [...base, ...notas];
+  const amazon = anexarAmazon(comNotas, estado.amazon);
+  const produtos = [...comNotas, ...amazon];
+  estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
+  estado.indice = criarIndice(produtos);
+  const mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
+  if (produtos.some((produto) => produto.ofertas.some((oferta) => oferta.amazon))) {
+    mercados.push({ id: "amazon", nome: "Amazon", online: true, fonte: "amazon" });
+  }
+  estado.mercados = mercados;
   registrarLojasNota();
 }
 
@@ -1561,7 +1665,10 @@ ligar();
 renderSugestoes();
 carregarAmazon().then((doc) => {
   estado.amazon = amazonDisponivel(doc) ? doc : null;
-  if (estado.amazon && estado.doc) redesenharTudo();
+  if (estado.doc) {
+    aplicarNotas();
+    redesenharTudo();
+  }
 });
 carregarSefaz().then((doc) => {
   estado.sefaz = doc;
