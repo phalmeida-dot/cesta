@@ -1,2191 +1,1603 @@
 {
-  "gerado_em": "2026-12-16T07:30:00-04:00",
-  "fonte": "Busca Preço AM (SEFAZ-AM)",
-  "url": "https://buscapreco.sefaz.am.gov.br/home",
-  "itens": [
+ "gerado_em": "2026-12-17T07:30:00-04:00",
+ "fonte": "Busca Preço AM (SEFAZ-AM)",
+ "url": "https://buscapreco.sefaz.am.gov.br/home",
+ "itens": [
+  {
+   "busca": "arroz 5kg",
+   "resultados": [
     {
-      "busca": "arroz 5kg",
-      "resultados": [
-        {
-          "descricao": "ARROZ TREZE 5KG",
-          "preco": 15.99,
-          "estabelecimento": "MERCADINHO CIDADAO V",
-          "endereco": "CURACAO, NRO 2, NOVA CIDADE, QD 310 CONJ NOVA CI, MANAUS-AM, CEP 69097-235",
-          "cep": "69097-235",
-          "ha": "Há 2 dia(s) 17 hora(s) 1 minuto(s) 23 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ DEMELLO PARBOILIZADO 5KG - 5KG",
-          "preco": 17.99,
-          "estabelecimento": "TUPI SUPERMERCADO",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 189, TANCREDO NEVES, MANAUS-AM, CEP 69088-000",
-          "cep": "69088-000",
-          "ha": "Há 10 hora(s) 37 minuto(s) 54 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ BRANCO FAZENDA TP1 5KG",
-          "preco": 19.99,
-          "estabelecimento": "IBBY COMERCIO DE PRODUTOS ALIMENTICIOS LTDA - ME",
-          "endereco": "FRANCISCA MENDES, NRO 686, CIDADE DE DEUS, MANAUS-AM, CEP 69097-400",
-          "cep": "69097-400",
-          "ha": "Há 12 hora(s) 6 minuto(s) 15 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ BENEF POLIDO FAZENDA TP1 5KG",
-          "preco": 22.99,
-          "estabelecimento": "CASA DE CARNE BOI ZEBU",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 2607, JORGE TEIXEIRA, LOT. ARTHUR VIRGILIO, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 14 hora(s) 26 minuto(s) 2 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ BRILHANTE 5KG",
-          "preco": 22.99,
-          "estabelecimento": "MERCADINHO DO POVO",
-          "endereco": "GUARIRI, NRO 17, CIDADE DE DEUS, LT 29 COM ALFREDO NASCIMENTO, MANAUS-AM, CEP 69099-445",
-          "cep": "69099-445",
-          "ha": "Há 1 dia(s) 11 hora(s) 6 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ FAZENDA BC 5KG",
-          "preco": 23.99,
-          "estabelecimento": "PANIFICADORA MAUA E MERCADINHO SUPER NETO",
-          "endereco": "ARICA, NRO 67, MAUAZINHO, MANAUS-AM, CEP 69075-771",
-          "cep": "69075-771",
-          "ha": "Há 1 dia(s) 15 hora(s) 51 minuto(s) 25 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ BRANCO FAZENDA 5KG",
-          "preco": 24.99,
-          "estabelecimento": "MERCADO IDEAL",
-          "endereco": "GIRONDA, NRO 13, CIDADE NOVA, MANAUS-AM, CEP 69095-173",
-          "cep": "69095-173",
-          "ha": "Há 3 dia(s) 10 hora(s) 28 minuto(s) 15 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ TIPO 1 MEU BIJU 5KG",
-          "preco": 27.31,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "EPHIGENIO SALLES, NRO 3047, ALEIXO, AREA 04, MANAUS-AM, CEP 69060-020",
-          "cep": "69060-020",
-          "ha": "Há 3 dia(s) 21 hora(s) 31 minuto(s) 47 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ BRANCO TIO URBANO T1 5KG",
-          "preco": 28.79,
-          "estabelecimento": "COEMA COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "JOAO CAMARA, NRO 941, NOVO ALEIXO, LOTEAMENTO NOVO ALEI, MANAUS-AM, CEP 69098-165",
-          "cep": "69098-165",
-          "ha": "Há 10 hora(s) 48 minuto(s) 41 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ PARB MEU BIJU 5KG TP1",
-          "preco": 32.89,
-          "estabelecimento": "SUPERATACADO NOVA ERA - NILTON LINS",
-          "endereco": "PROFESSOR NILTON LINS, NRO 1352, FLORES, LOTEAMENTO PARQUE DAS LARANJEIRAS, MANAUS-AM, CEP 69058-030",
-          "cep": "69058-030",
-          "ha": "Há 5 dia(s) 10 hora(s) 18 minuto(s) 39 segundo(s)"
-        },
-        {
-          "descricao": "ARROZ PARB TIO JOAO T1 5KG",
-          "preco": 33.89,
-          "estabelecimento": "DISTRIBUIDORA BANDEIRANTE",
-          "endereco": "CEL TEIXEIRA, NRO 7687, NOVA ESPERANCA, MANAUS-AM, CEP 69037-000",
-          "cep": "69037-000",
-          "ha": "Há 3 dia(s) 11 hora(s) 19 minuto(s) 26 segundo(s)"
-        }
-      ]
+     "descricao": "ARROZ FAZENDA BC 5KG",
+     "preco": 23.99,
+     "estabelecimento": "PANIFICADORA MAUA E MERCADINHO SUPER NETO",
+     "endereco": "ARICA, NRO 67, MAUAZINHO, MANAUS-AM, CEP 69075-771",
+     "cep": "69075-771",
+     "ha": "Há 2 dia(s) 15 hora(s) 46 minuto(s) 9 segundo(s)"
     },
     {
-      "busca": "feijão carioca 1kg",
-      "resultados": [
-        {
-          "descricao": "FEIJAO CARIOCA 1KG FEIJAO DA CASA",
-          "preco": 4.99,
-          "estabelecimento": "SUPERMERCADO BAHIA",
-          "endereco": "CARAPIA, NRO 31, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-556",
-          "cep": "69086-556",
-          "ha": "Há 1 dia(s) 15 hora(s) 56 minuto(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA BANDINHA LADO BOM 1KG",
-          "preco": 5.29,
-          "estabelecimento": "SUPERMERCADINHO O VIZINHO",
-          "endereco": "SAO BENTO, NRO 239, GLORIA, MANAUS-AM, CEP 69027-490",
-          "cep": "69027-490",
-          "ha": "Há 4 dia(s) 13 hora(s) 24 minuto(s) 19 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA SOBERANA 1KG",
-          "preco": 5.99,
-          "estabelecimento": "MERCADINHO CATARINENSE",
-          "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
-          "cep": "69084-070",
-          "ha": "Há 2 dia(s) 19 hora(s) 23 minuto(s) 8 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA DA CASA 1KG",
-          "preco": 6.29,
-          "estabelecimento": "VITORIA SUPERMERCADOS",
-          "endereco": "15 DE NOVEMBRO, NRO 137, CENTRO, LOJA 1, MANAUS-AM, CEP 69005-400",
-          "cep": "69005-400",
-          "ha": "Há 5 dia(s) 12 hora(s) 20 minuto(s) 48 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO KICALDO CARIOCA 1KG",
-          "preco": 6.49,
-          "estabelecimento": "SUPERMERCADO LUIZ",
-          "endereco": "FLOR DE SANTA RITA, NRO 272, TARUMA, MANAUS-AM, CEP 69041-220",
-          "cep": "69041-220",
-          "ha": "Há 1 dia(s) 11 hora(s) 36 minuto(s) 45 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA KICALDO 1KG",
-          "preco": 6.49,
-          "estabelecimento": "IBBY",
-          "endereco": "SAO CALIXTO, NRO 97, TARUMA, MANAUS-AM, CEP 69021-020",
-          "cep": "69021-020",
-          "ha": "Há 2 dia(s) 18 hora(s) 6 minuto(s) 10 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA N1 1KG",
-          "preco": 6.5,
-          "estabelecimento": "MERCANTIL AM",
-          "endereco": "H, NRO 1, ARMANDO MENDES, MANAUS-AM, CEP 69089-120",
-          "cep": "69089-120",
-          "ha": "Há 10 hora(s) 34 minuto(s) 31 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA NOSSO CALDO 1KG",
-          "preco": 6.69,
-          "estabelecimento": "SUPERMERCADO FLORIPES",
-          "endereco": "JOAO PAULO I, NRO 266, DOM PEDRO I, SALA 01, MANAUS-AM, CEP 69042-401",
-          "cep": "69042-401",
-          "ha": "Há 9 hora(s) 52 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA DONA DE 1KG - UN",
-          "preco": 6.72,
-          "estabelecimento": "CASAS DO OLEO",
-          "endereco": "CORONEL CYRILLO NEVES, NRO 11, COMPENSA, B, MANAUS-AM, CEP 69035-350",
-          "cep": "69035-350",
-          "ha": "Há 1 dia(s) 20 hora(s) 48 minuto(s) 26 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA DA CASA 1KG",
-          "preco": 6.79,
-          "estabelecimento": "COMERCIAL MULATEIRO",
-          "endereco": "SAMAUMA, NRO 2083, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-132",
-          "cep": "69093-132",
-          "ha": "Há 18 minuto(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO CARIOCA DONA DE 1KG",
-          "preco": 6.89,
-          "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
-          "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 3 dia(s) 21 hora(s) 4 minuto(s) 52 segundo(s)"
-        },
-        {
-          "descricao": "FEIJAO KALDINHO CARIOCA T1 1KG - UN",
-          "preco": 6.99,
-          "estabelecimento": "SUPERMERCADO COEMA",
-          "endereco": "TORQUATO TAPAJOS, NRO 5890, COLONIA TERRA NOVA, BLOCO A, MANAUS-AM, CEP 69093-415",
-          "cep": "69093-415",
-          "ha": "Há 9 hora(s) 55 minuto(s) 34 segundo(s)"
-        }
-      ]
+     "descricao": "ARROZ BRANCO FAZENDA 5KG",
+     "preco": 24.99,
+     "estabelecimento": "MERCADO IDEAL",
+     "endereco": "GIRONDA, NRO 13, CIDADE NOVA, MANAUS-AM, CEP 69095-173",
+     "cep": "69095-173",
+     "ha": "Há 4 dia(s) 10 hora(s) 22 minuto(s) 59 segundo(s)"
     },
     {
-      "busca": "açúcar 1kg",
-      "resultados": [
-        {
-          "descricao": "ACUCAR CRISTAL BARRALCOOL 1KG",
-          "preco": 1.91,
-          "estabelecimento": "SUPERMERCADO FLORIPES",
-          "endereco": "JOAO PAULO I, NRO 266, DOM PEDRO I, SALA 01, MANAUS-AM, CEP 69042-401",
-          "cep": "69042-401",
-          "ha": "Há 9 hora(s) 32 minuto(s) 30 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRIST ESPECIAL DOCE DIA 1KG - 1KG",
-          "preco": 2.49,
-          "estabelecimento": "BIGAZINE",
-          "endereco": "DESEMBARGADOR JOAO MACHADO, NRO 1500, ALVORADA, BIGAZINE, MANAUS-AM, CEP 69043-000",
-          "cep": "69043-000",
-          "ha": "Há 4 dia(s) 17 hora(s) 42 minuto(s) 45 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL BARRALCOOL 1KG",
-          "preco": 2.69,
-          "estabelecimento": "VITORIA SUPERMERCADOS",
-          "endereco": "15 DE NOVEMBRO, NRO 137, CENTRO, LOJA 1, MANAUS-AM, CEP 69005-400",
-          "cep": "69005-400",
-          "ha": "Há 11 minuto(s) 45 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL PREMIERE 1KG",
-          "preco": 2.69,
-          "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
-          "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 8 hora(s) 47 minuto(s) 28 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL DOCE TODO DIA 1KG",
-          "preco": 2.79,
-          "estabelecimento": "COMERCIAL MULATEIRO",
-          "endereco": "SAMAUMA, NRO 2083, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-132",
-          "cep": "69093-132",
-          "ha": "Há 12 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL ESP ACUCARLESTE 1KG",
-          "preco": 2.79,
-          "estabelecimento": "DISTRIBUIDORA BANDEIRANTE",
-          "endereco": "CEL TEIXEIRA, NRO 7687, NOVA ESPERANCA, MANAUS-AM, CEP 69037-000",
-          "cep": "69037-000",
-          "ha": "Há 2 dia(s) 8 hora(s) 10 minuto(s) 43 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL DOCE DIA 1KG",
-          "preco": 2.79,
-          "estabelecimento": "SUPERATACADO NOVA ERA",
-          "endereco": "MAX TEIXEIRA, NRO 4000, CIDADE NOVA, LT 8, MANAUS-AM, CEP 69090-002",
-          "cep": "69090-002",
-          "ha": "Há 2 dia(s) 10 hora(s) 52 minuto(s) 29 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR DOCE DIA 1KG",
-          "preco": 2.89,
-          "estabelecimento": "SUPER LUNNA",
-          "endereco": "SAMAUMA, NRO 1941, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-132",
-          "cep": "69093-132",
-          "ha": "Há 10 hora(s) 27 minuto(s) 56 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR DOCE DIA 1KG",
-          "preco": 2.89,
-          "estabelecimento": "SUPER POPULAR",
-          "endereco": "OSCAR BOREL, NRO 52, COMPENSA, CASA A, MANAUS-AM, CEP 69035-210",
-          "cep": "69035-210",
-          "ha": "Há 12 hora(s) 15 minuto(s) 8 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL ITAMARATI 1KG - 1X1KG",
-          "preco": 2.98,
-          "estabelecimento": "MERCADO JUNIOR",
-          "endereco": "ARMANDO MENDES, NRO 26, ARMANDO MENDES, MANAUS-AM, CEP 69089-321",
-          "cep": "69089-321",
-          "ha": "Há 1 dia(s) 11 hora(s) 11 minuto(s) 50 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL SONORA 1KG",
-          "preco": 2.98,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "RODRIGO OTAVIO, NRO 2595, CRESPO, MANAUS-AM, CEP 69073-177",
-          "cep": "69073-177",
-          "ha": "Há 5 dia(s) 16 hora(s) 17 minuto(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "ACUCAR CRISTAL ITAMARATI 1KG",
-          "preco": 2.98,
-          "estabelecimento": "MINIMERCADO JUNIOR",
-          "endereco": "ARMANDO MENDES, NRO 34, ARMANDO MENDES, QUADRA 37 A, MANAUS-AM, CEP 69089-321",
-          "cep": "69089-321",
-          "ha": "Há 5 dia(s) 19 hora(s) 12 minuto(s) 57 segundo(s)"
-        }
-      ]
+     "descricao": "ARROZ PARB TIO JOAO T1 5KG",
+     "preco": 33.89,
+     "estabelecimento": "DISTRIBUIDORA BANDEIRANTE",
+     "endereco": "CEL TEIXEIRA, NRO 7687, NOVA ESPERANCA, MANAUS-AM, CEP 69037-000",
+     "cep": "69037-000",
+     "ha": "Há 4 dia(s) 11 hora(s) 14 minuto(s) 10 segundo(s)"
     },
     {
-      "busca": "café 500g",
-      "resultados": [
-        {
-          "descricao": "CAFE MANAUS 500GR",
-          "preco": 6.2,
-          "estabelecimento": "MERCANTIL PAGUE MENOS",
-          "endereco": "VICENTE REIS, NRO 36, BETANIA, MANAUS-AM, CEP 69073-650",
-          "cep": "69073-650",
-          "ha": "Há 16 hora(s) 38 minuto(s) 28 segundo(s)"
-        },
-        {
-          "descricao": "CAFE CEVADA 500G",
-          "preco": 6.5,
-          "estabelecimento": "MERCADINHO DA FAMILIA",
-          "endereco": "CANACARI, NRO 301, LIRIO DO VALE, QUADRA 45 LOTE 71, MANAUS-AM, CEP 69038-293",
-          "cep": "69038-293",
-          "ha": "Há 9 hora(s) 59 minuto(s) 6 segundo(s)"
-        },
-        {
-          "descricao": "CAFE CEVADA SUPERBOM 500G",
-          "preco": 7.0,
-          "estabelecimento": "MERCADINHO E VARIEDADES HOLANDA",
-          "endereco": "MIRRA, NRO 84, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-415",
-          "cep": "69088-415",
-          "ha": "Há 5 dia(s) 11 hora(s) 25 minuto(s) 44 segundo(s)"
-        },
-        {
-          "descricao": "CAFE CEVADA SUPERBOM FD 500G",
-          "preco": 7.3,
-          "estabelecimento": "MERCADINHO DO JAPONES LTDA",
-          "endereco": "MANECA MARQUES, NRO 242, PARQUE 10 DE NOVEMBRO, CONJ CASTELO BRANCO, MANAUS-AM, CEP 69055-021",
-          "cep": "69055-021",
-          "ha": "Há 4 dia(s) 5 hora(s) 55 minuto(s) 58 segundo(s)"
-        },
-        {
-          "descricao": "CAFE CEVADA SUPERBOM 500G",
-          "preco": 7.5,
-          "estabelecimento": "MERCADINHO KAUAN",
-          "endereco": "VERA CRUZ, NRO 122, LIRIO DO VALE, QUADRA 50-A, MANAUS-AM, CEP 69038-270",
-          "cep": "69038-270",
-          "ha": "Há 4 dia(s) 11 hora(s) 39 minuto(s) 8 segundo(s)"
-        },
-        {
-          "descricao": "CAFE CEVADA SUPERBOM 500G",
-          "preco": 7.75,
-          "estabelecimento": "BOX AGUIAR",
-          "endereco": "DA ESPERANCA, NRO 370, NOVO ALEIXO, N. SRA DE FATIMA I, MANAUS-AM, CEP 69099-039",
-          "cep": "69099-039",
-          "ha": "Há 4 dia(s) 13 hora(s) 12 minuto(s) 7 segundo(s)"
-        }
-      ]
+     "descricao": "ARROZ PARB MEU BIJU 5KG TP1",
+     "preco": 36.59,
+     "estabelecimento": "SUPERATACADO NOVA ERA",
+     "endereco": "TORQUATO TAPAJOS, NRO 2871, DA PAZ, LOJA A, MANAUS-AM, CEP 69048-010",
+     "cep": "69048-010",
+     "ha": "Há 1 dia(s) 9 hora(s) 30 minuto(s) 1 segundo(s)"
     },
     {
-      "busca": "óleo de soja 900ml",
-      "resultados": [
-        {
-          "descricao": "OLEO DE SOJA CONCORDIA 900ML",
-          "preco": 4.98,
-          "estabelecimento": "SUPERMERCADO FLORIPES",
-          "endereco": "JOAO PAULO I, NRO 266, DOM PEDRO I, SALA 01, MANAUS-AM, CEP 69042-401",
-          "cep": "69042-401",
-          "ha": "Há 9 hora(s) 32 minuto(s) 33 segundo(s)"
-        },
-        {
-          "descricao": "OLEO DE SOJA SOYA 900ML",
-          "preco": 6.71,
-          "estabelecimento": "VITORIA SUPERMERCADOS",
-          "endereco": "COSME FERREIRA, NRO 1620, COROADO, BLOCO C, MANAUS-AM, CEP 69082-230",
-          "cep": "69082-230",
-          "ha": "Há 4 dia(s) 15 hora(s) 55 minuto(s) 20 segundo(s)"
-        },
-        {
-          "descricao": "OLEO SOJA SOYA 900ML",
-          "preco": 6.99,
-          "estabelecimento": "SUPERATACADO NOVA ERA - ALVORADA",
-          "endereco": "DOM PEDRO I, NRO 1383, DOM PEDRO I, MANAUS-AM, CEP 69040-040",
-          "cep": "69040-040",
-          "ha": "Há 1 dia(s) 9 hora(s) 37 minuto(s) 48 segundo(s)"
-        },
-        {
-          "descricao": "OLEO SOJA SOYA 900ML - 900ML",
-          "preco": 7.1,
-          "estabelecimento": "BIG AMIGAO",
-          "endereco": "SANTO EXPEDITO, NRO 148, CIDADE DE DEUS, MANAUS-AM, CEP 69099-314",
-          "cep": "69099-314",
-          "ha": "Há 16 hora(s) 47 minuto(s) 33 segundo(s)"
-        },
-        {
-          "descricao": "OLEO SOJA SERRA VERDE 900ML",
-          "preco": 7.49,
-          "estabelecimento": "TORRES EXPRESS",
-          "endereco": "MISUSHIRO, PARQUE 10 DE NOVEMBRO, QUADRA 2, MANAUS-AM, CEP 69054-672",
-          "cep": "69054-672",
-          "ha": "Há 12 hora(s) 5 minuto(s) 49 segundo(s)"
-        },
-        {
-          "descricao": "OLEO DE SOJA SERRA VERDE 900ML",
-          "preco": 7.49,
-          "estabelecimento": "MERCADINHO E ACOUGUE BOM PRECO",
-          "endereco": "CLARA SILVA, NRO 198, CIDADE NOVA, LOT. RIACHO DOCE III, MANAUS-AM, CEP 69095-265",
-          "cep": "69095-265",
-          "ha": "Há 1 dia(s) 19 hora(s) 50 minuto(s) 25 segundo(s)"
-        },
-        {
-          "descricao": "OLEO DE SOJA SOYA 900ML",
-          "preco": 7.49,
-          "estabelecimento": "MINIMERCADO JUNIOR",
-          "endereco": "ARMANDO MENDES, NRO 34, ARMANDO MENDES, QUADRA 37 A, MANAUS-AM, CEP 69089-321",
-          "cep": "69089-321",
-          "ha": "Há 5 dia(s) 19 hora(s) 13 minuto(s)"
-        },
-        {
-          "descricao": "OLEO DE SOJA CONCORDIA 900ML",
-          "preco": 7.59,
-          "estabelecimento": "IBBY COMERCIO DE PRODUTOS ALIMENTICIOS LTDA - ME",
-          "endereco": "FRANCISCA MENDES, NRO 686, CIDADE DE DEUS, MANAUS-AM, CEP 69097-400",
-          "cep": "69097-400",
-          "ha": "Há 11 hora(s) 1 minuto(s) 19 segundo(s)"
-        },
-        {
-          "descricao": "OLEO SOJA CONCORDIA 900ML",
-          "preco": 7.59,
-          "estabelecimento": "DB MAX TEIXEIRA",
-          "endereco": "MAX TEIXEIRA, NRO 3676, CIDADE NOVA, CONJ RES CID NOVA I, MANAUS-AM, CEP 69090-002",
-          "cep": "69090-002",
-          "ha": "Há 5 dia(s) 8 hora(s) 41 minuto(s) 10 segundo(s)"
-        },
-        {
-          "descricao": "OLEO DE SOJA SOYA 900ML",
-          "preco": 7.69,
-          "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
-          "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 8 hora(s) 47 minuto(s) 31 segundo(s)"
-        },
-        {
-          "descricao": "OLEO DE SOJA CONCORDIA GFA 900ML UN",
-          "preco": 7.79,
-          "estabelecimento": "COEMA COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "JOAO CAMARA, NRO 941, NOVO ALEIXO, LOTEAMENTO NOVO ALEI, MANAUS-AM, CEP 69098-165",
-          "cep": "69098-165",
-          "ha": "Há 1 dia(s) 14 hora(s) 22 minuto(s) 12 segundo(s)"
-        },
-        {
-          "descricao": "OLEO SOJA SERRA VERDE 900ML",
-          "preco": 7.79,
-          "estabelecimento": "SUPERMERCADO MATCHOU",
-          "endereco": "JOAO CAMARA, NRO 27, NOVO ALEIXO, LETRA: B , LOTE: 10-26-27 LT.N.ALEIXO, FUNDOS: RUA JOAO DOURADO,, MANAUS-AM, CEP 69098-165",
-          "cep": "69098-165",
-          "ha": "Há 2 dia(s) 10 hora(s) 38 minuto(s) 45 segundo(s)"
-        }
-      ]
+     "descricao": "ARROZ NIMAI LONGO TIPO 1 5KG",
+     "preco": 64.0,
+     "estabelecimento": "MIRAI",
+     "endereco": "DJALMA BATISTA, NRO 684, NOSSA SENHORA DAS GRACAS, LOJA 03 E 04, MANAUS-AM, CEP 69053-000",
+     "cep": "69053-000",
+     "ha": "Há 2 dia(s) 14 hora(s) 54 minuto(s) 19 segundo(s)"
     },
     {
-      "busca": "leite integral 1L",
-      "resultados": [
-        {
-          "descricao": "LEITE INTEGRAL PARMALATE CX 1L",
-          "preco": 4.99,
-          "estabelecimento": "MERCPAN SAO JOSE",
-          "endereco": "SOLIMOES, NRO 2632, MAUAZINHO, QD B5 LT JD MAUA, MANAUS-AM, CEP 69075-715",
-          "cep": "69075-715",
-          "ha": "Há 43 minuto(s) 38 segundo(s)"
-        },
-        {
-          "descricao": "LEITE INTEGRAL TIROL C/ TAMPA 1L - UND",
-          "preco": 4.99,
-          "estabelecimento": "CN SUPERMERCADO",
-          "endereco": "MARIA ANDRADE, NRO 739, SAO LAZARO, MANAUS-AM, CEP 69073-010",
-          "cep": "69073-010",
-          "ha": "Há 3 dia(s) 21 hora(s) 15 minuto(s) 15 segundo(s)"
-        },
-        {
-          "descricao": "LEITE LIQ INTEGRAL PARMALAT 1L",
-          "preco": 4.99,
-          "estabelecimento": "IBBY COMERCIO DE PRODUTOS ALIMENTICIOS LTDA - ME",
-          "endereco": "PEIXE CAVALO, NRO 42, TARUMA-ACU, LT 42, MANAUS-AM, CEP 69023-000",
-          "cep": "69023-000",
-          "ha": "Há 4 dia(s) 11 hora(s) 6 minuto(s) 47 segundo(s)"
-        },
-        {
-          "descricao": "LEITE LIQ UHT INTEGRAL FRIMESA 1L",
-          "preco": 5.69,
-          "estabelecimento": "QUEIROZ",
-          "endereco": "CAMAPUA, NRO 3066, NOVO ALEIXO, A LTS 19 E 21 CONJUNT, MANAUS-AM, CEP 69099-028",
-          "cep": "69099-028",
-          "ha": "Há 10 hora(s) 34 minuto(s) 10 segundo(s)"
-        },
-        {
-          "descricao": "LEITE UHT INTEGRAL FRIMESA 1L",
-          "preco": 5.9,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "EPHIGENIO SALLES, NRO 3047, ALEIXO, AREA 04, MANAUS-AM, CEP 69060-020",
-          "cep": "69060-020",
-          "ha": "Há 3 dia(s) 14 hora(s) 48 minuto(s) 6 segundo(s)"
-        },
-        {
-          "descricao": "LEITE INTEGRAL FRIMESA 1L",
-          "preco": 5.99,
-          "estabelecimento": "MERCADINHO CATARINENSE",
-          "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
-          "cep": "69084-070",
-          "ha": "Há 11 hora(s) 12 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "LEITE LIQUIDO TRIANGULO INTEGRAL 1L",
-          "preco": 5.99,
-          "estabelecimento": "MERCADINHO VERDINHO",
-          "endereco": "SANTOS DIAS, NRO 9, CIDADE NOVA, LOTE 04, MANAUS-AM, CEP 69095-168",
-          "cep": "69095-168",
-          "ha": "Há 1 dia(s) 13 hora(s) 43 minuto(s) 54 segundo(s)"
-        },
-        {
-          "descricao": "LEITE UHT TOYA INTEGR 1L - UN",
-          "preco": 6.49,
-          "estabelecimento": "SUPERMERCADO VENEZA",
-          "endereco": "DO TURISMO, NRO 775, PONTA NEGRA, A, MANAUS-AM, CEP 69037-005",
-          "cep": "69037-005",
-          "ha": "Há 9 hora(s) 1 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "LEITE ELEGE INTEGRAL 1LT",
-          "preco": 6.49,
-          "estabelecimento": "SUPERMERCADO MATCHOU",
-          "endereco": "JOAO CAMARA, NRO 27, NOVO ALEIXO, LETRA: B , LOTE: 10-26-27 LT.N.ALEIXO, FUNDOS: RUA JOAO DOURADO,, MANAUS-AM, CEP 69098-165",
-          "cep": "69098-165",
-          "ha": "Há 10 hora(s) 1 minuto(s) 47 segundo(s)"
-        },
-        {
-          "descricao": "LEITE UHT INTEGRAL 1LT TRIANGULO (12)",
-          "preco": 6.69,
-          "estabelecimento": "BOMBOM & CIA",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 264, JORGE TEIXEIRA, LOT JORGE TEIXEIRA 1 ETAPA ANEXO 1, MANAUS-AM, CEP 69088-000",
-          "cep": "69088-000",
-          "ha": "Há 18 hora(s) 7 minuto(s) 14 segundo(s)"
-        },
-        {
-          "descricao": "LEITE UHT INTEGRAL 1L TOYA",
-          "preco": 6.73,
-          "estabelecimento": "COMERCIAL MULATEIRO",
-          "endereco": "MULATEIRO, SANTA ETELVINA, LT 01 QD-20 S/NLT P, MANAUS-AM, CEP 69017-100",
-          "cep": "69017-100",
-          "ha": "Há 11 hora(s) 6 minuto(s) 1 segundo(s)"
-        },
-        {
-          "descricao": "LEITE INTEGRAL FRIMESA 1L",
-          "preco": 6.75,
-          "estabelecimento": "CASA DA CARNE & MERCADINHO KAUAN",
-          "endereco": "VERA CRUZ, NRO 180, LIRIO DO VALE, QD 49 LT 104 LOTE LI, MANAUS-AM, CEP 69038-270",
-          "cep": "69038-270",
-          "ha": "Há 10 hora(s) 37 minuto(s) 1 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "farinha de mandioca 1kg",
-      "resultados": [
-        {
-          "descricao": "FARINHA DE MANDIOCA BRANCA VERA CRUZ 1KG",
-          "preco": 4.5,
-          "estabelecimento": "FREITAS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "DEOCLECIO SOARES DE OLIVEIRA, NRO 14, ARMANDO MENDES, MANAUS-AM, CEP 69089-235",
-          "cep": "69089-235",
-          "ha": "Há 12 hora(s) 34 minuto(s) 6 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA DONA DE BRANCA 1KG",
-          "preco": 4.59,
-          "estabelecimento": "A M A DE LIMA INDUSTRIA E COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "MANICORE, NRO 186, CACHOEIRINHA, MANAUS-AM, CEP 69065-100",
-          "cep": "69065-100",
-          "ha": "Há 4 dia(s) 18 hora(s) 45 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA XIMANGO 1KG D AGUA",
-          "preco": 4.89,
-          "estabelecimento": "CASA DA CARNE OTAVIO",
-          "endereco": "SAO EUSEBIO, NRO 3, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-820",
-          "cep": "69093-820",
-          "ha": "Há 9 hora(s) 27 minuto(s) 53 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA 1KG DE CASA",
-          "preco": 4.99,
-          "estabelecimento": "MERCADINHO KAUAN",
-          "endereco": "VERA CRUZ, NRO 122, LIRIO DO VALE, QUADRA 50-A, MANAUS-AM, CEP 69038-270",
-          "cep": "69038-270",
-          "ha": "Há 9 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA BRANCA VERA CRUZ 1KG - UN",
-          "preco": 4.99,
-          "estabelecimento": "CASAS DO OLEO",
-          "endereco": "SADAH, NRO 23, NOVA CIDADE, CONJUNTO RESIDENCIA NOVA CIDADE, MANAUS-AM, CEP 69097-306",
-          "cep": "69097-306",
-          "ha": "Há 18 hora(s) 44 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA BRANCA DONA DE 1KG",
-          "preco": 5.26,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "EPHIGENIO SALLES, NRO 3047, ALEIXO, AREA 04, MANAUS-AM, CEP 69060-020",
-          "cep": "69060-020",
-          "ha": "Há 1 dia(s) 19 hora(s) 25 minuto(s) 44 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA BR CRUZEIRO SUL ALVORADA 1KG",
-          "preco": 5.29,
-          "estabelecimento": "NATUREZA COMERCIO DE DESCARTAVEIS LTDA",
-          "endereco": "COSME FERREIRA, NRO 5946, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-425",
-          "cep": "69084-425",
-          "ha": "Há 12 hora(s) 2 minuto(s) 21 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA XIMANGO 1KG",
-          "preco": 5.49,
-          "estabelecimento": "MERCADINHO LD",
-          "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
-          "cep": "69035-810",
-          "ha": "Há 2 dia(s) 19 hora(s) 6 minuto(s) 40 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA CRUZEIRO 1KG",
-          "preco": 5.5,
-          "estabelecimento": "CASA DA CARNE & MERCADINHO KAUAN",
-          "endereco": "VERA CRUZ, NRO 180, LIRIO DO VALE, QD 49 LT 104 LOTE LI, MANAUS-AM, CEP 69038-270",
-          "cep": "69038-270",
-          "ha": "Há 10 hora(s) 6 minuto(s) 58 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA CRUZEIRO DO SUL 1KG (25)",
-          "preco": 5.5,
-          "estabelecimento": "COMERCIAL BOI ZEBU",
-          "endereco": "AUTAZ MIRIM, NRO 5180, SAO JOSE OPERARIO, MANAUS-AM, CEP 69085-000",
-          "cep": "69085-000",
-          "ha": "Há 14 hora(s) 29 minuto(s) 7 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE MANDIOCA AGUIAR 1KG",
-          "preco": 5.5,
-          "estabelecimento": "PANIFICADORA E MERCADINHO ROBERTA",
-          "endereco": "12, NRO 77, SAO JOSE IV, MANAUS-AM, CEP 69086-130",
-          "cep": "69086-130",
-          "ha": "Há 21 hora(s) 14 minuto(s) 34 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA MANDIOCA BRANCA CRUZEIRO DO SUL GO 1KG",
-          "preco": 5.5,
-          "estabelecimento": "VARIEDADES E MERCADINHO LIMA",
-          "endereco": "UMARI, NRO 430, ALVORADA, MANAUS-AM, CEP 69042-075",
-          "cep": "69042-075",
-          "ha": "Há 1 dia(s) 16 hora(s) 10 minuto(s) 59 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "macarrão espaguete 500g",
-      "resultados": [
-        {
-          "descricao": "MACARRAO ESPAGUETE ARAGUAIA 500G",
-          "preco": 2.49,
-          "estabelecimento": "MIRANDA COMERCIAL",
-          "endereco": "PRESIDENTE DUTRA, NRO 427, SAO RAIMUNDO, MANAUS-AM, CEP 69027-110",
-          "cep": "69027-110",
-          "ha": "Há 15 hora(s) 39 minuto(s) 45 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE ARAGUAIA 500G",
-          "preco": 2.5,
-          "estabelecimento": "MERCADINHO PONTO CERTO",
-          "endereco": "TAMBAU, NRO 348, CIDADE NOVA, VALE DO SINAI, MANAUS-AM, CEP 69090-704",
-          "cep": "69090-704",
-          "ha": "Há 1 dia(s) 16 hora(s) 10 minuto(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE QDELICIA 500G",
-          "preco": 2.5,
-          "estabelecimento": "MERCADINHO THATA",
-          "endereco": "ITATUBA, NRO 357, ALVORADA, TERREO, MANAUS-AM, CEP 69042-150",
-          "cep": "69042-150",
-          "ha": "Há 1 dia(s) 20 hora(s) 8 minuto(s) 18 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE ARAGUAIA 500G",
-          "preco": 2.75,
-          "estabelecimento": "CENTER VALE",
-          "endereco": "URUCUM, NRO 203, COROADO, MANAUS-AM, CEP 69082-690",
-          "cep": "69082-690",
-          "ha": "Há 21 hora(s) 13 minuto(s) 34 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE QDELICIA 500G",
-          "preco": 2.75,
-          "estabelecimento": "COMERCIO E PANIFICADORA SG",
-          "endereco": "ROUXINOL, NRO 336, CIDADE NOVA, QUADRA 51, ETAPA 01, MANAUS-AM, CEP 69095-030",
-          "cep": "69095-030",
-          "ha": "Há 1 dia(s) 20 hora(s) 6 minuto(s) 47 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE Q DELICIA 500G",
-          "preco": 2.99,
-          "estabelecimento": "MERCEARIA SOUZA",
-          "endereco": "DOUTOR GALLO IBANEZ, NRO 5, TANCREDO NEVES, CONJUNTO SAO LUCAS, MANAUS-AM, CEP 69087-380",
-          "cep": "69087-380",
-          "ha": "Há 12 hora(s) 7 minuto(s) 27 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE FAVORITA 500G",
-          "preco": 3.25,
-          "estabelecimento": "MERCADINHO SAO PAULO",
-          "endereco": "ALZIRA MAGALHAES, NRO 477, COLONIA TERRA NOVA, LOJA 02, MANAUS-AM, CEP 69015-220",
-          "cep": "69015-220",
-          "ha": "Há 3 dia(s) 10 hora(s) 43 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE SEMOLA DONA BENTA 500G",
-          "preco": 3.47,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "EPHIGENIO SALLES, NRO 3047, ALEIXO, AREA 04, MANAUS-AM, CEP 69060-020",
-          "cep": "69060-020",
-          "ha": "Há 4 dia(s) 10 hora(s) 7 minuto(s) 21 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE 500G AMBRA",
-          "preco": 3.49,
-          "estabelecimento": "AMAZONIA FRIOS, EMBALAGENS E CONVENIENCIA",
-          "endereco": "CURACAO, NRO 7, NOVA CIDADE, LOJA 01, MANAUS-AM, CEP 69097-235",
-          "cep": "69097-235",
-          "ha": "Há 1 dia(s) 13 hora(s) 17 minuto(s) 29 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE EMEGE C/ OVOS 500G",
-          "preco": 3.99,
-          "estabelecimento": "IBBY COMERCIO DE PRODUTOS ALIMENTICIOS LTDA - ME",
-          "endereco": "PEIXE CAVALO, NRO 42, TARUMA-ACU, LT 42, MANAUS-AM, CEP 69023-000",
-          "cep": "69023-000",
-          "ha": "Há 10 hora(s) 58 minuto(s) 27 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO ESPAGUETE N8 SEMOLA BRANDINI 500G",
-          "preco": 4.19,
-          "estabelecimento": "QUEIROZ",
-          "endereco": "ANTURIO CRISTALINO, NRO 1815, REDENCAO, MANAUS-AM, CEP 69047-042",
-          "cep": "69047-042",
-          "ha": "Há 12 hora(s) 3 minuto(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "MACARRAO TIPO ESPAGUETE BRANDINI 500G",
-          "preco": 4.5,
-          "estabelecimento": "MERCADINHO KI-BARATO",
-          "endereco": "TIRADENTES, NRO 167, COMPENSA, MANAUS-AM, CEP 69030-200",
-          "cep": "69030-200",
-          "ha": "Há 20 hora(s) 13 minuto(s)"
-        }
-      ]
-    },
-    {
-      "busca": "ovos 30 unidades",
-      "resultados": [
-        {
-          "descricao": "OVOS BRANCOS TIPO A C 30 UNIDADES",
-          "preco": 9.99,
-          "estabelecimento": "MERCANTIL E ACOUGUE D F",
-          "endereco": "BELFORD ROXO, NRO 850, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-327",
-          "cep": "69088-327",
-          "ha": "Há 11 hora(s) 37 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "OVOS SAO PEDRO C 30 UNIDADES",
-          "preco": 19.99,
-          "estabelecimento": "MMC COMERCIO E REPRESENTACAO",
-          "endereco": "PAULO VI, NRO 8, PETROPOLIS, CONJUNTO SAO SEBASTI, MANAUS-AM, CEP 69067-390",
-          "cep": "69067-390",
-          "ha": "Há 1 dia(s) 9 hora(s) 43 minuto(s) 15 segundo(s)"
-        },
-        {
-          "descricao": "CARTELA DE OVOS TIPO A 30 UNIDADES",
-          "preco": 19.99,
-          "estabelecimento": "MERCADINHO KI PRECO 4",
-          "endereco": "MURUPI, NRO 487, GILBERTO MESTRINHO, SALA: 02,, MANAUS-AM, CEP 69006-634",
-          "cep": "69006-634",
-          "ha": "Há 4 dia(s) 23 hora(s) 24 minuto(s) 17 segundo(s)"
-        },
-        {
-          "descricao": "OVOS BRANCO 30 UNIDADES",
-          "preco": 21.99,
-          "estabelecimento": "MAB FRIOS",
-          "endereco": "TORQUATO TAPAJOS, NRO 53, FLORES, LOJA 01, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 16 minuto(s) 28 segundo(s)"
-        },
-        {
-          "descricao": "CARTELA DE OVOS BR C/ 30 UNIDADES",
-          "preco": 22.0,
-          "estabelecimento": "MERCADINHO CASA BRANCA I LTDA",
-          "endereco": "GUAIACO, NRO 175, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-133",
-          "cep": "69088-133",
-          "ha": "Há 4 dia(s) 7 hora(s) 31 minuto(s) 22 segundo(s)"
-        },
-        {
-          "descricao": "OVOS IBIKUARA C/30 UNIDADES",
-          "preco": 30.99,
-          "estabelecimento": "MERCADINHO DO JAPONES LTDA",
-          "endereco": "MANECA MARQUES, NRO 242, PARQUE 10 DE NOVEMBRO, CONJ CASTELO BRANCO, MANAUS-AM, CEP 69055-021",
-          "cep": "69055-021",
-          "ha": "Há 4 dia(s) 6 hora(s) 4 minuto(s) 22 segundo(s)"
-        },
-        {
-          "descricao": "BANDEJA DE OVOS C/ 30 UNIDADES",
-          "preco": 33.5,
-          "estabelecimento": "LEPAN GASTRONOMIA",
-          "endereco": "AMAZONAS CAVALCANTE, NRO 25, PARQUE 10 DE NOVEMBRO, ANDAR TERREO, MANAUS-AM, CEP 69054-700",
-          "cep": "69054-700",
-          "ha": "Há 2 dia(s) 23 hora(s) 3 minuto(s) 6 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "frango congelado",
-      "resultados": [
-        {
-          "descricao": "COXAS E SOBRECOXAS COM PORCAO DORSAL E SAMBIQUIRA CORTES CONGELADOS DE FRANGO PESO VARIAVEL DO PRODU",
-          "preco": 3.5,
-          "estabelecimento": "F & N FARIAS",
-          "endereco": "IGARAPE ARARA, NRO 96, CIDADE DE DEUS, ALFREDO NASCIMENTO, MANAUS-AM, CEP 69099-435",
-          "cep": "69099-435",
-          "ha": "Há 9 hora(s) 49 minuto(s) 41 segundo(s)"
-        },
-        {
-          "descricao": "FIGADO DE FRANGO PERDIGAO CONGELADO",
-          "preco": 6.18,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "EPHIGENIO SALLES, NRO 3047, ALEIXO, AREA 04, MANAUS-AM, CEP 69060-020",
-          "cep": "69060-020",
-          "ha": "Há 2 dia(s) 13 hora(s) 3 minuto(s) 33 segundo(s)"
-        },
-        {
-          "descricao": "FRANGO CONGELADO AMERICANO",
-          "preco": 8.99,
-          "estabelecimento": "MERCANTIL E ACOUGUE D F",
-          "endereco": "BELFORD ROXO, NRO 850, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-327",
-          "cep": "69088-327",
-          "ha": "Há 4 dia(s) 11 hora(s) 35 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "FRANGO CONGELADO MARINGA KG",
-          "preco": 9.69,
-          "estabelecimento": "IBBY",
-          "endereco": "SAO CALIXTO, NRO 97, TARUMA, MANAUS-AM, CEP 69021-020",
-          "cep": "69021-020",
-          "ha": "Há 10 hora(s) 33 minuto(s) 2 segundo(s)"
-        },
-        {
-          "descricao": "FRANGO CONGELADO KG",
-          "preco": 10.49,
-          "estabelecimento": "COMERCIAL FERNANDES ME",
-          "endereco": "TOPAZIO, NRO 20, JORGE TEIXEIRA, CONJUNTO NOVA FLORES, MANAUS-AM, CEP 69088-031",
-          "cep": "69088-031",
-          "ha": "Há 10 hora(s) 4 minuto(s) 16 segundo(s)"
-        },
-        {
-          "descricao": "FRANGO CONGELADO S/ MIUDO LANGUIRU - KG",
-          "preco": 10.62,
-          "estabelecimento": "BONNA VITTA MAXXI",
-          "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO II FUNDOSDO IMOVEL, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 1 dia(s) 19 hora(s) 25 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "FRANGO CONGELADO MARINGA",
-          "preco": 10.99,
-          "estabelecimento": "KARITA ATACADISTA",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 169, JORGE TEIXEIRA, PONTO COMERCIAL, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 7 hora(s) 14 minuto(s) 14 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "carne patinho kg",
-      "resultados": [
-        {
-          "descricao": "CARNE BOV PATINHO TRAS NOBRE RESF KG",
-          "preco": 41.99,
-          "estabelecimento": "SUPERMERCADOS DB LTDA",
-          "endereco": "RODRIGO OTAVIO, NRO 3810, JAPIIM, MANAUS-AM, CEP 69077-900",
-          "cep": "69077-900",
-          "ha": "Há 5 dia(s) 8 hora(s) 21 minuto(s) 38 segundo(s)"
-        },
-        {
-          "descricao": "CARNE BOV PATINHO KG - KG",
-          "preco": 44.99,
-          "estabelecimento": "CASAS DO OLEO",
-          "endereco": "SADAH, NRO 23, NOVA CIDADE, CONJUNTO RESIDENCIA NOVA CIDADE, MANAUS-AM, CEP 69097-306",
-          "cep": "69097-306",
-          "ha": "Há 10 hora(s) 54 minuto(s) 52 segundo(s)"
-        },
-        {
-          "descricao": "CARNE BOV.BIFE PATINHO - KG",
-          "preco": 44.99,
-          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
-          "endereco": "AUTAZ MIRIM, NRO 9360, JORGE TEIXEIRA, LOJA 01, MANAUS-AM, CEP 69088-245",
-          "cep": "69088-245",
-          "ha": "Há 5 dia(s) 7 hora(s) 50 minuto(s) 21 segundo(s)"
-        },
-        {
-          "descricao": "CARNE MOIDA DO PATINHO FRIBOI KG",
-          "preco": 47.79,
-          "estabelecimento": "MASTERFRIGO",
-          "endereco": "COSME FERREIRA, NRO 6012, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-425",
-          "cep": "69084-425",
-          "ha": "Há 10 hora(s) 58 minuto(s) 52 segundo(s)"
-        },
-        {
-          "descricao": "CARNE BOVINA PATINHO KG",
-          "preco": 47.99,
-          "estabelecimento": "CASA DE CARNE BOI ZEBU",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 2607, JORGE TEIXEIRA, LOT. ARTHUR VIRGILIO, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 2 dia(s) 17 hora(s) 46 minuto(s) 36 segundo(s)"
-        },
-        {
-          "descricao": "CARNE BIFE PATINHO KG - KG",
-          "preco": 48.98,
-          "estabelecimento": "SUPERMERCADO NORDESTE",
-          "endereco": "TORQUATO TAPAJOS, NRO 10949, TARUMA, MANAUS-AM, CEP 69041-025",
-          "cep": "69041-025",
-          "ha": "Há 11 hora(s) 54 segundo(s)"
-        },
-        {
-          "descricao": "CARNE BOVINA PATINHO KG",
-          "preco": 48.99,
-          "estabelecimento": "MERCADINHO POPULAR",
-          "endereco": "ADELINO COSTA, NRO 148, NOVA CIDADE, CJ RIBEIRO JUNIOR, MANAUS-AM, CEP 69095-740",
-          "cep": "69095-740",
-          "ha": "Há 1 dia(s) 11 hora(s) 52 minuto(s) 10 segundo(s)"
-        },
-        {
-          "descricao": "CARNE BOV PATINHO A VACUO KG - KG",
-          "preco": 48.99,
-          "estabelecimento": "COEMA CAMPOS SALES",
-          "endereco": "DONA OTILIA, NRO 650, TARUMA, MANAUS-AM, CEP 69021-005",
-          "cep": "69021-005",
-          "ha": "Há 3 dia(s) 17 hora(s) 26 minuto(s) 48 segundo(s)"
-        },
-        {
-          "descricao": "PATINHO BOVINO 1KG . (CARNE)",
-          "preco": 50.99,
-          "estabelecimento": "G. DE LIMA BARBOSA LTDA",
-          "endereco": "PASTOR ALCEBÃADES PEREIRA VASCONCELOS, NRO 134, NOVA CIDADE, MANAUS-AM, CEP 69017-070",
-          "cep": "69017-070",
-          "ha": "Há 3 dia(s) 18 hora(s) 58 minuto(s) 49 segundo(s)"
-        },
-        {
-          "descricao": "CARNE PATINHO KG",
-          "preco": 51.75,
-          "estabelecimento": "MERCADINHO E ACOUGUE 2 AMIGOS LTDA - ME",
-          "endereco": "ACAETE, NRO 30, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-390",
-          "cep": "69088-390",
-          "ha": "Há 17 hora(s) 42 minuto(s) 59 segundo(s)"
-        },
-        {
-          "descricao": "CARNE PATINHO KG",
-          "preco": 51.99,
-          "estabelecimento": "S VIERA",
-          "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
-          "cep": "69094-210",
-          "ha": "Há 11 hora(s) 8 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "CARNE TRASEIRA PATINHO KG",
-          "preco": 52.0,
-          "estabelecimento": "VAREJAO MUNDIAL",
-          "endereco": "MARCELO DIAS, NRO 82, COROADO, MANAUS-AM, CEP 69082-540",
-          "cep": "69082-540",
-          "ha": "Há 11 hora(s) 30 minuto(s) 57 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "picanha kg",
-      "resultados": [
-        {
-          "descricao": "PICANHA LA ANONIMA KG",
-          "preco": 8.99,
-          "estabelecimento": "J O XAVIER COMERCIAL",
-          "endereco": "CURACAO, NRO 3, NOVA CIDADE, MANAUS-AM, CEP 69097-235",
-          "cep": "69097-235",
-          "ha": "Há 2 dia(s) 19 hora(s) 56 minuto(s) 26 segundo(s)"
-        },
-        {
-          "descricao": "PICANHA DE SUINO TEMP. KVC DALIA - KG",
-          "preco": 26.58,
-          "estabelecimento": "BONNA VITTA MAXXI",
-          "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO II FUNDOSDO IMOVEL, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 21 hora(s) 14 minuto(s) 17 segundo(s)"
-        },
-        {
-          "descricao": "PICANHA SUINA CONG FRIELLA KG",
-          "preco": 28.99,
-          "estabelecimento": "NATUREZA COMERCIO DE DESCARTAVEIS LTDA",
-          "endereco": "PROFESSOR NILTON LINS, FLORES, QD A12 LTS 6 E 7 LO, MANAUS-AM, CEP 69058-030",
-          "cep": "69058-030",
-          "ha": "Há 13 hora(s) 9 minuto(s) 14 segundo(s)"
-        },
-        {
-          "descricao": "PICANHA SU FRIME KG",
-          "preco": 29.99,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S.A",
-          "endereco": "AUTAZ MIRIM, NRO 8755, NOVO ALEIXO, PARTE 1, MANAUS-AM, CEP 69099-045",
-          "cep": "69099-045",
-          "ha": "Há 9 hora(s) 14 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "PICANHA SUINA FRIMESA CONG KG",
-          "preco": 29.99,
-          "estabelecimento": "SUPERMERCADOS DB LTDA",
-          "endereco": "COSME FERREIRA, NRO 2540, COROADO, A, MANAUS-AM, CEP 69082-230",
-          "cep": "69082-230",
-          "ha": "Há 10 hora(s) 51 minuto(s) 46 segundo(s)"
-        },
-        {
-          "descricao": "PICANHA SUINA TEMP CONG NUTRIBRAS KG - 1X1KG",
-          "preco": 29.99,
-          "estabelecimento": "CASA DE CARNES JK",
-          "endereco": "ADALBERTO VALE, NRO 80, BETANIA, LOJA 3, MANAUS-AM, CEP 69073-040",
-          "cep": "69073-040",
-          "ha": "Há 1 dia(s) 15 hora(s) 1 minuto(s) 53 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "bacalhau",
-      "resultados": [
-        {
-          "descricao": "BACALHAU SAITHE KG",
-          "preco": 28.99,
-          "estabelecimento": "SUPERMERCADO BASTOS",
-          "endereco": "BENJAMIN CONSTANT, NRO 537, PETROPOLIS, MANAUS-AM, CEP 69063-010",
-          "cep": "69063-010",
-          "ha": "Há 3 dia(s) 12 hora(s) 7 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "PEIXE TIPO BACALHAU POLACA 500G - UN",
-          "preco": 31.79,
-          "estabelecimento": "SUPERMERCADO COEMA",
-          "endereco": "CAMAPUA, NRO 2221, CIDADE DE DEUS, MANAUS-AM, CEP 69099-031",
-          "cep": "69099-031",
-          "ha": "Há 2 dia(s) 20 hora(s) 23 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU DESF BACALANOR 500G",
-          "preco": 36.9,
-          "estabelecimento": "CASA DA CARNE",
-          "endereco": "PEDRO TEIXEIRA, NRO 1726, D PEDRO I, MANAUS-AM, CEP 69040-000",
-          "cep": "69040-000",
-          "ha": "Há 5 dia(s) 22 hora(s) 24 minuto(s) 19 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU DESF.IQF SEARA CX4,8KG(12X400G)",
-          "preco": 47.49,
-          "estabelecimento": "MASTERFRIGO",
-          "endereco": "COSME FERREIRA, NRO 6012, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-425",
-          "cep": "69084-425",
-          "ha": "Há 16 hora(s) 27 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "POSTA DE BACALHAU DES. REYMAR 600 GR - UN",
-          "preco": 68.0,
-          "estabelecimento": "BONNA VITTA MAXXI",
-          "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO II FUNDOSDO IMOVEL, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 3 dia(s) 18 hora(s) 8 minuto(s) 12 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU COSTA SUL",
-          "preco": 68.9,
-          "estabelecimento": "ATACADAO",
-          "endereco": "MAX TEIXEIRA, NRO 3856, CIDADE NOVA, LOJA A, MANAUS-AM, CEP 69090-002",
-          "cep": "69090-002",
-          "ha": "Há 3 dia(s) 13 hora(s) 55 minuto(s) 3 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU BOM PORTO DESSALG. PEDACOS SAITHE 1KG",
-          "preco": 69.9,
-          "estabelecimento": "EMPORIO DI GRANO COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "NOEL NUTELS, NRO 1762, CIDADE NOVA, LOJA 2004 2005 2006 TERREO SUMAUMA PARK SHOPPING, MANAUS-AM, CEP 69095-000",
-          "cep": "69095-000",
-          "ha": "Há 4 dia(s) 19 hora(s) 45 minuto(s) 50 segundo(s)"
-        },
-        {
-          "descricao": "TIPO BACALHAU (POLACA)",
-          "preco": 70.0,
-          "estabelecimento": "CASA MORAES",
-          "endereco": "BARAO DE SAO DOMINGOS, NRO 320, CENTRO, LOTE 011 SETOR AZUL-FRANCA, MANAUS-AM, CEP 69005-010",
-          "cep": "69005-010",
-          "ha": "Há 4 dia(s) 23 hora(s) 45 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "POSTA DE BACALHAU DESSALGADA CONG 600G REYMAR",
-          "preco": 80.5,
-          "estabelecimento": "VAREJAO DOM PEDRO",
-          "endereco": "PEDRO TEXEIRA, NRO 102, D PEDRO I, KISSIA, MANAUS-AM, CEP 69040-000",
-          "cep": "69040-000",
-          "ha": "Há 1 dia(s) 16 hora(s) 15 minuto(s) 16 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU DESS MORHUA PED 800G",
-          "preco": 90.99,
-          "estabelecimento": "MERCADINHO DO JAPONES LTDA",
-          "endereco": "MANECA MARQUES, NRO 242, PARQUE 10 DE NOVEMBRO, CONJ CASTELO BRANCO, MANAUS-AM, CEP 69055-021",
-          "cep": "69055-021",
-          "ha": "Há 4 dia(s) 6 hora(s) 8 minuto(s) 5 segundo(s)"
-        },
-        {
-          "descricao": "BACALAHU POLACA ORIGINAL KG BOA ESPERANCA",
-          "preco": 102.0,
-          "estabelecimento": "SUPERMERCADO BOA ESPERANCA",
-          "endereco": "MARIO BRANDAO, NRO 29, COMPENSA, ANEXO 2, MANAUS-AM, CEP 69030-060",
-          "cep": "69030-060",
-          "ha": "Há 1 dia(s) 15 hora(s) 14 minuto(s) 38 segundo(s)"
-        },
-        {
-          "descricao": "FILETE DE BACALHAU KG COD 2005",
-          "preco": 104.9,
-          "estabelecimento": "ARMAZEM E EMPORIO ADOLPHO LISBOA",
-          "endereco": "ROCHA DOS SANTOS, NRO 59, CENTRO, ANDAR: 2,, MANAUS-AM, CEP 69005-060",
-          "cep": "69005-060",
-          "ha": "Há 14 hora(s) 5 minuto(s) 35 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU GRANEL DESFIADO POLACA",
-          "preco": 119.05,
-          "estabelecimento": "PARE & LEVE LTDA",
-          "endereco": "ROCHA DOS SANTOS, NRO 95, CENTRO, D, MANAUS-AM, CEP 69020-060",
-          "cep": "69020-060",
-          "ha": "Há 20 hora(s) 41 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU DESF SALGADO",
-          "preco": 129.99,
-          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
-          "endereco": "TANCREDO NEVES, NRO 1760, PARQUE 10, MANAUS-AM, CEP 69054-749",
-          "cep": "69054-749",
-          "ha": "Há 15 hora(s) 53 minuto(s) 15 segundo(s)"
-        },
-        {
-          "descricao": "BACALHAU DESFIADO DES. MACRO 1KG",
-          "preco": 137.29,
-          "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
-          "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 6 dia(s) 10 hora(s) 18 minuto(s) 15 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "camarão",
-      "resultados": [
-        {
-          "descricao": "CAMARAO TUTOIA",
-          "preco": 5.0,
-          "estabelecimento": "MERCADINHO FENIX",
-          "endereco": "PASTOR ALCEBIADES PEREIRA VASCONCELOS, NRO 371, NOVA CIDADE, CONJUNTO JOAO PAULO, MANAUS-AM, CEP 69017-070",
-          "cep": "69017-070",
-          "ha": "Há 4 dia(s) 19 hora(s) 10 minuto(s) 57 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "sabão em pó",
-      "resultados": [
-        {
-          "descricao": "SABAO EM PO DONA ZENY FLORES 400G",
-          "preco": 1.45,
-          "estabelecimento": "SUPERMERCADO PARANA",
-          "endereco": "WALTER REIS, NRO 1537, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-732",
-          "cep": "69088-732",
-          "ha": "Há 22 hora(s) 26 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ALIADO PUR FRESCOR 400G",
-          "preco": 1.49,
-          "estabelecimento": "COMERCIAL MULATEIRO",
-          "endereco": "SAMAUMA, NRO 2083, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-132",
-          "cep": "69093-132",
-          "ha": "Há 17 minuto(s) 32 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ABSOLUTO TRADICIONAL 400G",
-          "preco": 1.49,
-          "estabelecimento": "MERCADINHO E ACOUGUE JM RODRIGUES",
-          "endereco": "FORMOSA, NRO 196, FLORES, LOTE PARQUE DAS NACOES, MANAUS-AM, CEP 69028-120",
-          "cep": "69028-120",
-          "ha": "Há 3 dia(s) 18 hora(s) 35 minuto(s) 29 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ESPUMIL FLORES 400G",
-          "preco": 1.5,
-          "estabelecimento": "NATUREZA COMERCIO DE DESCARTAVEIS LTDA",
-          "endereco": "COSME FERREIRA, NRO 5946, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-425",
-          "cep": "69084-425",
-          "ha": "Há 1 dia(s) 21 hora(s) 1 minuto(s) 24 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO GUARANI 400G",
-          "preco": 1.65,
-          "estabelecimento": "MERCADINHO O BARATAO DO EDUCANDOS",
-          "endereco": "VISTA ALEGRE, NRO 285, EDUCANDOS, MANAUS-AM, CEP 69070-530",
-          "cep": "69070-530",
-          "ha": "Há 3 dia(s) 12 hora(s) 52 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO AJU 400G",
-          "preco": 1.69,
-          "estabelecimento": "MERCADINHO VERONA",
-          "endereco": "OSCAR BOREL, NRO 233, COMPENSA, MANAUS-AM, CEP 69035-210",
-          "cep": "69035-210",
-          "ha": "Há 13 hora(s) 56 minuto(s) 6 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ABSOLUTO 400G TRADICIONAL",
-          "preco": 1.69,
-          "estabelecimento": "J O XAVIER COMERCIAL",
-          "endereco": "CURACAO, NRO 3, NOVA CIDADE, MANAUS-AM, CEP 69097-235",
-          "cep": "69097-235",
-          "ha": "Há 2 dia(s) 18 hora(s) 55 minuto(s) 22 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ABSOLUTO S.",
-          "preco": 1.69,
-          "estabelecimento": "J C FACCO LTDA",
-          "endereco": "AUTAZ MIRIM, NRO 7329, TANCREDO NEVES, MANAUS-AM, CEP 69087-215",
-          "cep": "69087-215",
-          "ha": "Há 2 dia(s) 19 hora(s) 45 minuto(s) 18 segundo(s)"
-        },
-        {
-          "descricao": "SABAO PO GUARANI 400",
-          "preco": 1.75,
-          "estabelecimento": "COMERCIAL 2 IRMAOS",
-          "endereco": "BOM INTENTO, NRO 205, SAO JOSE OPERARIO, MANAUS-AM, CEP 69086-133",
-          "cep": "69086-133",
-          "ha": "Há 11 hora(s) 41 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "SABAO PO ABSOLUTO 400G SH",
-          "preco": 1.75,
-          "estabelecimento": "CASA DE CARNE OTAVIO LTDA - EPP",
-          "endereco": "TANCREDO NEVES, NRO 909, PARQUE 10 DE NOVEMBRO, MANAUS-AM, CEP 69054-700",
-          "cep": "69054-700",
-          "ha": "Há 16 hora(s) 53 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ALIADO PODER DAS FLORES 400G",
-          "preco": 1.75,
-          "estabelecimento": "SUPERMERCADO FORTALEZA",
-          "endereco": "ARICA, NRO 173, MAUAZINHO, A, MANAUS-AM, CEP 69075-771",
-          "cep": "69075-771",
-          "ha": "Há 17 hora(s) 44 minuto(s) 1 segundo(s)"
-        },
-        {
-          "descricao": "SABAO EM PO ALIADO PURO FRESCOR 400G",
-          "preco": 1.75,
-          "estabelecimento": "MERCADINHO E ACOUGUE BONS AMIGOS",
-          "endereco": "PEIXE CAVALO, NRO 28, TARUMA, LOTE 28 A LT RES MARCILENE, MANAUS-AM, CEP 69099-000",
-          "cep": "69099-000",
-          "ha": "Há 22 hora(s) 22 minuto(s) 36 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "manteiga",
-      "resultados": [
-        {
-          "descricao": "MANTEIGA TOURINHO 100G",
-          "preco": 3.5,
-          "estabelecimento": "N F BARATEIRO",
-          "endereco": "HUMBERTO DE CAMPOS, NRO 248, SAO JORGE, MANAUS-AM, CEP 69033-300",
-          "cep": "69033-300",
-          "ha": "Há 37 minuto(s) 46 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA TOURINHO 100G",
-          "preco": 3.5,
-          "estabelecimento": "MERCADINHO OLIVEIRA 03",
-          "endereco": "IVAILANDIA, NRO 506, COROADO, LOJA 01, MANAUS-AM, CEP 69082-125",
-          "cep": "69082-125",
-          "ha": "Há 2 dia(s) 21 hora(s) 21 minuto(s) 36 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA DELINE 250 G",
-          "preco": 3.59,
-          "estabelecimento": "O M FRIGORIFICO LTDA",
-          "endereco": "ITAUBA, NRO 19, JORGE TEIXEIRA, QUADRA 1 A, MANAUS-AM, CEP 69088-240",
-          "cep": "69088-240",
-          "ha": "Há 12 hora(s) 32 minuto(s) 31 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA PRIMOR",
-          "preco": 3.6,
-          "estabelecimento": "BOX AGUIAR",
-          "endereco": "DA ESPERANCA, NRO 370, NOVO ALEIXO, N. SRA DE FATIMA I, MANAUS-AM, CEP 69099-039",
-          "cep": "69099-039",
-          "ha": "Há 23 hora(s) 8 minuto(s) 19 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA DELINE 250G",
-          "preco": 3.65,
-          "estabelecimento": "COMERCIAL LIMA",
-          "endereco": "GIRUA, NRO 30, CIDADE NOVA, LOTEAMENTO RIACHO DO, MANAUS-AM, CEP 69095-187",
-          "cep": "69095-187",
-          "ha": "Há 2 dia(s) 20 hora(s) 3 minuto(s) 45 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA PRIMOR 250G",
-          "preco": 3.8,
-          "estabelecimento": "BUENOSPAO",
-          "endereco": "SAMAUMA, NRO 1703, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-132",
-          "cep": "69093-132",
-          "ha": "Há 18 hora(s) 42 minuto(s) 31 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA CLAYBOM 250G",
-          "preco": 3.99,
-          "estabelecimento": "SUPERMERCADO SOUZA",
-          "endereco": "RAIMUNDO DE CASTRO, NRO 6, COMPENSA, COMPENSA II, MANAUS-AM, CEP 69036-120",
-          "cep": "69036-120",
-          "ha": "Há 1 dia(s) 11 hora(s) 22 minuto(s) 2 segundo(s)"
-        },
-        {
-          "descricao": "MANTEGA DELINE CREMOSA 250G",
-          "preco": 4.0,
-          "estabelecimento": "MERCADINHO MANICORE",
-          "endereco": "BARCARENA (N CONQUISTA), NRO 342, TANCREDO NEVES, MANAUS-AM, CEP 69087-672",
-          "cep": "69087-672",
-          "ha": "Há 12 hora(s) 33 minuto(s) 59 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA DELINE 250G",
-          "preco": 4.0,
-          "estabelecimento": "VAVA DISTRIBUIDORA",
-          "endereco": "ALUIZIO MACIEL, NRO 63, JORGE TEIXEIRA, INV. MONTE SIAO, MANAUS-AM, CEP 69088-246",
-          "cep": "69088-246",
-          "ha": "Há 1 dia(s) 21 hora(s) 10 minuto(s) 58 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA CLAYBOM C/CREME DE LEITE 250ML",
-          "preco": 4.0,
-          "estabelecimento": "MERCADINHO E ACOUGUE AIRES",
-          "endereco": "ESCANDINAVIA, NRO 256, BETANIA, LOJA 01, MANAUS-AM, CEP 69073-090",
-          "cep": "69073-090",
-          "ha": "Há 3 dia(s) 9 hora(s) 54 minuto(s) 16 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA CLAYBOM 250",
-          "preco": 4.25,
-          "estabelecimento": "MERCADO IDEAL",
-          "endereco": "GIRONDA, NRO 13, CIDADE NOVA, MANAUS-AM, CEP 69095-173",
-          "cep": "69095-173",
-          "ha": "Há 1 dia(s) 20 hora(s) 44 minuto(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "MANTEGA DELINE 250G",
-          "preco": 4.49,
-          "estabelecimento": "MERCADINHO CASA BRANCA I LTDA",
-          "endereco": "GUAIACO, NRO 175, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-133",
-          "cep": "69088-133",
-          "ha": "Há 9 hora(s) 20 minuto(s) 49 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA CLAYBOM COM SAL 250G",
-          "preco": 4.49,
-          "estabelecimento": "MERCANTIL E ACOUGUE D F",
-          "endereco": "BELFORD ROXO, NRO 850, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-327",
-          "cep": "69088-327",
-          "ha": "Há 11 hora(s) 15 minuto(s) 48 segundo(s)"
-        },
-        {
-          "descricao": "MANTEIGA DELINE C/SAL 250G",
-          "preco": 4.5,
-          "estabelecimento": "MERCADINHO ELIZA",
-          "endereco": "LEONARDO MALCHER, NRO 1612, PRACA 14 DE JANEIRO, ANDAR TERREO, MANAUS-AM, CEP 69020-070",
-          "cep": "69020-070",
-          "ha": "Há 1 dia(s) 14 hora(s) 17 minuto(s) 2 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "pão francês",
-      "resultados": [
-        {
-          "descricao": "PAO FRANCES KG",
-          "preco": 0.29,
-          "estabelecimento": "SUPERMERCADINHO O VIZINHO",
-          "endereco": "SAO BENTO, NRO 239, GLORIA, MANAUS-AM, CEP 69027-490",
-          "cep": "69027-490",
-          "ha": "Há 1 dia(s) 22 hora(s) 55 minuto(s) 3 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.35,
-          "estabelecimento": "PANIFICADORA E CONF NOSSA SRA DE FATIMA",
-          "endereco": "DA ESPERANCA, NRO 375, CIDADE NOVA, MANAUS-AM, CEP 69099-000",
-          "cep": "69099-000",
-          "ha": "Há 12 hora(s) 6 minuto(s) 47 segundo(s)"
-        },
-        {
-          "descricao": "PAO MINI FRANCES (UND)",
-          "preco": 0.45,
-          "estabelecimento": "LINDOPAN",
-          "endereco": "SILVA RAMOS, NRO 2616, CENTRO, MANAUS-AM, CEP 69025-030",
-          "cep": "69025-030",
-          "ha": "Há 16 hora(s) 46 minuto(s) 24 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.5,
-          "estabelecimento": "PANIFICADORA E MERCADINHO ROBERTA",
-          "endereco": "12, NRO 77, SAO JOSE IV, MANAUS-AM, CEP 69086-130",
-          "cep": "69086-130",
-          "ha": "Há 18 minuto(s) 16 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.5,
-          "estabelecimento": "MERCADINHO POPULAR",
-          "endereco": "ADELINO COSTA, NRO 148, NOVA CIDADE, CJ RIBEIRO JUNIOR, MANAUS-AM, CEP 69095-740",
-          "cep": "69095-740",
-          "ha": "Há 28 minuto(s) 2 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.5,
-          "estabelecimento": "COMERCIAL PACHECO I",
-          "endereco": "DOUTOR TAUMATURGO VAZ, NRO 50, FLORES, COMUNIDADE MUNDO NOV;, MANAUS-AM, CEP 69028-117",
-          "cep": "69028-117",
-          "ha": "Há 11 hora(s) 29 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES E CASEIRO UND",
-          "preco": 0.5,
-          "estabelecimento": "TH COMERCIO",
-          "endereco": "FLOR DE MAIO, NRO 266, DA PAZ, MANAUS-AM, CEP 69048-021",
-          "cep": "69048-021",
-          "ha": "Há 18 hora(s) 32 minuto(s) 2 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.5,
-          "estabelecimento": "MERCADINHO E PANIFICADORA LIRIO",
-          "endereco": "CRAVO DO NORTE, NRO 421, PURAQUEQUARA, MANAUS-AM, CEP 69009-052",
-          "cep": "69009-052",
-          "ha": "Há 23 hora(s) 19 minuto(s) 3 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.5,
-          "estabelecimento": "MERCADINHO BOM PRECO",
-          "endereco": "FIGUEIREDO PIMENTEL, NRO 32, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-563",
-          "cep": "69088-563",
-          "ha": "Há 1 dia(s) 33 minuto(s) 31 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES",
-          "preco": 0.5,
-          "estabelecimento": "PANIFICADORA E CONFEITARIA JUNIOR",
-          "endereco": "MARGARITA, NRO 410, NOVA CIDADE, MANAUS-AM, CEP 69097-305",
-          "cep": "69097-305",
-          "ha": "Há 1 dia(s) 13 hora(s) 5 minuto(s) 40 segundo(s)"
-        },
-        {
-          "descricao": "PAO FRANCES UN",
-          "preco": 0.6,
-          "estabelecimento": "MERCADINHO CARLOS BRAGA",
-          "endereco": "MADRE TEREZA, NRO 280, NOVA CIDADE, MANAUS-AM, CEP 69087-682",
-          "cep": "69087-682",
-          "ha": "Há 23 hora(s) 30 minuto(s) 53 segundo(s)"
-        },
-        {
-          "descricao": "PAO DA CASA FRANCES",
-          "preco": 0.65,
-          "estabelecimento": "MERCADINHO BRASIL",
-          "endereco": "BARAO DE SAO DOMINGOS, NRO 61, CENTRO, MANAUS-AM, CEP 69005-010",
-          "cep": "69005-010",
-          "ha": "Há 20 minuto(s) 33 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "batata kg",
-      "resultados": [
-        {
-          "descricao": "BATATA CARA KG",
-          "preco": 1.69,
-          "estabelecimento": "JRNS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "CODAJAS, NRO 1441, PRACA 14 DE JANEIRO, MANAUS-AM, CEP 69020-515",
-          "cep": "69020-515",
-          "ha": "Há 2 dia(s) 20 hora(s) 28 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "BATATA PORTUGUESA KG",
-          "preco": 2.2,
-          "estabelecimento": "MERCADINHO LD",
-          "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
-          "cep": "69035-810",
-          "ha": "Há 4 dia(s) 9 hora(s) 52 minuto(s) 30 segundo(s)"
-        },
-        {
-          "descricao": "BATATA PROMOCAO KG",
-          "preco": 2.99,
-          "estabelecimento": "SUPERMERCADO VALE DO SOL",
-          "endereco": "PAULO VI, NRO 17, PETROPOLIS, MANAUS-AM, CEP 69067-390",
-          "cep": "69067-390",
-          "ha": "Há 12 hora(s) 24 minuto(s) 21 segundo(s)"
-        },
-        {
-          "descricao": "BATATA PORTUGUESA COMUM PCTE - KG",
-          "preco": 3.98,
-          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
-          "endereco": "ADALBERTO VALE, NRO 649, BETANIA, MANAUS-AM, CEP 69073-040",
-          "cep": "69073-040",
-          "ha": "Há 1 dia(s) 20 hora(s) 41 minuto(s) 17 segundo(s)"
-        },
-        {
-          "descricao": "BATATA BOLINHA KG",
-          "preco": 4.15,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "EPHIGENIO SALLES, NRO 3047, ALEIXO, AREA 04, MANAUS-AM, CEP 69060-020",
-          "cep": "69060-020",
-          "ha": "Há 3 dia(s) 10 hora(s) 57 minuto(s) 53 segundo(s)"
-        },
-        {
-          "descricao": "BATATA KG",
-          "preco": 5.5,
-          "estabelecimento": "BUTEKAO 174",
-          "endereco": "PROFESSOR PAULO GRACA, NRO 3560, LAGO AZUL, MANAUS-AM, CEP 69019-410",
-          "cep": "69019-410",
-          "ha": "Há 1 dia(s) 13 hora(s) 21 minuto(s) 3 segundo(s)"
-        },
-        {
-          "descricao": "BATATA ROXA KG",
-          "preco": 5.5,
-          "estabelecimento": "SUPERMERCADO FRIGOALVES",
-          "endereco": "EUPALAMIDES, NRO 290, JORGE TEIXEIRA, CONJ. SANTA INES, MANAUS-AM, CEP 69088-716",
-          "cep": "69088-716",
-          "ha": "Há 3 dia(s) 13 hora(s) 40 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "BATATA PORTUGUESA KG",
-          "preco": 5.89,
-          "estabelecimento": "SUPERMERCADO MATCHOU",
-          "endereco": "JOAO CAMARA, NRO 27, NOVO ALEIXO, LETRA: B , LOTE: 10-26-27 LT.N.ALEIXO, FUNDOS: RUA JOAO DOURADO,, MANAUS-AM, CEP 69098-165",
-          "cep": "69098-165",
-          "ha": "Há 8 hora(s) 59 minuto(s) 5 segundo(s)"
-        },
-        {
-          "descricao": "BATATA ESCOVADA KG",
-          "preco": 5.99,
-          "estabelecimento": "NATUREZA COMERCIO DE DESCARTAVEIS LTDA",
-          "endereco": "PROFESSOR NILTON LINS, FLORES, QD A12 LTS 6 E 7 LO, MANAUS-AM, CEP 69058-030",
-          "cep": "69058-030",
-          "ha": "Há 9 hora(s) 36 minuto(s) 22 segundo(s)"
-        },
-        {
-          "descricao": "BATATA ESCOVADA SACOLAO KG - SACOLAO",
-          "preco": 6.48,
-          "estabelecimento": "M DO S COSTA SUPERMERCADO E MATERIAL DE CONSTRUCAO LTDA",
-          "endereco": "YANOMAMI, NRO 117, COLONIA TERRA NOVA, MANAUS-AM, CEP 69093-590",
-          "cep": "69093-590",
-          "ha": "Há 5 dia(s) 9 hora(s) 53 minuto(s) 47 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "tomate kg",
-      "resultados": [
-        {
-          "descricao": "TOMATE KG",
-          "preco": 1.96,
-          "estabelecimento": "MERCADINHO LD",
-          "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
-          "cep": "69035-810",
-          "ha": "Há 4 dia(s) 11 hora(s) 8 minuto(s) 47 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE NA REDINHA KG",
-          "preco": 6.99,
-          "estabelecimento": "CASA DE CARNE BOI ZEBU",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 2607, JORGE TEIXEIRA, LOT. ARTHUR VIRGILIO, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 1 dia(s) 13 hora(s) 35 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 8.9,
-          "estabelecimento": "MERCADINHO CEARA",
-          "endereco": "RIO QUERITE, NRO 75, COLONIA TERRA NOVA, MANAUS-AM, CEP 69015-370",
-          "cep": "69015-370",
-          "ha": "Há 2 dia(s) 18 hora(s) 16 minuto(s) 58 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG PROMOCIONAL",
-          "preco": 8.99,
-          "estabelecimento": "MERCADINHO VALE DO SOL",
-          "endereco": "ANIBAL MELO, NRO 58, PETROPOLIS, CONJ JD PETROPOLIS, MANAUS-AM, CEP 69067-332",
-          "cep": "69067-332",
-          "ha": "Há 3 dia(s) 18 hora(s) 20 minuto(s) 6 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 9.9,
-          "estabelecimento": "MERCADINHO VERDINHO",
-          "endereco": "SANTOS DIAS, NRO 9, CIDADE NOVA, LOTE 04, MANAUS-AM, CEP 69095-168",
-          "cep": "69095-168",
-          "ha": "Há 4 dia(s) 9 hora(s) 5 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE PACOTE - KG",
-          "preco": 9.98,
-          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
-          "endereco": "AUTAZ MIRIM, NRO 9360, JORGE TEIXEIRA, LOJA 01, MANAUS-AM, CEP 69088-245",
-          "cep": "69088-245",
-          "ha": "Há 2 dia(s) 17 hora(s) 19 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE CEREJA KG",
-          "preco": 9.99,
-          "estabelecimento": "SUPERMERCADO ITALIA",
-          "endereco": "LEAO DE JUDA, NRO 262, ALVORADA, MANAUS-AM, CEP 69042-833",
-          "cep": "69042-833",
-          "ha": "Há 18 hora(s) 47 minuto(s) 12 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE PAULISTA KG - KG",
-          "preco": 9.99,
-          "estabelecimento": "SUPER ATACADO COEMA",
-          "endereco": "ARQUITETO JOSE HENRIQUES BENTO RODRIGUES, NRO 4759, MONTE DAS OLIVEIRAS, A.COMERCIAL I LT-II AGNUS DEI, MANAUS-AM, CEP 69093-149",
-          "cep": "69093-149",
-          "ha": "Há 3 dia(s) 19 hora(s) 55 minuto(s) 28 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 10.0,
-          "estabelecimento": "MERCADINHO E ACOUGUE KI PRECO",
-          "endereco": "ARRUDA, NRO 160, JORGE TEIXEIRA, LOT. JORGE TEIXEIRA,, MANAUS-AM, CEP 69088-037",
-          "cep": "69088-037",
-          "ha": "Há 4 dia(s) 17 hora(s) 41 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE CRFO KG",
-          "preco": 10.79,
-          "estabelecimento": "CARREFOUR",
-          "endereco": "DJALMA BATISTA, NRO 276, FLORES, MANAUS-AM, CEP 69058-807",
-          "cep": "69058-807",
-          "ha": "Há 11 hora(s) 51 minuto(s) 28 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 10.99,
-          "estabelecimento": "MERCADINHO KI PRECO LTDA",
-          "endereco": "TAMARINDO, NRO 32, JORGE TEIXEIRA, LOT. JOAO PAULO 2 E, MANAUS-AM, CEP 69088-026",
-          "cep": "69088-026",
-          "ha": "Há 1 dia(s) 18 hora(s) 29 minuto(s) 54 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 10.99,
-          "estabelecimento": "BORGES SUPERMERCADOS",
-          "endereco": "ARQUITETO JOSE HENRIQUES BENTO RODRIGUES, NRO 2191, SANTA ETELVINA, MANAUS-AM, CEP 69059-800",
-          "cep": "69059-800",
-          "ha": "Há 5 dia(s) 9 hora(s) 20 minuto(s) 3 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 11.83,
-          "estabelecimento": "MERCADINHO ALVORADA",
-          "endereco": "PROFESSOR ANTONIO GIULESSE, NRO 358, ALVORADA, MANAUS-AM, CEP 69042-060",
-          "cep": "69042-060",
-          "ha": "Há 10 hora(s) 3 minuto(s) 16 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE KG",
-          "preco": 11.99,
-          "estabelecimento": "MERCADINHO FREITAS",
-          "endereco": "GABRIEL GONCALVES, NRO 20, ALEIXO, TERREO, MANAUS-AM, CEP 69060-010",
-          "cep": "69060-010",
-          "ha": "Há 2 dia(s) 19 hora(s) 41 minuto(s) 20 segundo(s)"
-        },
-        {
-          "descricao": "TOMATE PAULISTA KG",
-          "preco": 12.1,
-          "estabelecimento": "SUPERMERCADO YROYAK PONTA NEGRA",
-          "endereco": "CORONEL TEIXEIRA, NRO 5006, PONTA NEGRA, LOJA 01 A ESPACO COMERCIAL COND RIO NEGRO MALL, MANAUS-AM, CEP 69037-000",
-          "cep": "69037-000",
-          "ha": "Há 1 dia(s) 13 hora(s) 11 minuto(s) 2 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "banana",
-      "resultados": [
-        {
-          "descricao": "BANANA PRATA",
-          "preco": 1.0,
-          "estabelecimento": "MERCADINHO FENIX",
-          "endereco": "PASTOR ALCEBIADES PEREIRA VASCONCELOS, NRO 371, NOVA CIDADE, CONJUNTO JOAO PAULO, MANAUS-AM, CEP 69017-070",
-          "cep": "69017-070",
-          "ha": "Há 25 minuto(s) 26 segundo(s)"
-        },
-        {
-          "descricao": "BANANA PRATA",
-          "preco": 1.0,
-          "estabelecimento": "MERCADINHO E ACOUGUE SILVA",
-          "endereco": "GUARABIRA, NRO 21, CIDADE DE DEUS, CONJ CID DE DEUS 3ETAPA TERREO, MANAUS-AM, CEP 69099-297",
-          "cep": "69099-297",
-          "ha": "Há 11 hora(s) 13 minuto(s) 52 segundo(s)"
-        },
-        {
-          "descricao": "BANANA PACOVAN UNID",
-          "preco": 1.0,
-          "estabelecimento": "MERCADINHO JUNIOR",
-          "endereco": "PADRE FRANCISCO, NRO 130, SANTO ANTONIO, B, MANAUS-AM, CEP 69029-320",
-          "cep": "69029-320",
-          "ha": "Há 12 hora(s) 39 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "BANANA PRATA",
-          "preco": 1.0,
-          "estabelecimento": "MERCADINHO VITORIA",
-          "endereco": "MIGUEL RIBAS, NRO 164, SANTO ANTONIO, LETRA B, MANAUS-AM, CEP 69029-070",
-          "cep": "69029-070",
-          "ha": "Há 21 hora(s) 2 minuto(s) 24 segundo(s)"
-        },
-        {
-          "descricao": "BANANA PRATA T1",
-          "preco": 1.0,
-          "estabelecimento": "CASA HORTIFRUTI",
-          "endereco": "OURO PRETO, NRO 573, COROADO, COROADO II, MANAUS-AM, CEP 69080-430",
-          "cep": "69080-430",
-          "ha": "Há 1 dia(s) 20 hora(s) 37 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "BANANA PACOVA",
-          "preco": 2.0,
-          "estabelecimento": "CESTAO COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "VISCONDE DE PORTO ALEGRE, NRO 615, CENTRO, MANAUS-AM, CEP 69010-125",
-          "cep": "69010-125",
-          "ha": "Há 5 dia(s) 13 hora(s) 23 minuto(s) 35 segundo(s)"
-        },
-        {
-          "descricao": "BANANA PACOVAN",
-          "preco": 2.25,
-          "estabelecimento": "MATIC EXPRESS MINIMERCADO",
-          "endereco": "SILVA RAMOS, NRO 1019, CENTRO, MANAUS-AM, CEP 69025-030",
-          "cep": "69025-030",
-          "ha": "Há 1 dia(s) 10 hora(s) 53 minuto(s) 8 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "farinha de trigo 1kg",
-      "resultados": [
-        {
-          "descricao": "FARINHA TRIGO DONA BENTA S/FERMENTO 1KG - 1KG",
-          "preco": 1.9,
-          "estabelecimento": "BIG AMIGAO",
-          "endereco": "MIRANDA LEAO, NRO 831, CENTRO, MANAUS-AM, CEP 69005-015",
-          "cep": "69005-015",
-          "ha": "Há 4 dia(s) 15 hora(s) 56 minuto(s) 1 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA TRIGO DBENTA SFERM 1KG",
-          "preco": 1.99,
-          "estabelecimento": "SUPERMERCADO COEMA",
-          "endereco": "TORQUATO TAPAJOS, NRO 5890, COLONIA TERRA NOVA, BLOCO A, MANAUS-AM, CEP 69093-415",
-          "cep": "69093-415",
-          "ha": "Há 11 hora(s) 21 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA TRIGO ESP D BENTA 1KG",
-          "preco": 3.89,
-          "estabelecimento": "SENDAS DISTRIBUIDORA S/A",
-          "endereco": "RODRIGO OTAVIO, NRO 2595, CRESPO, MANAUS-AM, CEP 69073-177",
-          "cep": "69073-177",
-          "ha": "Há 4 dia(s) 22 hora(s) 3 minuto(s) 5 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA TRIGO TRIGOLAR ESP S FERM 1KG",
-          "preco": 3.99,
-          "estabelecimento": "DISTRIBUIDORA BANDEIRANTE",
-          "endereco": "CEL TEIXEIRA, NRO 7687, NOVA ESPERANCA, MANAUS-AM, CEP 69037-000",
-          "cep": "69037-000",
-          "ha": "Há 7 hora(s) 54 minuto(s) 1 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO C/ FERMENTO TRIGOLAR 1KG",
-          "preco": 3.99,
-          "estabelecimento": "MARA FRIOS",
-          "endereco": "FRANCISCO QUEIROZ, NRO 98, COLONIA STO ANTONIO, MANAUS-AM, CEP 69093-000",
-          "cep": "69093-000",
-          "ha": "Há 11 hora(s) 6 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO DONA BENTA S/F 1KG",
-          "preco": 3.99,
-          "estabelecimento": "COMERCIAL MULATEIRO",
-          "endereco": "SAMAUMA, NRO 2083, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-132",
-          "cep": "69093-132",
-          "ha": "Há 1 dia(s) 10 hora(s) 56 minuto(s) 35 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO TRIGAO 1KG",
-          "preco": 3.99,
-          "estabelecimento": "CASA DE CARNE BOI ZEBU",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 2607, JORGE TEIXEIRA, LOT. ARTHUR VIRGILIO, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 3 dia(s) 15 hora(s) 37 minuto(s) 30 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO TRIGOLAR S FERM 1KG",
-          "preco": 4.49,
-          "estabelecimento": "VITORIA SUPERMERCADOS",
-          "endereco": "AUTAZ MIRIM, NRO 7451, TANCREDO NEVES, ANEXO 01, MANAUS-AM, CEP 69087-215",
-          "cep": "69087-215",
-          "ha": "Há 2 dia(s) 9 hora(s) 31 minuto(s) 33 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO TRIGOLAR S FERM 1KG",
-          "preco": 4.49,
-          "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
-          "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 2 dia(s) 9 hora(s) 46 minuto(s) 46 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO TRIGOLAR S/ FERMENTO 1KG",
-          "preco": 4.5,
-          "estabelecimento": "KARITA FRIOS & MERCADO",
-          "endereco": "IBICARE, NRO 2290, NOVO ALEIXO, CONJ AMAZONINO MENDES II, MANAUS-AM, CEP 69099-029",
-          "cep": "69099-029",
-          "ha": "Há 8 hora(s) 5 minuto(s) 24 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO TRIGOLAR S/FERM 1KG - 1X1KG",
-          "preco": 4.5,
-          "estabelecimento": "AVISTAO DISTRIBUIDORA",
-          "endereco": "AMERICO ALVAREZ, NRO 597, JAPIIM, MANAUS-AM, CEP 69078-560",
-          "cep": "69078-560",
-          "ha": "Há 1 dia(s) 20 hora(s) 51 minuto(s) 40 segundo(s)"
-        },
-        {
-          "descricao": "FARINHA DE TRIGO TRIGOLAR S/ FERMENTO 1KG",
-          "preco": 4.5,
-          "estabelecimento": "MERCEARIA RAIO DE SOL",
-          "endereco": "RIO GREGORIO, NRO 19, ARMANDO MENDES, MANAUS-AM, CEP 69089-244",
-          "cep": "69089-244",
-          "ha": "Há 2 dia(s) 20 hora(s) 12 minuto(s) 33 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "papel higiênico",
-      "resultados": [
-        {
-          "descricao": "PAPEL HIGIENICO CELUS 1UN",
-          "preco": 0.6,
-          "estabelecimento": "ESTRELA DO NORTE",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 551, JORGE TEIXEIRA, FUNDOSR CANOPOLIS N 170, MANAUS-AM, CEP 69088-000",
-          "cep": "69088-000",
-          "ha": "Há 1 dia(s) 15 hora(s) 12 minuto(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO CELUS 1UN - 1UN",
-          "preco": 0.7,
-          "estabelecimento": "BIGAZINE",
-          "endereco": "MAX TEIXEIRA, NRO 58, FLORES, CS B, MANAUS-AM, CEP 69058-415",
-          "cep": "69058-415",
-          "ha": "Há 13 hora(s) 41 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO QUERIDINHO 1 UNID.",
-          "preco": 0.75,
-          "estabelecimento": "MERCADINHO BARATINHO",
-          "endereco": "CAXIAS, NRO 792, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-740",
-          "cep": "69086-740",
-          "ha": "Há 15 hora(s) 6 minuto(s) 46 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO QUERIDINHO C/1 UN",
-          "preco": 0.75,
-          "estabelecimento": "COMERCIAL SILVA",
-          "endereco": "TOPAZIO, NRO 604, TANCREDO NEVES, MANAUS-AM, CEP 69087-058",
-          "cep": "69087-058",
-          "ha": "Há 21 hora(s) 51 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO CELUS 1UN",
-          "preco": 0.79,
-          "estabelecimento": "IBBY",
-          "endereco": "SAO CALIXTO, NRO 97, TARUMA, MANAUS-AM, CEP 69021-020",
-          "cep": "69021-020",
-          "ha": "Há 1 dia(s) 10 hora(s) 50 minuto(s) 34 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO NINO",
-          "preco": 0.8,
-          "estabelecimento": "MERCADINHO E ACOUGUE SILVA",
-          "endereco": "GUARABIRA, NRO 21, CIDADE DE DEUS, CONJ CID DE DEUS 3ETAPA TERREO, MANAUS-AM, CEP 69099-297",
-          "cep": "69099-297",
-          "ha": "Há 2 dia(s) 22 hora(s) 35 minuto(s) 43 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO CELUS 1UN",
-          "preco": 0.8,
-          "estabelecimento": "MERCADINHO E ACOUGUE AIRES",
-          "endereco": "ESCANDINAVIA, NRO 256, BETANIA, LOJA 01, MANAUS-AM, CEP 69073-090",
-          "cep": "69073-090",
-          "ha": "Há 3 dia(s) 19 hora(s) 47 minuto(s) 28 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO QUERIDINHO",
-          "preco": 0.95,
-          "estabelecimento": "CASA PONTES",
-          "endereco": "DRA HELOISA, NRO 47, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-320",
-          "cep": "69084-320",
-          "ha": "Há 2 dia(s) 21 hora(s) 39 minuto(s) 45 segundo(s)"
-        },
-        {
-          "descricao": "CELUS PAPEL HIGIENICO 30X10CM",
-          "preco": 0.95,
-          "estabelecimento": "SUPERMERCADO PORTELA",
-          "endereco": "SAO JORGE, NRO 624, SAO JORGE, CONJ VITORIA REGIA-TERREO, MANAUS-AM, CEP 69033-000",
-          "cep": "69033-000",
-          "ha": "Há 5 dia(s) 13 hora(s) 56 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO QUERIDINHO 1ROLO",
-          "preco": 0.99,
-          "estabelecimento": "SUPERMERCADO FLORIPES",
-          "endereco": "JOAO PAULO I, NRO 266, DOM PEDRO I, SALA 01, MANAUS-AM, CEP 69042-401",
-          "cep": "69042-401",
-          "ha": "Há 9 hora(s) 49 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO CELUS UND",
-          "preco": 0.99,
-          "estabelecimento": "CASA DA CARNE OTAVIO",
-          "endereco": "PADRE JOAO RIBEIRO, NRO 4, CIDADE NOVA, CONJ RES JARDIM CANARANAS, MANAUS-AM, CEP 69097-000",
-          "cep": "69097-000",
-          "ha": "Há 10 hora(s) 59 minuto(s) 11 segundo(s)"
-        },
-        {
-          "descricao": "PAPEL HIGIENICO CELUS UN",
-          "preco": 0.99,
-          "estabelecimento": "MERCADINHO SERVE TODOS",
-          "endereco": "17 DE MARCO, NRO 36, SANTA ETELVINA, QD 137, MANAUS-AM, CEP 69059-260",
-          "cep": "69059-260",
-          "ha": "Há 12 hora(s) 3 minuto(s) 12 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "detergente",
-      "resultados": [
-        {
-          "descricao": "DETERGENTE BRINORT NEUTRO 500ML",
-          "preco": 1.25,
-          "estabelecimento": "KARITA ATACADISTA",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 169, JORGE TEIXEIRA, PONTO COMERCIAL, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 3 dia(s) 10 hora(s) 11 minuto(s) 23 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE NEUTRO FC 500ML",
-          "preco": 1.69,
-          "estabelecimento": "NATUREZA COMERCIO DE DESCARTAVEIS LTDA",
-          "endereco": "TEFE, NRO 871, CACHOEIRINHA, MANAUS-AM, CEP 69065-020",
-          "cep": "69065-020",
-          "ha": "Há 11 hora(s) 8 minuto(s) 58 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE FC CLEAR PET 500ML (24)",
-          "preco": 1.75,
-          "estabelecimento": "ATACADAO NALIN",
-          "endereco": "ALEXANDRE MAGNO, NRO 22, PARQUE 10 DE NOVEMBRO, QD I, LT PQ SHANGRILA 4, MANAUS-AM, CEP 69054-723",
-          "cep": "69054-723",
-          "ha": "Há 17 hora(s) 37 minuto(s) 9 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE QUALYBRILL NEUTRO 500ML",
-          "preco": 1.75,
-          "estabelecimento": "MERCANTIL E ACOUGUE D F",
-          "endereco": "BELFORD ROXO, NRO 850, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-327",
-          "cep": "69088-327",
-          "ha": "Há 20 hora(s) 21 minuto(s) 55 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE GUAMA LIMAO 500ML - UN",
-          "preco": 1.76,
-          "estabelecimento": "BIGAZINE",
-          "endereco": "DESEMBARGADOR JOAO MACHADO, NRO 1500, ALVORADA, BIGAZINE, MANAUS-AM, CEP 69043-000",
-          "cep": "69043-000",
-          "ha": "Há 5 dia(s) 14 hora(s) 30 minuto(s)"
-        },
-        {
-          "descricao": "DETERGENTE BRINORT LIMAO 500ML",
-          "preco": 1.85,
-          "estabelecimento": "KADOSHI DISTRIBUIDORA",
-          "endereco": "ROGERIO MAGALHAES, NRO 11, CIDADE NOVA, CIDADE NOVA - NUCLEO 10, MANAUS-AM, CEP 69094-600",
-          "cep": "69094-600",
-          "ha": "Há 4 dia(s) 16 hora(s) 3 minuto(s) 26 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE FC MACA 24X500ML",
-          "preco": 1.89,
-          "estabelecimento": "TABACARIA E BOMBONIERE PASSOS",
-          "endereco": "NOSSA SENHORA DA CONCEICAO, NRO 866, JORGE TEIXEIRA, NA RUA COMERCIAL, MANAUS-AM, CEP 69099-225",
-          "cep": "69099-225",
-          "ha": "Há 17 hora(s) 2 minuto(s) 19 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE FC NEUTRO 500ML (24)",
-          "preco": 1.9,
-          "estabelecimento": "STOCK 360 DISTRIBUIDORA",
-          "endereco": "URANIO, NRO 17, CIDADE DE DEUS, COMUNIDADE NOSSA SEN, MANAUS-AM, CEP 69099-219",
-          "cep": "69099-219",
-          "ha": "Há 16 hora(s) 59 minuto(s) 2 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE LIQ CLEAN 500ML INVICTO",
-          "preco": 1.95,
-          "estabelecimento": "WALDIR FERREIRA MERCEARIA",
-          "endereco": "CAMPO GRANDE, NRO 435, REDENCAO, MANAUS-AM, CEP 69047-000",
-          "cep": "69047-000",
-          "ha": "Há 12 hora(s) 46 minuto(s) 17 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE LAVA LOUC",
-          "preco": 1.99,
-          "estabelecimento": "SUPERMERCADO BASTOS",
-          "endereco": "BENJAMIN CONSTANT, NRO 537, PETROPOLIS, MANAUS-AM, CEP 69063-010",
-          "cep": "69063-010",
-          "ha": "Há 10 hora(s) 43 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE OI LIMAO",
-          "preco": 1.99,
-          "estabelecimento": "MERCADINHO SAO JORGE",
-          "endereco": "FRANCISCA MENDES, NRO 3034, CIDADE NOVA, CIDADE DE DEUS, MANAUS-AM, CEP 69099-345",
-          "cep": "69099-345",
-          "ha": "Há 10 hora(s) 19 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "DETERGENTE OI MACA 500ML",
-          "preco": 1.99,
-          "estabelecimento": "CASA DE CARNE BOI ZEBU",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 2607, JORGE TEIXEIRA, LOT. ARTHUR VIRGILIO, MANAUS-AM, CEP 69088-480",
-          "cep": "69088-480",
-          "ha": "Há 10 hora(s) 25 minuto(s) 48 segundo(s)"
-        }
-      ]
-    },
-    {
-      "busca": "sal 1kg",
-      "resultados": [
-        {
-          "descricao": "SAL REFINADO CRISTALINO CIASAL 1KG - 1KG",
-          "preco": 0.89,
-          "estabelecimento": "AGRONORDESTE",
-          "endereco": "TORQUATO TAPAJOS, NRO 11444, SANTA ETELVINA, LOJA B, MANAUS-AM, CEP 69059-165",
-          "cep": "69059-165",
-          "ha": "Há 5 dia(s) 9 hora(s) 41 minuto(s) 23 segundo(s)"
-        },
-        {
-          "descricao": "SAL MARINHO DORILU 1KG",
-          "preco": 0.96,
-          "estabelecimento": "L A COMERCIO VAREJISTA DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "CABRAL ROLIM, NRO 29, ALVORADA, ALVORADA I, MANAUS-AM, CEP 69043-550",
-          "cep": "69043-550",
-          "ha": "Há 5 dia(s) 16 hora(s) 42 segundo(s)"
-        },
-        {
-          "descricao": "SAL RN GROSSO 1KG",
-          "preco": 0.99,
-          "estabelecimento": "SUPERMERCADO RESENDE",
-          "endereco": "ALMERON CAMINHA, NRO 130, PETROPOLIS, MANAUS-AM, CEP 69067-200",
-          "cep": "69067-200",
-          "ha": "Há 16 hora(s) 26 minuto(s) 44 segundo(s)"
-        },
-        {
-          "descricao": "SAL ALMIRANTE IODADO 1KG",
-          "preco": 0.99,
-          "estabelecimento": "DB MAX TEIXEIRA",
-          "endereco": "MAX TEIXEIRA, NRO 3676, CIDADE NOVA, CONJ RES CID NOVA I, MANAUS-AM, CEP 69090-002",
-          "cep": "69090-002",
-          "ha": "Há 5 dia(s) 9 hora(s) 10 minuto(s) 37 segundo(s)"
-        },
-        {
-          "descricao": "SAL MARINHO MIMOSAL 1KG",
-          "preco": 1.0,
-          "estabelecimento": "MERCADINHO GB",
-          "endereco": "AGOSTINHO MOTA, NRO 23, SAO LAZARO, MANAUS-AM, CEP 69073-610",
-          "cep": "69073-610",
-          "ha": "Há 16 hora(s) 54 minuto(s) 5 segundo(s)"
-        },
-        {
-          "descricao": "SAL REFINADO PLUMA 1KG",
-          "preco": 1.08,
-          "estabelecimento": "SUPERMERCADO FLORIPES",
-          "endereco": "JOAO PAULO I, NRO 266, DOM PEDRO I, SALA 01, MANAUS-AM, CEP 69042-401",
-          "cep": "69042-401",
-          "ha": "Há 9 hora(s) 37 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "SAL GROSSO MASTER GRILL 1KG",
-          "preco": 1.09,
-          "estabelecimento": "VITORIA SUPERMERCADOS",
-          "endereco": "15 DE NOVEMBRO, NRO 137, CENTRO, LOJA 1, MANAUS-AM, CEP 69005-400",
-          "cep": "69005-400",
-          "ha": "Há 1 dia(s) 15 hora(s) 20 minuto(s) 7 segundo(s)"
-        },
-        {
-          "descricao": "SAL REFINADO 1KG POTIGUAR (30)",
-          "preco": 1.15,
-          "estabelecimento": "MILHOMENS E CIA LTDA",
-          "endereco": "BRIGADEIRO HILARIO GURJAO, NRO 397, JORGE TEIXEIRA I, MANAUS-AM, CEP 69088-000",
-          "cep": "69088-000",
-          "ha": "Há 3 dia(s) 15 hora(s) 29 minuto(s)"
-        },
-        {
-          "descricao": "SAL POTIGUAR MOIDO IODADO 1KG",
-          "preco": 1.15,
-          "estabelecimento": "NATUREZA COMERCIO DE DESCARTAVEIS LTDA",
-          "endereco": "TEFE, NRO 871, CACHOEIRINHA, MANAUS-AM, CEP 69065-020",
-          "cep": "69065-020",
-          "ha": "Há 3 dia(s) 21 hora(s) 3 minuto(s) 4 segundo(s)"
-        },
-        {
-          "descricao": "SAL FINO MILMARES 1KG",
-          "preco": 1.15,
-          "estabelecimento": "MERCANTIL E ACOUGUE D F",
-          "endereco": "BELFORD ROXO, NRO 850, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-327",
-          "cep": "69088-327",
-          "ha": "Há 4 dia(s) 11 hora(s) 16 minuto(s) 50 segundo(s)"
-        },
-        {
-          "descricao": "SAL MIMOSAL FINO 1KG - FD",
-          "preco": 1.17,
-          "estabelecimento": "BONNA VITTA MAXXI",
-          "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO II FUNDOSDO IMOVEL, MANAUS-AM, CEP 69058-830",
-          "cep": "69058-830",
-          "ha": "Há 13 hora(s) 18 minuto(s) 13 segundo(s)"
-        },
-        {
-          "descricao": "SAL MOIDO NOTA 10 1KG - UN",
-          "preco": 1.19,
-          "estabelecimento": "BIG AMIGAO",
-          "endereco": "MIRANDA LEAO, NRO 831, CENTRO, MANAUS-AM, CEP 69005-015",
-          "cep": "69005-015",
-          "ha": "Há 18 hora(s) 15 minuto(s) 39 segundo(s)"
-        },
-        {
-          "descricao": "SAL REFINADO CAICARA 1KG",
-          "preco": 1.22,
-          "estabelecimento": "R@VARIEDADES",
-          "endereco": "ARQUITETO JOSE HENRIQUES BENTO RODRIGUES, NRO 58, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69093-149",
-          "cep": "69093-149",
-          "ha": "Há 2 dia(s) 18 hora(s) 57 minuto(s) 52 segundo(s)"
-        },
-        {
-          "descricao": "SAL MOIDO VENEZA 1KG",
-          "preco": 1.25,
-          "estabelecimento": "FREITAS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
-          "endereco": "DEOCLECIO SOARES DE OLIVEIRA, NRO 14, ARMANDO MENDES, MANAUS-AM, CEP 69089-235",
-          "cep": "69089-235",
-          "ha": "Há 10 hora(s) 43 minuto(s) 51 segundo(s)"
-        },
-        {
-          "descricao": "SAL PLUMA 1KG",
-          "preco": 1.25,
-          "estabelecimento": "IBBY",
-          "endereco": "SAO CALIXTO, NRO 97, TARUMA, MANAUS-AM, CEP 69021-020",
-          "cep": "69021-020",
-          "ha": "Há 10 hora(s) 48 minuto(s) 43 segundo(s)"
-        }
-      ]
+     "descricao": "ARROZ JAPONICA 5KG",
+     "preco": 85.0,
+     "estabelecimento": "ICHIBAN",
+     "endereco": "TANCREDO NEVES, NRO 597, PARQUE 10 DE NOVEMBRO, MANAUS-AM, CEP 69054-040",
+     "cep": "69054-040",
+     "ha": "Há 4 dia(s) 17 hora(s) 13 minuto(s) 30 segundo(s)"
     }
-  ]
+   ]
+  },
+  {
+   "busca": "feijão carioca 1kg",
+   "resultados": [
+    {
+     "descricao": "FEIJAO CARIOCA 1KG FEIJAO DA CASA",
+     "preco": 4.99,
+     "estabelecimento": "SUPERMERCADO BAHIA",
+     "endereco": "CARAPIA, NRO 31, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-556",
+     "cep": "69086-556",
+     "ha": "Há 2 dia(s) 15 hora(s) 51 minuto(s) 26 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA SOBERANA 1KG",
+     "preco": 5.99,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 3 dia(s) 19 hora(s) 17 minuto(s) 52 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA N1 1KG",
+     "preco": 6.5,
+     "estabelecimento": "MERCANTIL AM",
+     "endereco": "H, NRO 1, ARMANDO MENDES, MANAUS-AM, CEP 69089-120",
+     "cep": "69089-120",
+     "ha": "Há 1 dia(s) 10 hora(s) 29 minuto(s) 15 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA DA CASA 1KG",
+     "preco": 6.59,
+     "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
+     "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
+     "cep": "69058-830",
+     "ha": "Há 8 hora(s) 40 minuto(s) 38 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA KALDINHO 1KG TP1",
+     "preco": 6.99,
+     "estabelecimento": "S VIERA",
+     "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
+     "cep": "69094-210",
+     "ha": "Há 15 hora(s) 33 minuto(s) 9 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA DA CASA 1KG",
+     "preco": 6.99,
+     "estabelecimento": "J A GOMES ALIMENTOS LTDA",
+     "endereco": "AUTAZ MIRIM, NRO 114, SAO JOSE OPERARIO, LJ D1 SHOP GRAN CIRCULAR, MANAUS-AM, CEP 69085-000",
+     "cep": "69085-000",
+     "ha": "Há 2 dia(s) 9 hora(s) 41 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA DA CASA 1KG",
+     "preco": 7.05,
+     "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+     "endereco": "CAMPOS BRAVOS, NRO 1868, REDENCAO, B, MANAUS-AM, CEP 69047-130",
+     "cep": "69047-130",
+     "ha": "Há 15 hora(s) 57 minuto(s) 5 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA TIO CHICO T1 1KG",
+     "preco": 7.49,
+     "estabelecimento": "DB MAX TEIXEIRA",
+     "endereco": "MAX TEIXEIRA, NRO 3676, CIDADE NOVA, CONJ RES CID NOVA I, MANAUS-AM, CEP 69090-002",
+     "cep": "69090-002",
+     "ha": "Há 6 dia(s) 10 hora(s) 55 minuto(s) 31 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA T1 KALDINHO 1KG - UN",
+     "preco": 7.59,
+     "estabelecimento": "SUPERMERCADOS J M",
+     "endereco": "LAGUNA, NRO 708, LIRIO DO VALE, MANAUS-AM, CEP 69038-010",
+     "cep": "69038-010",
+     "ha": "Há 12 hora(s) 50 minuto(s) 28 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA KALDINHO 1KG - 1X1KG",
+     "preco": 7.69,
+     "estabelecimento": "AVISTAO DISTRIBUIDORA",
+     "endereco": "AMERICO ALVAREZ, NRO 597, JAPIIM, MANAUS-AM, CEP 69078-560",
+     "cep": "69078-560",
+     "ha": "Há 21 hora(s) 51 minuto(s) 33 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA T1 DA CASA 1KG",
+     "preco": 7.79,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "MAX TEIXEIRA, NRO 3511, CIDADE NOVA, LOTE 15, MANAUS-AM, CEP 69090-002",
+     "cep": "69090-002",
+     "ha": "Há 19 hora(s) 59 minuto(s) 31 segundo(s)"
+    },
+    {
+     "descricao": "FEIJAO CARIOCA KICALDO 1KG",
+     "preco": 8.12,
+     "estabelecimento": "SUPERMERCADO BARATEIRO",
+     "endereco": "OSCAR BOREL, NRO 30, COMPENSA, MANAUS-AM, CEP 69035-210",
+     "cep": "69035-210",
+     "ha": "Há 12 hora(s) 47 minuto(s) 24 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "açúcar 1kg",
+   "resultados": [
+    {
+     "descricao": "ACUCAR CRISTAL PREMIERE 1KG",
+     "preco": 2.69,
+     "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
+     "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
+     "cep": "69058-830",
+     "ha": "Há 8 hora(s) 31 minuto(s) 16 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR CRISTAL BARRALCOOL 1KG",
+     "preco": 2.69,
+     "estabelecimento": "J A GOMES ALIMENTOS LTDA",
+     "endereco": "AUTAZ MIRIM, NRO 114, SAO JOSE OPERARIO, LJ D1 SHOP GRAN CIRCULAR, MANAUS-AM, CEP 69085-000",
+     "cep": "69085-000",
+     "ha": "Há 1 dia(s) 8 hora(s) 44 minuto(s) 45 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR CRISTAL ESP ACUCARLESTE 1KG",
+     "preco": 2.79,
+     "estabelecimento": "DISTRIBUIDORA BANDEIRANTE",
+     "endereco": "CEL TEIXEIRA, NRO 7687, NOVA ESPERANCA, MANAUS-AM, CEP 69037-000",
+     "cep": "69037-000",
+     "ha": "Há 8 hora(s) 1 minuto(s) 17 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR CRISTAL DOCE DIA 1KG",
+     "preco": 2.79,
+     "estabelecimento": "SUPERATACADO NOVA ERA - COMPENSA",
+     "endereco": "BRASIL, NRO 2610, SANTO ANTONIO, MANAUS-AM, CEP 69029-040",
+     "cep": "69029-040",
+     "ha": "Há 3 dia(s) 11 hora(s) 13 minuto(s) 4 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR DOCE DIA 1KG",
+     "preco": 2.89,
+     "estabelecimento": "SUPER POPULAR",
+     "endereco": "OSCAR BOREL, NRO 52, COMPENSA, CASA A, MANAUS-AM, CEP 69035-210",
+     "cep": "69035-210",
+     "ha": "Há 12 hora(s) 6 minuto(s) 1 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR BARRALCOOL 1KG",
+     "preco": 2.99,
+     "estabelecimento": "MERCADINHO LD",
+     "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
+     "cep": "69035-810",
+     "ha": "Há 10 hora(s) 46 minuto(s) 17 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR PREMIERE 1KG",
+     "preco": 2.99,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 11 hora(s) 9 minuto(s) 25 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR DOCE DIA 1KG",
+     "preco": 2.99,
+     "estabelecimento": "SUPERMERCADO ITALIA",
+     "endereco": "LEAO DE JUDA, NRO 262, ALVORADA, MANAUS-AM, CEP 69042-833",
+     "cep": "69042-833",
+     "ha": "Há 12 hora(s) 19 minuto(s) 14 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR ACUCARLESTE 1KG",
+     "preco": 2.99,
+     "estabelecimento": "NEY RICARDO AMARAL",
+     "endereco": "SAO PAULO, NRO 22, SAO JORGE, MANAUS-AM, CEP 69033-180",
+     "cep": "69033-180",
+     "ha": "Há 12 hora(s) 31 minuto(s) 9 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR IRAJA 1KG",
+     "preco": 2.99,
+     "estabelecimento": "MERCADINHO BRASIL",
+     "endereco": "BARAO DE SAO DOMINGOS, NRO 61, CENTRO, MANAUS-AM, CEP 69005-010",
+     "cep": "69005-010",
+     "ha": "Há 18 hora(s) 12 minuto(s) 46 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR IRAJA 1KG",
+     "preco": 2.99,
+     "estabelecimento": "L A COMERCIO VAREJISTA DE PRODUTOS ALIMENTICIOS LTDA",
+     "endereco": "CABRAL ROLIM, NRO 29, ALVORADA, ALVORADA I, MANAUS-AM, CEP 69043-550",
+     "cep": "69043-550",
+     "ha": "Há 4 dia(s) 17 hora(s) 22 minuto(s) 33 segundo(s)"
+    },
+    {
+     "descricao": "ACUCAR CRISTAL DOCE DIA 1KG",
+     "preco": 3.1,
+     "estabelecimento": "SUPER VIDAL",
+     "endereco": "FRANCISCO QUEIROZ, NRO 410, CIDADE NOVA, MANAUS-AM, CEP 69090-741",
+     "cep": "69090-741",
+     "ha": "Há 18 hora(s) 43 minuto(s) 56 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "café 500g",
+   "resultados": [
+    {
+     "descricao": "CAFE MANAUS 500GR",
+     "preco": 6.2,
+     "estabelecimento": "MERCANTIL PAGUE MENOS",
+     "endereco": "VICENTE REIS, NRO 36, BETANIA, MANAUS-AM, CEP 69073-650",
+     "cep": "69073-650",
+     "ha": "Há 22 hora(s) 9 minuto(s) 40 segundo(s)"
+    },
+    {
+     "descricao": "CAFE SANTA CLARA 500G",
+     "preco": 18.0,
+     "estabelecimento": "MERCADINHO DO SERGIO",
+     "endereco": "FLORIANOPOLIS, NRO 28, PETROPOLIS, MANAUS-AM, CEP 69067-000",
+     "cep": "69067-000",
+     "ha": "Há 6 dia(s) 10 hora(s) 25 minuto(s) 58 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "óleo de soja 900ml",
+   "resultados": [
+    {
+     "descricao": "OLEO SOJA SOYA 900ML - 900ML",
+     "preco": 7.1,
+     "estabelecimento": "BIG AMIGAO",
+     "endereco": "SANTO EXPEDITO, NRO 148, CIDADE DE DEUS, MANAUS-AM, CEP 69099-314",
+     "cep": "69099-314",
+     "ha": "Há 1 dia(s) 16 hora(s) 42 minuto(s) 16 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA SOYA 900ML",
+     "preco": 7.69,
+     "estabelecimento": "J A GOMES ALIMENTOS LTDA",
+     "endereco": "AUTAZ MIRIM, NRO 114, SAO JOSE OPERARIO, LJ D1 SHOP GRAN CIRCULAR, MANAUS-AM, CEP 69085-000",
+     "cep": "69085-000",
+     "ha": "Há 8 hora(s) 10 minuto(s) 13 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA SOYA 900ML",
+     "preco": 7.69,
+     "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
+     "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
+     "cep": "69058-830",
+     "ha": "Há 8 hora(s) 34 minuto(s) 51 segundo(s)"
+    },
+    {
+     "descricao": "OLEO SOJA SOYA 900ML",
+     "preco": 7.89,
+     "estabelecimento": "SUPERMERCADOS DB LTDA",
+     "endereco": "PEDRO TEIXEIRA, NRO 79, D PEDRO, A, MANAUS-AM, CEP 69040-000",
+     "cep": "69040-000",
+     "ha": "Há 59 minuto(s) 53 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA SERRA VERDE 900ML",
+     "preco": 7.96,
+     "estabelecimento": "SUPER VIDAL",
+     "endereco": "FRANCISCO QUEIROZ, NRO 410, CIDADE NOVA, MANAUS-AM, CEP 69090-741",
+     "cep": "69090-741",
+     "ha": "Há 5 dia(s) 10 hora(s) 8 minuto(s) 46 segundo(s)"
+    },
+    {
+     "descricao": "OLEO SOJA CONCORDIA 900ML",
+     "preco": 7.99,
+     "estabelecimento": "SUPERATACADO NOVA ERA - COMPENSA",
+     "endereco": "BRASIL, NRO 2610, SANTO ANTONIO, MANAUS-AM, CEP 69029-040",
+     "cep": "69029-040",
+     "ha": "Há 8 hora(s) 25 minuto(s) 45 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA SERRA VERDE 900ML",
+     "preco": 7.99,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 10 hora(s) 53 minuto(s) 39 segundo(s)"
+    },
+    {
+     "descricao": "OLEO SOJA SERRA VERDE 900ML",
+     "preco": 7.99,
+     "estabelecimento": "CALIFORNIA",
+     "endereco": "SANTIAGO DANTAS, NRO 81, NOVO ISRAEL, MANAUS-AM, CEP 69039-090",
+     "cep": "69039-090",
+     "ha": "Há 10 hora(s) 55 minuto(s) 10 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA VILA VELHA PET 900ML",
+     "preco": 7.99,
+     "estabelecimento": "PANIFICADORA LAWEN",
+     "endereco": "BAIA DE SAO MARCOS, NRO 187, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-127",
+     "cep": "69086-127",
+     "ha": "Há 12 hora(s) 36 minuto(s) 37 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA CONCORDIA 900ML",
+     "preco": 8.0,
+     "estabelecimento": "MERCANTIL AM",
+     "endereco": "H, NRO 1, ARMANDO MENDES, MANAUS-AM, CEP 69089-120",
+     "cep": "69089-120",
+     "ha": "Há 9 hora(s) 49 minuto(s) 5 segundo(s)"
+    },
+    {
+     "descricao": "OLEO DE SOJA SERRA VERDE 900ML",
+     "preco": 8.0,
+     "estabelecimento": "T M CARVALHO DA SILVA",
+     "endereco": "143, NRO 5, CIDADE NOVA, NUCLEO 9, MANAUS-AM, CEP 69097-720",
+     "cep": "69097-720",
+     "ha": "Há 1 dia(s) 13 hora(s) 40 minuto(s) 26 segundo(s)"
+    },
+    {
+     "descricao": "OLEO SOJA SOYA 900ML",
+     "preco": 8.14,
+     "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+     "endereco": "CAMPOS BRAVOS, NRO 1868, REDENCAO, B, MANAUS-AM, CEP 69047-130",
+     "cep": "69047-130",
+     "ha": "Há 15 hora(s) 57 minuto(s) 8 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "leite integral 1L",
+   "resultados": [
+    {
+     "descricao": "LEITE INTEGRAL TIROL C/ TAMPA 1L - UND",
+     "preco": 4.99,
+     "estabelecimento": "CN SUPERMERCADO",
+     "endereco": "MARIA ANDRADE, NRO 739, SAO LAZARO, MANAUS-AM, CEP 69073-010",
+     "cep": "69073-010",
+     "ha": "Há 4 dia(s) 21 hora(s) 9 minuto(s) 58 segundo(s)"
+    },
+    {
+     "descricao": "LEITE LIQ UHT INTEGRAL FRIMESA 1L",
+     "preco": 5.69,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "BRASIL, NRO 36, COMPENSA, LETRA A, MANAUS-AM, CEP 69036-110",
+     "cep": "69036-110",
+     "ha": "Há 10 hora(s) 19 minuto(s) 53 segundo(s)"
+    },
+    {
+     "descricao": "LEITE INTEGRAL FRIMESA 1L",
+     "preco": 5.99,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 12 hora(s) 54 minuto(s) 58 segundo(s)"
+    },
+    {
+     "descricao": "LEITE UHT TOYA INTEGR 1L - UN",
+     "preco": 6.49,
+     "estabelecimento": "AT E SM VENEZA",
+     "endereco": "TANCREDO NEVES, NRO 915, FLORES, A, MANAUS-AM, CEP 69058-120",
+     "cep": "69058-120",
+     "ha": "Há 8 hora(s) 52 minuto(s) 6 segundo(s)"
+    },
+    {
+     "descricao": "LEITE L. VIDA ITALAC INTEGRAL 1L",
+     "preco": 6.99,
+     "estabelecimento": "PANIFICADORA LAWEN",
+     "endereco": "BAIA DE SAO MARCOS, NRO 187, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-127",
+     "cep": "69086-127",
+     "ha": "Há 17 minuto(s) 28 segundo(s)"
+    },
+    {
+     "descricao": "LEITE UHT INTEGRAL TOYA 1L",
+     "preco": 6.99,
+     "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+     "endereco": "CAMPOS BRAVOS, NRO 1868, REDENCAO, B, MANAUS-AM, CEP 69047-130",
+     "cep": "69047-130",
+     "ha": "Há 11 hora(s) 16 minuto(s) 9 segundo(s)"
+    },
+    {
+     "descricao": "LEITE INTEGRAL PARMALAT 1L",
+     "preco": 6.99,
+     "estabelecimento": "MERCADINHO BRUNO",
+     "endereco": "MATIAS DE ALBUQUERQUE, NRO 313, DOM PEDRO, TERREO, MANAUS-AM, CEP 69042-750",
+     "cep": "69042-750",
+     "ha": "Há 22 hora(s) 41 minuto(s) 35 segundo(s)"
+    },
+    {
+     "descricao": "LEITE ELEGE 1L INTEGRAL",
+     "preco": 6.99,
+     "estabelecimento": "COMERCIAL SAO MARCOS",
+     "endereco": "CENTRAL, NRO 725, PLANALTO, B CONJ AJURICABA, MANAUS-AM, CEP 69046-000",
+     "cep": "69046-000",
+     "ha": "Há 2 dia(s) 11 hora(s) 30 minuto(s) 32 segundo(s)"
+    },
+    {
+     "descricao": "ITALAC LEITE INTEGRAL 1L",
+     "preco": 7.49,
+     "estabelecimento": "CALIFORNIA",
+     "endereco": "SANTIAGO DANTAS, NRO 81, NOVO ISRAEL, MANAUS-AM, CEP 69039-090",
+     "cep": "69039-090",
+     "ha": "Há 10 hora(s) 53 minuto(s) 9 segundo(s)"
+    },
+    {
+     "descricao": "LEITE TIROL UHT INTEGRAL 1L - UN",
+     "preco": 7.49,
+     "estabelecimento": "SUPERMERCADOS J M",
+     "endereco": "LAGUNA, NRO 708, LIRIO DO VALE, MANAUS-AM, CEP 69038-010",
+     "cep": "69038-010",
+     "ha": "Há 11 hora(s) 31 minuto(s) 24 segundo(s)"
+    },
+    {
+     "descricao": "LEITE LIQUIDO TIROL INTEGRAL 1L",
+     "preco": 7.49,
+     "estabelecimento": "TOP COMERCIO E SOLUCOES",
+     "endereco": "FAUSTINO MOREIRA, NRO 2, PETROPOLIS, MANAUS-AM, CEP 69067-521",
+     "cep": "69067-521",
+     "ha": "Há 2 dia(s) 22 hora(s) 4 minuto(s) 27 segundo(s)"
+    },
+    {
+     "descricao": "LEITE LIQ INTEGRAL PARMALAT 1L",
+     "preco": 7.5,
+     "estabelecimento": "PANIFICADORA MAUA E MERCADINHO SUPER NETO",
+     "endereco": "ARICA, NRO 67, MAUAZINHO, MANAUS-AM, CEP 69075-771",
+     "cep": "69075-771",
+     "ha": "Há 13 hora(s) 30 minuto(s) 59 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "farinha de mandioca 1kg",
+   "resultados": [
+    {
+     "descricao": "FARINHA DE MANDIOCA BRANCA VERA CRUZ 1KG",
+     "preco": 4.5,
+     "estabelecimento": "FREITAS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
+     "endereco": "DEOCLECIO SOARES DE OLIVEIRA, NRO 14, ARMANDO MENDES, MANAUS-AM, CEP 69089-235",
+     "cep": "69089-235",
+     "ha": "Há 11 hora(s) 56 minuto(s) 22 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA 1KG DE CASA",
+     "preco": 4.99,
+     "estabelecimento": "MERCADINHO KAUAN",
+     "endereco": "VERA CRUZ, NRO 122, LIRIO DO VALE, QUADRA 50-A, MANAUS-AM, CEP 69038-270",
+     "cep": "69038-270",
+     "ha": "Há 7 hora(s) 45 minuto(s) 24 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA BR CRUZEIRO SUL ALVORADA 1KG",
+     "preco": 5.29,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "BRASIL, NRO 36, COMPENSA, LETRA A, MANAUS-AM, CEP 69036-110",
+     "cep": "69036-110",
+     "ha": "Há 10 hora(s) 58 minuto(s) 23 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA XIMANGO 1KG",
+     "preco": 5.49,
+     "estabelecimento": "MERCADINHO LD",
+     "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
+     "cep": "69035-810",
+     "ha": "Há 3 dia(s) 19 hora(s) 46 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA MANDIOCA DONA DE BRANCA TIPO 1 1KG",
+     "preco": 5.8,
+     "estabelecimento": "PANIFICADORA E CONFEITARIA UNIAO",
+     "endereco": "RIO BRANCO, NRO 701, SAO RAIMUNDO, MANAUS-AM, CEP 69027-034",
+     "cep": "69027-034",
+     "ha": "Há 11 hora(s) 1 minuto(s) 11 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA BRANCA VERA CRUZ 1KG - UN",
+     "preco": 5.99,
+     "estabelecimento": "AT E SM VENEZA",
+     "endereco": "TANCREDO NEVES, NRO 915, FLORES, A, MANAUS-AM, CEP 69058-120",
+     "cep": "69058-120",
+     "ha": "Há 15 hora(s) 42 minuto(s) 52 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA D AGUA VAI BEM 1KG",
+     "preco": 5.99,
+     "estabelecimento": "MERCADINHO GARANTIDO",
+     "endereco": "BARCELOS, NRO 155, PRES GET VARGAS, MANAUS-AM, CEP 69025-060",
+     "cep": "69025-060",
+     "ha": "Há 21 hora(s) 1 minuto(s) 51 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA XIMANGO 1KG D AGUA",
+     "preco": 6.49,
+     "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+     "endereco": "CAMPOS BRAVOS, NRO 1868, REDENCAO, B, MANAUS-AM, CEP 69047-130",
+     "cep": "69047-130",
+     "ha": "Há 10 hora(s) 53 minuto(s) 41 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MADIOCA GO CRUZEIRO DO SUL 1KG",
+     "preco": 6.5,
+     "estabelecimento": "MERCADINHO COSTA E SILVA",
+     "endereco": "B 35, NRO 859, ALVORADA, CJ AJURICABA, MANAUS-AM, CEP 69046-670",
+     "cep": "69046-670",
+     "ha": "Há 19 hora(s) 4 minuto(s) 36 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA D,MANDIOCA D AGUA GC 1KG",
+     "preco": 6.75,
+     "estabelecimento": "MERCADINHO NORONHA",
+     "endereco": "DUQUE DE CAXIAS, NRO 1246, PRACA 14 DE JANEIRO, MANAUS-AM, CEP 69020-141",
+     "cep": "69020-141",
+     "ha": "Há 13 hora(s) 51 minuto(s) 23 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA DONA DE BRANCA 1KG",
+     "preco": 6.75,
+     "estabelecimento": "MERCADINHO M PINTO",
+     "endereco": "5 DE SETEMBRO, NRO 291, SAO RAIMUNDO, MANAUS-AM, CEP 69027-010",
+     "cep": "69027-010",
+     "ha": "Há 1 dia(s) 17 hora(s) 41 minuto(s)"
+    },
+    {
+     "descricao": "FARINHA DE MANDIOCA GRAO DE OURO 1KG",
+     "preco": 6.9,
+     "estabelecimento": "VAREJAO DA ECONOMIA",
+     "endereco": "DO COMERCIO, NRO 12, PARQUE 10, A, MANAUS-AM, CEP 69055-000",
+     "cep": "69055-000",
+     "ha": "Há 3 dia(s) 18 hora(s) 57 minuto(s) 18 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "macarrão espaguete 500g",
+   "resultados": [
+    {
+     "descricao": "MACARRAO ESPAGUETE ARAGUAIA 500G",
+     "preco": 2.49,
+     "estabelecimento": "MIRANDA COMERCIAL",
+     "endereco": "PRESIDENTE DUTRA, NRO 427, SAO RAIMUNDO, MANAUS-AM, CEP 69027-110",
+     "cep": "69027-110",
+     "ha": "Há 13 hora(s) 45 minuto(s) 58 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE ARAGUAIA 500G",
+     "preco": 2.5,
+     "estabelecimento": "MERCADINHO PONTO CERTO",
+     "endereco": "TAMBAU, NRO 348, CIDADE NOVA, VALE DO SINAI, MANAUS-AM, CEP 69090-704",
+     "cep": "69090-704",
+     "ha": "Há 2 dia(s) 16 hora(s) 4 minuto(s) 5 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE QDELICIA 500G",
+     "preco": 2.5,
+     "estabelecimento": "MERCADINHO THATA",
+     "endereco": "ITATUBA, NRO 357, ALVORADA, TERREO, MANAUS-AM, CEP 69042-150",
+     "cep": "69042-150",
+     "ha": "Há 2 dia(s) 20 hora(s) 2 minuto(s) 23 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE Q DELICIA 500G",
+     "preco": 2.99,
+     "estabelecimento": "MERCEARIA SOUZA",
+     "endereco": "DOUTOR GALLO IBANEZ, NRO 5, TANCREDO NEVES, CONJUNTO SAO LUCAS, MANAUS-AM, CEP 69087-380",
+     "cep": "69087-380",
+     "ha": "Há 19 hora(s) 55 minuto(s) 53 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE N8 SEMOLA BRANDINI 500G",
+     "preco": 4.19,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "ANTURIO CRISTALINO, NRO 1815, REDENCAO, MANAUS-AM, CEP 69047-042",
+     "cep": "69047-042",
+     "ha": "Há 1 dia(s) 11 hora(s) 57 minuto(s) 47 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO DONA BENTA ESPAGUETE 500G",
+     "preco": 4.99,
+     "estabelecimento": "MERCADINHO POPULAR",
+     "endereco": "ARICA, NRO 128, MAUAZINHO, MANAUS-AM, CEP 69075-771",
+     "cep": "69075-771",
+     "ha": "Há 16 hora(s) 15 minuto(s) 18 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO DONA BENTA ESPAGUETE 500G",
+     "preco": 4.99,
+     "estabelecimento": "MERCADINHO E ACOUGUE 2 AMIGOS LTDA - ME",
+     "endereco": "ACAETE, NRO 30, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-390",
+     "cep": "69088-390",
+     "ha": "Há 1 dia(s) 13 hora(s) 48 minuto(s) 27 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUTE SEM DONA BENTA 500G",
+     "preco": 5.25,
+     "estabelecimento": "MERCADINHO PANTANAL",
+     "endereco": "SANTA HELENA, NRO 683, BETANIA, MANAUS-AM, CEP 69073-070",
+     "cep": "69073-070",
+     "ha": "Há 2 dia(s) 12 hora(s) 34 minuto(s) 27 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE DONA BENTA 500G",
+     "preco": 5.25,
+     "estabelecimento": "CALIFORNIA",
+     "endereco": "SANTIAGO DANTAS, NRO 81, NOVO ISRAEL, MANAUS-AM, CEP 69039-090",
+     "cep": "69039-090",
+     "ha": "Há 5 dia(s) 19 hora(s) 26 minuto(s) 15 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO GALO 500G ESPAGUETE",
+     "preco": 5.49,
+     "estabelecimento": "S VIERA",
+     "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
+     "cep": "69094-210",
+     "ha": "Há 1 dia(s) 11 hora(s) 52 minuto(s) 56 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE DONA BENTA 500G",
+     "preco": 5.5,
+     "estabelecimento": "MERCADINHO E ACOUGUE L & A",
+     "endereco": "MARGARITA, NRO 40, MONTE DAS OLIVEIRAS, MANAUS-AM, CEP 69092-450",
+     "cep": "69092-450",
+     "ha": "Há 11 hora(s) 50 minuto(s) 30 segundo(s)"
+    },
+    {
+     "descricao": "MACARRAO ESPAGUETE DONA BENTA N 8 500G",
+     "preco": 5.5,
+     "estabelecimento": "MERCEARIA SERVE BEM",
+     "endereco": "RIO BAUNA, NRO 3, SAO JOSE OPERARIO, ETAPA II, MANAUS-AM, CEP 69086-190",
+     "cep": "69086-190",
+     "ha": "Há 5 dia(s) 21 hora(s) 1 minuto(s) 10 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "ovos 30 unidades",
+   "resultados": [
+    {
+     "descricao": "OVOS IBIKUARA C/30 UNIDADES",
+     "preco": 30.99,
+     "estabelecimento": "MERCADINHO DO JAPONES LTDA",
+     "endereco": "MANECA MARQUES, NRO 242, PARQUE 10 DE NOVEMBRO, CONJ CASTELO BRANCO, MANAUS-AM, CEP 69055-021",
+     "cep": "69055-021",
+     "ha": "Há 5 dia(s) 5 hora(s) 59 minuto(s) 2 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "frango congelado",
+   "resultados": [
+    {
+     "descricao": "FRANGO CONGELADO S/ MIUDO LANGUIRU - KG",
+     "preco": 10.62,
+     "estabelecimento": "BONNA VITTA MAXXI",
+     "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO II FUNDOSDO IMOVEL, MANAUS-AM, CEP 69058-830",
+     "cep": "69058-830",
+     "ha": "Há 2 dia(s) 19 hora(s) 20 minuto(s) 33 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO AMERICANO KG",
+     "preco": 10.99,
+     "estabelecimento": "MERCADINHO ANNE",
+     "endereco": "ANTURIO CRISTALINO, NRO 1987, REDENCAO, MANAUS-AM, CEP 69047-042",
+     "cep": "69047-042",
+     "ha": "Há 3 dia(s) 18 hora(s) 48 minuto(s) 10 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO AMERICANO KG",
+     "preco": 10.99,
+     "estabelecimento": "MERCADINHO BRASIL",
+     "endereco": "BARAO DE SAO DOMINGOS, NRO 61, CENTRO, MANAUS-AM, CEP 69005-010",
+     "cep": "69005-010",
+     "ha": "Há 5 dia(s) 21 hora(s) 33 minuto(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO MARINGA KG",
+     "preco": 11.49,
+     "estabelecimento": "S VIERA",
+     "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
+     "cep": "69094-210",
+     "ha": "Há 11 hora(s) 56 minuto(s) 21 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO KG",
+     "preco": 11.49,
+     "estabelecimento": "NEY RICARDO AMARAL",
+     "endereco": "SAO PAULO, NRO 22, SAO JORGE, MANAUS-AM, CEP 69033-180",
+     "cep": "69033-180",
+     "ha": "Há 3 dia(s) 21 hora(s) 57 minuto(s) 48 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO MARINGA",
+     "preco": 11.99,
+     "estabelecimento": "J C FACCO LTDA",
+     "endereco": "TUCANAIRA, NRO 76, TANCREDO NEVES, MANAUS-AM, CEP 69087-550",
+     "cep": "69087-550",
+     "ha": "Há 11 hora(s) 26 minuto(s) 7 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO KG",
+     "preco": 11.99,
+     "estabelecimento": "TOP COMERCIO E SOLUCOES",
+     "endereco": "FAUSTINO MOREIRA, NRO 2, PETROPOLIS, MANAUS-AM, CEP 69067-521",
+     "cep": "69067-521",
+     "ha": "Há 14 hora(s) 7 minuto(s) 45 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO MARINGA 1 KG",
+     "preco": 11.99,
+     "estabelecimento": "MERCADINHO BRUNO",
+     "endereco": "MATIAS DE ALBUQUERQUE, NRO 313, DOM PEDRO, TERREO, MANAUS-AM, CEP 69042-750",
+     "cep": "69042-750",
+     "ha": "Há 22 hora(s) 43 minuto(s) 55 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO",
+     "preco": 12.0,
+     "estabelecimento": "MERCADINHO PONTO CERTO",
+     "endereco": "TAMBAU, NRO 348, CIDADE NOVA, VALE DO SINAI, MANAUS-AM, CEP 69090-704",
+     "cep": "69090-704",
+     "ha": "Há 2 dia(s) 15 hora(s) 2 minuto(s) 39 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO CONGELADO",
+     "preco": 12.5,
+     "estabelecimento": "MERCADINHO DONA MARIA",
+     "endereco": "VISCONDE DE PORTO ALEGRE, NRO 1045, PRACA 14 DE JANEIRO, TERREO, MANAUS-AM, CEP 69020-130",
+     "cep": "69020-130",
+     "ha": "Há 3 dia(s) 19 hora(s) 28 minuto(s) 14 segundo(s)"
+    },
+    {
+     "descricao": "FRANGO INTEIRO CONGELADO KG",
+     "preco": 12.99,
+     "estabelecimento": "R TAVARES FERREIRA",
+     "endereco": "COSME FERREIRA, NRO 6710, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69083-000",
+     "cep": "69083-000",
+     "ha": "Há 2 dia(s) 20 hora(s) 34 minuto(s) 53 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "carne patinho kg",
+   "resultados": [
+    {
+     "descricao": "CARNE BOV PATINHO C KG",
+     "preco": 41.99,
+     "estabelecimento": "SUPERMERCADOS DB LTDA",
+     "endereco": "RODRIGO OTAVIO, NRO 3810, JAPIIM, MANAUS-AM, CEP 69077-900",
+     "cep": "69077-900",
+     "ha": "Há 6 dia(s) 8 hora(s) 16 minuto(s) 39 segundo(s)"
+    },
+    {
+     "descricao": "CARNE PATINHO KG",
+     "preco": 51.75,
+     "estabelecimento": "MERCADINHO E ACOUGUE 2 AMIGOS LTDA - ME",
+     "endereco": "ACAETE, NRO 30, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-390",
+     "cep": "69088-390",
+     "ha": "Há 16 hora(s) 52 minuto(s) 5 segundo(s)"
+    },
+    {
+     "descricao": "CARNE PATINHO KG",
+     "preco": 51.99,
+     "estabelecimento": "S VIERA",
+     "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
+     "cep": "69094-210",
+     "ha": "Há 18 hora(s) 55 minuto(s) 33 segundo(s)"
+    },
+    {
+     "descricao": "CARNE PATINHO KG",
+     "preco": 54.99,
+     "estabelecimento": "MERCADINHO ANNE",
+     "endereco": "ANTURIO CRISTALINO, NRO 1987, REDENCAO, MANAUS-AM, CEP 69047-042",
+     "cep": "69047-042",
+     "ha": "Há 11 hora(s) 15 minuto(s) 15 segundo(s)"
+    },
+    {
+     "descricao": "CARNE BOV.BIFE PATINHO - KG",
+     "preco": 59.98,
+     "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+     "endereco": "ADALBERTO VALE, NRO 649, BETANIA, MANAUS-AM, CEP 69073-040",
+     "cep": "69073-040",
+     "ha": "Há 5 dia(s) 11 hora(s) 25 minuto(s) 32 segundo(s)"
+    },
+    {
+     "descricao": "PATINHO RED - CARNE BOV RESF (JK) - 1X1KG",
+     "preco": 75.99,
+     "estabelecimento": "BOUTIQUE JK PREMIUM",
+     "endereco": "CORONEL TEIXEIRA, NRO 9555, PONTA NEGRA, LOJA 11, MANAUS-AM, CEP 69037-000",
+     "cep": "69037-000",
+     "ha": "Há 13 hora(s) 12 minuto(s) 59 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "picanha kg",
+   "resultados": [
+    {
+     "descricao": "CARNE PICANHA B KG",
+     "preco": 49.99,
+     "estabelecimento": "S VIERA",
+     "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
+     "cep": "69094-210",
+     "ha": "Há 3 dia(s) 20 hora(s) 8 minuto(s) 23 segundo(s)"
+    },
+    {
+     "descricao": "PICANHA FATIADA KG",
+     "preco": 58.0,
+     "estabelecimento": "HIPER SACOLAO II",
+     "endereco": "CEL FERREIRA DE ARAUJO, NRO 452, PETROPOLIS, MANAUS-AM, CEP 69063-000",
+     "cep": "69063-000",
+     "ha": "Há 5 dia(s) 22 hora(s) 59 minuto(s) 41 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "bacalhau",
+   "resultados": []
+  },
+  {
+   "busca": "camarão",
+   "resultados": []
+  },
+  {
+   "busca": "sabão em pó",
+   "resultados": [
+    {
+     "descricao": "SABAO EM PO ESPUMIL FLORES 400G",
+     "preco": 1.5,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "BRASIL, NRO 36, COMPENSA, LETRA A, MANAUS-AM, CEP 69036-110",
+     "cep": "69036-110",
+     "ha": "Há 3 dia(s) 16 hora(s) 28 minuto(s) 17 segundo(s)"
+    },
+    {
+     "descricao": "SABAO EM PO AJU 400G",
+     "preco": 1.69,
+     "estabelecimento": "MERCADINHO VERONA",
+     "endereco": "OSCAR BOREL, NRO 233, COMPENSA, MANAUS-AM, CEP 69035-210",
+     "cep": "69035-210",
+     "ha": "Há 12 hora(s) 48 minuto(s) 6 segundo(s)"
+    },
+    {
+     "descricao": "SABAO EM PO ALIADO 400G",
+     "preco": 1.75,
+     "estabelecimento": "COMERCIAL LIMA",
+     "endereco": "GIRUA, NRO 30, CIDADE NOVA, LOTEAMENTO RIACHO DO, MANAUS-AM, CEP 69095-187",
+     "cep": "69095-187",
+     "ha": "Há 3 dia(s) 20 hora(s) 28 minuto(s) 4 segundo(s)"
+    },
+    {
+     "descricao": "SABAO EM PO GUARANI SH 400G",
+     "preco": 1.8,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 22 hora(s) 21 minuto(s) 49 segundo(s)"
+    },
+    {
+     "descricao": "SABAO EM PO ABSOLUTO 400",
+     "preco": 1.99,
+     "estabelecimento": "MERCADO IDEAL",
+     "endereco": "GIRONDA, NRO 13, CIDADE NOVA, MANAUS-AM, CEP 69095-173",
+     "cep": "69095-173",
+     "ha": "Há 1 dia(s) 22 hora(s) 29 minuto(s) 40 segundo(s)"
+    },
+    {
+     "descricao": "SABAO PO ABSOL 400G",
+     "preco": 1.99,
+     "estabelecimento": "HIPER SACOLAO II",
+     "endereco": "CEL FERREIRA DE ARAUJO, NRO 452, PETROPOLIS, MANAUS-AM, CEP 69063-000",
+     "cep": "69063-000",
+     "ha": "Há 1 dia(s) 23 hora(s) 50 segundo(s)"
+    },
+    {
+     "descricao": "SABAO EM PO ESPUMIL 400G",
+     "preco": 1.99,
+     "estabelecimento": "COMERCIAL SAO MARCOS",
+     "endereco": "CENTRAL, NRO 725, PLANALTO, B CONJ AJURICABA, MANAUS-AM, CEP 69046-000",
+     "cep": "69046-000",
+     "ha": "Há 2 dia(s) 13 hora(s) 5 minuto(s) 3 segundo(s)"
+    },
+    {
+     "descricao": "SABAO PO SACHET ESPUMIL 400G FLORES",
+     "preco": 2.0,
+     "estabelecimento": "SERVE LAR",
+     "endereco": "ARAPOTI, NRO 168, CIDADE NOVA, CONJUNTO MANOA, MANAUS-AM, CEP 69090-783",
+     "cep": "69090-783",
+     "ha": "Há 16 hora(s) 5 minuto(s) 46 segundo(s)"
+    },
+    {
+     "descricao": "SABAO PO AJU 400G",
+     "preco": 2.0,
+     "estabelecimento": "MERCADINHO VITORIA",
+     "endereco": "MIGUEL RIBAS, NRO 164, SANTO ANTONIO, LETRA B, MANAUS-AM, CEP 69029-070",
+     "cep": "69029-070",
+     "ha": "Há 22 hora(s) 40 minuto(s) 29 segundo(s)"
+    },
+    {
+     "descricao": "SABAO PO ESPUMIL FLORES 500G",
+     "preco": 2.0,
+     "estabelecimento": "MERCADINHO PONTO CERTO",
+     "endereco": "TAMBAU, NRO 348, CIDADE NOVA, VALE DO SINAI, MANAUS-AM, CEP 69090-704",
+     "cep": "69090-704",
+     "ha": "Há 2 dia(s) 16 hora(s) 4 minuto(s) 50 segundo(s)"
+    },
+    {
+     "descricao": "SABAO EM PO DONA ZENY LAVANDA 400G",
+     "preco": 2.0,
+     "estabelecimento": "CASA DE CARNE SOPHIA",
+     "endereco": "JORGE BIVAQUA, NRO 24, JAPIIM, MANAUS-AM, CEP 69078-100",
+     "cep": "69078-100",
+     "ha": "Há 4 dia(s) 15 hora(s) 28 minuto(s) 21 segundo(s)"
+    },
+    {
+     "descricao": "SABAO PO ESPULMIL 40",
+     "preco": 2.25,
+     "estabelecimento": "MERCADINHO DA FAMILIA",
+     "endereco": "CANACARI, NRO 301, LIRIO DO VALE, QUADRA 45 LOTE 71, MANAUS-AM, CEP 69038-293",
+     "cep": "69038-293",
+     "ha": "Há 21 hora(s) 25 minuto(s) 6 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "manteiga",
+   "resultados": []
+  },
+  {
+   "busca": "pão francês",
+   "resultados": [
+    {
+     "descricao": "PAO MINI FRANCES (UND)",
+     "preco": 0.45,
+     "estabelecimento": "LINDOPAN",
+     "endereco": "SILVA RAMOS, NRO 2616, CENTRO, MANAUS-AM, CEP 69025-030",
+     "cep": "69025-030",
+     "ha": "Há 16 hora(s) 59 minuto(s) 24 segundo(s)"
+    },
+    {
+     "descricao": "PAO DA CASA FRANCES",
+     "preco": 0.65,
+     "estabelecimento": "MERCADINHO BRASIL",
+     "endereco": "BARAO DE SAO DOMINGOS, NRO 61, CENTRO, MANAUS-AM, CEP 69005-010",
+     "cep": "69005-010",
+     "ha": "Há 11 minuto(s) 52 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES UND REVENDA",
+     "preco": 0.7,
+     "estabelecimento": "PANIFICADORA E CONFEITARIA SERPAN",
+     "endereco": "CORONEL MONTEIRO TAPAJOS, NRO 34, CIDADE NOVA, BOX C9, MANAUS-AM, CEP 69094-260",
+     "cep": "69094-260",
+     "ha": "Há 37 minuto(s) 44 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES DE 50 G",
+     "preco": 0.8,
+     "estabelecimento": "PANIFICADORA FRUTA PAO",
+     "endereco": "1, ADRIANOPOLIS, CENTRO COML BEA ICA LOJA 1 E, MANAUS-AM, CEP 69053-590",
+     "cep": "69053-590",
+     "ha": "Há 2 minuto(s) 48 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES UNID 004384 (DIVERSOS)",
+     "preco": 0.85,
+     "estabelecimento": "PANIFICADORA CRISTAL LTDA EPP",
+     "endereco": "AMERICO ANTONY, NRO 369, JAPIIM, CONJ. RESIDENCIAL 31, MANAUS-AM, CEP 69076-810",
+     "cep": "69076-810",
+     "ha": "Há 35 minuto(s) 22 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES UN",
+     "preco": 0.85,
+     "estabelecimento": "PANIFICADORA E CONFEITARIA TROPICAL LTDA",
+     "endereco": "BENJAMIN CONSTANT, NRO 184, PETROPOLIS, MANAUS-AM, CEP 69063-010",
+     "cep": "69063-010",
+     "ha": "Há 16 hora(s) 29 minuto(s) 11 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES (UNID)",
+     "preco": 0.85,
+     "estabelecimento": "PANIFICADORA EMPORIO DO PAO",
+     "endereco": "J, NRO 36, PARQUE 10, CONJ ELDORADO, MANAUS-AM, CEP 69050-250",
+     "cep": "69050-250",
+     "ha": "Há 3 dia(s) 21 hora(s) 43 minuto(s) 46 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES",
+     "preco": 1.0,
+     "estabelecimento": "MERCADINHO E PANIFICADORA ARAUJO",
+     "endereco": "PINDARO, NRO 275, SAO JOSE OPERARIO, MANAUS-AM, CEP 69085-210",
+     "cep": "69085-210",
+     "ha": "Há 2 minuto(s) 5 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES",
+     "preco": 1.0,
+     "estabelecimento": "PANIFICADORA ELDORADO",
+     "endereco": "JULIO CESAR, NRO 1, PARQUE 10 DE NOVEMBRO, CJ ELDORADO, MANAUS-AM, CEP 69050-180",
+     "cep": "69050-180",
+     "ha": "Há 12 hora(s) 42 minuto(s) 34 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES UND",
+     "preco": 1.0,
+     "estabelecimento": "MERCADINHO CAVALCANTE",
+     "endereco": "JOAQUIM NABUCO, NRO 442, CENTRO, PAVMTO TERREO, MANAUS-AM, CEP 69005-080",
+     "cep": "69005-080",
+     "ha": "Há 13 hora(s) 55 minuto(s) 47 segundo(s)"
+    },
+    {
+     "descricao": "MINI PAO FRANCES UN .",
+     "preco": 1.0,
+     "estabelecimento": "PANIFICADORA ELISA",
+     "endereco": "JORNALISTA HUMBERTO CALDERARO FILHO, NRO 20, ADRIANOPOLIS, MANAUS-AM, CEP 69057-015",
+     "cep": "69057-015",
+     "ha": "Há 14 hora(s) 39 minuto(s) 12 segundo(s)"
+    },
+    {
+     "descricao": "PAO FRANCES REVENDA",
+     "preco": 1.0,
+     "estabelecimento": "PANIFICADORA E CONFEITARIA SERPAN",
+     "endereco": "EPHIGENIO SALLES, NRO 2300, ALEIXO, BOULEVARD MUNDI ST COM - 1 LOJA A002, MANAUS-AM, CEP 69060-020",
+     "cep": "69060-020",
+     "ha": "Há 1 dia(s) 15 hora(s) 35 minuto(s) 25 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "batata kg",
+   "resultados": [
+    {
+     "descricao": "BATATA CARA KG",
+     "preco": 1.69,
+     "estabelecimento": "JRNS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
+     "endereco": "CODAJAS, NRO 1441, PRACA 14 DE JANEIRO, MANAUS-AM, CEP 69020-515",
+     "cep": "69020-515",
+     "ha": "Há 3 dia(s) 20 hora(s) 22 minuto(s) 43 segundo(s)"
+    },
+    {
+     "descricao": "BATATA PORTUGUESA KG",
+     "preco": 2.2,
+     "estabelecimento": "MERCADINHO LD",
+     "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
+     "cep": "69035-810",
+     "ha": "Há 5 dia(s) 9 hora(s) 47 minuto(s) 2 segundo(s)"
+    },
+    {
+     "descricao": "BATATA PORTUGUESA COMUM PCTE - KG",
+     "preco": 3.98,
+     "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+     "endereco": "ADALBERTO VALE, NRO 649, BETANIA, MANAUS-AM, CEP 69073-040",
+     "cep": "69073-040",
+     "ha": "Há 2 dia(s) 20 hora(s) 35 minuto(s) 49 segundo(s)"
+    },
+    {
+     "descricao": "BATATA PORT ESCOVADA KG - V",
+     "preco": 4.99,
+     "estabelecimento": "SUPERATACADO NOVA ERA - COMPENSA",
+     "endereco": "BRASIL, NRO 2610, SANTO ANTONIO, MANAUS-AM, CEP 69029-040",
+     "cep": "69029-040",
+     "ha": "Há 3 dia(s) 11 hora(s) 9 minuto(s) 58 segundo(s)"
+    },
+    {
+     "descricao": "BALANA A DE USO DOMA ST. P/ PESSOAS E COZINHA CAPACID. MA X.: 10KG C/ 2 BATERIAS 1.5V TIPO AAA E MAN",
+     "preco": 5.0,
+     "estabelecimento": "ALISSON PRESENTES",
+     "endereco": "QUINTINO BOCAIUVA, NRO 143, CENTRO, SALA 02, MANAUS-AM, CEP 69005-110",
+     "cep": "69005-110",
+     "ha": "Há 1 dia(s) 18 hora(s) 50 minuto(s) 39 segundo(s)"
+    },
+    {
+     "descricao": "BATATA ESCOVADA KG",
+     "preco": 5.99,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "MAX TEIXEIRA, NRO 3511, CIDADE NOVA, LOTE 15, MANAUS-AM, CEP 69090-002",
+     "cep": "69090-002",
+     "ha": "Há 1 dia(s) 11 hora(s) 34 minuto(s) 47 segundo(s)"
+    },
+    {
+     "descricao": "BATATA PROMOCAO KG",
+     "preco": 5.99,
+     "estabelecimento": "MERCADINHO VALE DO SOL",
+     "endereco": "ANIBAL MELO, NRO 58, PETROPOLIS, CONJ JD PETROPOLIS, MANAUS-AM, CEP 69067-332",
+     "cep": "69067-332",
+     "ha": "Há 1 dia(s) 19 hora(s) 30 minuto(s) 31 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "tomate kg",
+   "resultados": [
+    {
+     "descricao": "TOMATE KG",
+     "preco": 1.96,
+     "estabelecimento": "MERCADINHO LD",
+     "endereco": "SAGRE, NRO 17, COMPENSA, MANAUS-AM, CEP 69035-810",
+     "cep": "69035-810",
+     "ha": "Há 5 dia(s) 11 hora(s) 20 segundo(s)"
+    },
+    {
+     "descricao": "TOMATE REGIONAL KG 42722",
+     "preco": 7.5,
+     "estabelecimento": "EVOLUCAO VARIEDADES & SERVICOS",
+     "endereco": "EULALIO CHAVES, NRO 152, JAPIIM I, CASA 2, MANAUS-AM, CEP 69078-260",
+     "cep": "69078-260",
+     "ha": "Há 9 minuto(s) 3 segundo(s)"
+    },
+    {
+     "descricao": "TOMATE KG PROMOCIONAL",
+     "preco": 8.99,
+     "estabelecimento": "MERCADINHO VALE DO SOL",
+     "endereco": "ANIBAL MELO, NRO 58, PETROPOLIS, CONJ JD PETROPOLIS, MANAUS-AM, CEP 69067-332",
+     "cep": "69067-332",
+     "ha": "Há 4 dia(s) 18 hora(s) 11 minuto(s) 39 segundo(s)"
+    },
+    {
+     "descricao": "TOMATE CEREJA KG",
+     "preco": 9.99,
+     "estabelecimento": "SUPERMERCADO ITALIA",
+     "endereco": "LEAO DE JUDA, NRO 262, ALVORADA, MANAUS-AM, CEP 69042-833",
+     "cep": "69042-833",
+     "ha": "Há 1 dia(s) 18 hora(s) 38 minuto(s) 20 segundo(s)"
+    },
+    {
+     "descricao": "TOMATE CRFO KG",
+     "preco": 10.79,
+     "estabelecimento": "CARREFOUR",
+     "endereco": "PEDRO TEIXEIRA, NRO 241, DOM PEDRO I, MANAUS-AM, CEP 69040-000",
+     "cep": "69040-000",
+     "ha": "Há 9 hora(s) 35 minuto(s) 33 segundo(s)"
+    },
+    {
+     "descricao": "TOMATE KG",
+     "preco": 11.99,
+     "estabelecimento": "MERCADINHO FREITAS",
+     "endereco": "GABRIEL GONCALVES, NRO 20, ALEIXO, TERREO, MANAUS-AM, CEP 69060-010",
+     "cep": "69060-010",
+     "ha": "Há 10 hora(s) 56 minuto(s) 28 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "banana",
+   "resultados": []
+  },
+  {
+   "busca": "farinha de trigo 1kg",
+   "resultados": [
+    {
+     "descricao": "FARINHA TRIGO TRIGOLAR ESP C FERM 1KG",
+     "preco": 3.99,
+     "estabelecimento": "DISTRIBUIDORA BANDEIRANTE",
+     "endereco": "CEL TEIXEIRA, NRO 7687, NOVA ESPERANCA, MANAUS-AM, CEP 69037-000",
+     "cep": "69037-000",
+     "ha": "Há 8 hora(s) 2 minuto(s) 42 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR C FERM 1KG",
+     "preco": 4.49,
+     "estabelecimento": "J A GOMES ALIMENTOS LTDA",
+     "endereco": "AUTAZ MIRIM, NRO 114, SAO JOSE OPERARIO, LJ D1 SHOP GRAN CIRCULAR, MANAUS-AM, CEP 69085-000",
+     "cep": "69085-000",
+     "ha": "Há 3 dia(s) 9 hora(s) 30 minuto(s) 21 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR S FERM 1KG",
+     "preco": 4.49,
+     "estabelecimento": "MEDEIROS COMERCIO DE ALIMENTOS LTDA - ME",
+     "endereco": "TORQUATO TAPAJOS, NRO 5200, FLORES, G, MANAUS-AM, CEP 69058-830",
+     "cep": "69058-830",
+     "ha": "Há 3 dia(s) 9 hora(s) 38 minuto(s) 17 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR S/FERM 1KG - 1X1KG",
+     "preco": 4.5,
+     "estabelecimento": "AVISTAO DISTRIBUIDORA",
+     "endereco": "AMERICO ALVAREZ, NRO 597, JAPIIM, MANAUS-AM, CEP 69078-560",
+     "cep": "69078-560",
+     "ha": "Há 2 dia(s) 20 hora(s) 43 minuto(s) 11 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO SEM FERMENTO MIRELLA 1KG",
+     "preco": 4.59,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "CONSTANTINO NERY, NRO 1360, SAO GERALDO, MANAUS-AM, CEP 69050-000",
+     "cep": "69050-000",
+     "ha": "Há 10 hora(s) 46 minuto(s) 2 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA TRIGO TRIGOLAR 1KG",
+     "preco": 4.69,
+     "estabelecimento": "SUPERATACADO NOVA ERA",
+     "endereco": "TORQUATO TAPAJOS, NRO 2871, DA PAZ, LOJA A, MANAUS-AM, CEP 69048-010",
+     "cep": "69048-010",
+     "ha": "Há 1 dia(s) 18 hora(s) 4 minuto(s) 20 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA TRIGO TRIGOLAR 1KG S/FERMENTO",
+     "preco": 4.99,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 11 hora(s) 10 minuto(s) 50 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR C/FERMENTO 1KG",
+     "preco": 4.99,
+     "estabelecimento": "MERCADINHO E ACOUGUE 2 AMIGOS LTDA - ME",
+     "endereco": "ACAETE, NRO 30, JORGE TEIXEIRA, MANAUS-AM, CEP 69088-390",
+     "cep": "69088-390",
+     "ha": "Há 14 hora(s) 35 minuto(s) 26 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO DONA MARIA SEM FERMENTO 1KG",
+     "preco": 4.99,
+     "estabelecimento": "MERCADINHO BRASIL",
+     "endereco": "BARAO DE SAO DOMINGOS, NRO 61, CENTRO, MANAUS-AM, CEP 69005-010",
+     "cep": "69005-010",
+     "ha": "Há 23 hora(s) 40 minuto(s) 48 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR S FERMENTO 1KG",
+     "preco": 5.19,
+     "estabelecimento": "SUPER VIDAL",
+     "endereco": "FRANCISCO QUEIROZ, NRO 410, CIDADE NOVA, MANAUS-AM, CEP 69090-741",
+     "cep": "69090-741",
+     "ha": "Há 1 dia(s) 10 hora(s) 34 minuto(s) 45 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR ESPECIAL 1KG",
+     "preco": 5.25,
+     "estabelecimento": "MAFRA COMERCIAL",
+     "endereco": "CURIO, NRO 48, CIDADE NOVA, QD 58 CJ CN ET 1, MANAUS-AM, CEP 69095-060",
+     "cep": "69095-060",
+     "ha": "Há 1 dia(s) 9 hora(s) 24 minuto(s) 18 segundo(s)"
+    },
+    {
+     "descricao": "FARINHA DE TRIGO TRIGOLAR S FERMENTO 1KG",
+     "preco": 5.29,
+     "estabelecimento": "SUPERMERCADO RESENDE",
+     "endereco": "ALMERON CAMINHA, NRO 130, PETROPOLIS, MANAUS-AM, CEP 69067-200",
+     "cep": "69067-200",
+     "ha": "Há 9 hora(s) 41 minuto(s) 21 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "papel higiênico",
+   "resultados": [
+    {
+     "descricao": "PAPEL HIGIENICO CELUS UND",
+     "preco": 0.99,
+     "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+     "endereco": "CAMPOS BRAVOS, NRO 1868, REDENCAO, B, MANAUS-AM, CEP 69047-130",
+     "cep": "69047-130",
+     "ha": "Há 3 minuto(s) 23 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO CELU",
+     "preco": 0.99,
+     "estabelecimento": "MERCADINHO E ACOUGUE BOM PRECO",
+     "endereco": "ANTENOR CAVALCANTE, NRO 120, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-021",
+     "cep": "69084-021",
+     "ha": "Há 1 dia(s) 18 hora(s) 29 minuto(s) 21 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO CELUS UNITARIO",
+     "preco": 0.99,
+     "estabelecimento": "MERCADINHO E PANIFICADORA ARAUJO",
+     "endereco": "PINDARO, NRO 275, SAO JOSE OPERARIO, MANAUS-AM, CEP 69085-210",
+     "cep": "69085-210",
+     "ha": "Há 3 dia(s) 18 hora(s) 11 minuto(s) 28 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO QUERIDINHO UNIDADE",
+     "preco": 1.0,
+     "estabelecimento": "MERCANTIL AM",
+     "endereco": "H, NRO 1, ARMANDO MENDES, MANAUS-AM, CEP 69089-120",
+     "cep": "69089-120",
+     "ha": "Há 11 hora(s) 1 minuto(s) 28 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO 25CM X 10 CM",
+     "preco": 1.0,
+     "estabelecimento": "CASA DE CARNE SOPHIA",
+     "endereco": "JORGE BIVAQUA, NRO 24, JAPIIM, MANAUS-AM, CEP 69078-100",
+     "cep": "69078-100",
+     "ha": "Há 1 dia(s) 44 minuto(s) 21 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO CELUS 1UND",
+     "preco": 1.0,
+     "estabelecimento": "PANIFICADORA MAUA E MERCADINHO SUPER NETO",
+     "endereco": "ARICA, NRO 67, MAUAZINHO, MANAUS-AM, CEP 69075-771",
+     "cep": "69075-771",
+     "ha": "Há 1 dia(s) 10 hora(s) 20 minuto(s) 11 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO QUERIDINHO 25MTS",
+     "preco": 1.0,
+     "estabelecimento": "MERCADINHO E ACOUGUE OLIVEIRA",
+     "endereco": "BEIRA RIO, NRO 223, COROADO, MANAUS-AM, CEP 69082-660",
+     "cep": "69082-660",
+     "ha": "Há 2 dia(s) 21 hora(s) 43 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO QUER",
+     "preco": 1.0,
+     "estabelecimento": "MERCADINHO DA FAMILIA",
+     "endereco": "CANACARI, NRO 301, LIRIO DO VALE, QUADRA 45 LOTE 71, MANAUS-AM, CEP 69038-293",
+     "cep": "69038-293",
+     "ha": "Há 3 dia(s) 19 hora(s) 29 minuto(s) 9 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO CELUS 1UND",
+     "preco": 1.0,
+     "estabelecimento": "COMERCIAL DONA JOSEFA",
+     "endereco": "TEOFILO DIAS, NRO 175, COMPENSA I, MANAUS-AM, CEP 69036-100",
+     "cep": "69036-100",
+     "ha": "Há 5 dia(s) 23 hora(s) 52 minuto(s) 4 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO QUER",
+     "preco": 1.05,
+     "estabelecimento": "SUPER POPULAR",
+     "endereco": "OSCAR BOREL, NRO 52, COMPENSA, CASA A, MANAUS-AM, CEP 69035-210",
+     "cep": "69035-210",
+     "ha": "Há 20 hora(s) 55 minuto(s) 26 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO CELUS 1UN",
+     "preco": 2.0,
+     "estabelecimento": "ILHA GELADA MAX",
+     "endereco": "MAX TEIXEIRA, NRO 999, COL S ANTONIO, LOJA 1, MANAUS-AM, CEP 69093-770",
+     "cep": "69093-770",
+     "ha": "Há 23 hora(s) 18 minuto(s) 39 segundo(s)"
+    },
+    {
+     "descricao": "PAPEL HIGIENICO GIRA",
+     "preco": 2.99,
+     "estabelecimento": "MERCEARIA STEFANIE",
+     "endereco": "URUCUM, NRO 91, COROADO, IV MONTE SIAO, MANAUS-AM, CEP 69082-690",
+     "cep": "69082-690",
+     "ha": "Há 11 hora(s) 7 minuto(s) 40 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "detergente",
+   "resultados": [
+    {
+     "descricao": "DETERGENTE LIMAO FC 500ML",
+     "preco": 1.69,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "DOS ANDRADAS, NRO 607, CENTRO, MANAUS-AM, CEP 69005-180",
+     "cep": "69005-180",
+     "ha": "Há 15 hora(s) 38 minuto(s) 33 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE FC CLEAR PET 500ML (24)",
+     "preco": 1.75,
+     "estabelecimento": "ATACADAO NALIN",
+     "endereco": "ALEXANDRE MAGNO, NRO 22, PARQUE 10 DE NOVEMBRO, QD I, LT PQ SHANGRILA 4, MANAUS-AM, CEP 69054-723",
+     "cep": "69054-723",
+     "ha": "Há 1 dia(s) 17 hora(s) 28 minuto(s) 40 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE LIQ CLEAN 500ML INVICTO",
+     "preco": 1.95,
+     "estabelecimento": "WALDIR FERREIRA MERCEARIA",
+     "endereco": "CAMPO GRANDE, NRO 435, REDENCAO, MANAUS-AM, CEP 69047-000",
+     "cep": "69047-000",
+     "ha": "Há 13 hora(s) 1 minuto(s) 7 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE FC NEUTRO 500ML - UN",
+     "preco": 1.99,
+     "estabelecimento": "CN SUPERMERCADO",
+     "endereco": "MARIA ANDRADE, NRO 739, SAO LAZARO, MANAUS-AM, CEP 69073-010",
+     "cep": "69073-010",
+     "ha": "Há 17 hora(s) 59 minuto(s) 53 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE CONTIGO MACA 500ML",
+     "preco": 1.99,
+     "estabelecimento": "FREITAS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
+     "endereco": "DEOCLECIO SOARES DE OLIVEIRA, NRO 14, ARMANDO MENDES, MANAUS-AM, CEP 69089-235",
+     "cep": "69089-235",
+     "ha": "Há 21 hora(s) 8 minuto(s) 2 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE TOPAZIO",
+     "preco": 1.99,
+     "estabelecimento": "MERCADINHO VALE DO SOL",
+     "endereco": "ANIBAL MELO, NRO 58, PETROPOLIS, CONJ JD PETROPOLIS, MANAUS-AM, CEP 69067-332",
+     "cep": "69067-332",
+     "ha": "Há 2 dia(s) 9 hora(s) 54 minuto(s) 50 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE FC CLEAR 500ML",
+     "preco": 1.99,
+     "estabelecimento": "MERCADINHO ANNE",
+     "endereco": "ANTURIO CRISTALINO, NRO 1987, REDENCAO, MANAUS-AM, CEP 69047-042",
+     "cep": "69047-042",
+     "ha": "Há 2 dia(s) 22 hora(s) 34 minuto(s) 30 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE FC CLEAR PET 500ML",
+     "preco": 1.99,
+     "estabelecimento": "CASA DOS DESCARTAVEIS",
+     "endereco": "TOBIAS BARRETO, NRO 777, COMPENSA, B, MANAUS-AM, CEP 69030-020",
+     "cep": "69030-020",
+     "ha": "Há 4 dia(s) 18 hora(s) 23 minuto(s) 59 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE OI LIMAO 500ML",
+     "preco": 2.0,
+     "estabelecimento": "PANIFICADORA MAUA E MERCADINHO SUPER NETO",
+     "endereco": "ARICA, NRO 67, MAUAZINHO, MANAUS-AM, CEP 69075-771",
+     "cep": "69075-771",
+     "ha": "Há 23 hora(s) 12 minuto(s) 6 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE TOPAZIO C",
+     "preco": 2.0,
+     "estabelecimento": "MERCADINHO SAO JORGE",
+     "endereco": "PAULO EDUARDO DE LIMA, NRO 1105, NOVA CIDADE, LT 1-B, MANAUS-AM, CEP 69095-670",
+     "cep": "69095-670",
+     "ha": "Há 23 hora(s) 19 minuto(s) 18 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE HIPER PLUS",
+     "preco": 2.0,
+     "estabelecimento": "MERCADINHO COPACABANA",
+     "endereco": "PROF OTAVIO PIRES, NRO 221, ALVORADA, MANAUS-AM, CEP 69042-060",
+     "cep": "69042-060",
+     "ha": "Há 1 dia(s) 21 hora(s) 32 minuto(s) 4 segundo(s)"
+    },
+    {
+     "descricao": "DETERGENTE GUAMA 500ML COCO",
+     "preco": 2.0,
+     "estabelecimento": "MERCADINHO CATARINENSE",
+     "endereco": "IRMA CREUZA COELHO, NRO 71, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-070",
+     "cep": "69084-070",
+     "ha": "Há 3 dia(s) 20 hora(s) 38 minuto(s) 1 segundo(s)"
+    }
+   ]
+  },
+  {
+   "busca": "sal 1kg",
+   "resultados": [
+    {
+     "descricao": "SAL RN GROSSO 1KG",
+     "preco": 0.99,
+     "estabelecimento": "SUPERMERCADO RESENDE",
+     "endereco": "ALMERON CAMINHA, NRO 130, PETROPOLIS, MANAUS-AM, CEP 69067-200",
+     "cep": "69067-200",
+     "ha": "Há 13 hora(s) 26 minuto(s) 7 segundo(s)"
+    },
+    {
+     "descricao": "SAL MIMOSAL FINO 1KG - FD",
+     "preco": 1.17,
+     "estabelecimento": "BONNA VITTA MAXXI",
+     "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO II FUNDOSDO IMOVEL, MANAUS-AM, CEP 69058-830",
+     "cep": "69058-830",
+     "ha": "Há 1 dia(s) 13 hora(s) 9 minuto(s) 43 segundo(s)"
+    },
+    {
+     "descricao": "SAL MOIDO VENEZA 1KG",
+     "preco": 1.25,
+     "estabelecimento": "FREITAS COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
+     "endereco": "DEOCLECIO SOARES DE OLIVEIRA, NRO 14, ARMANDO MENDES, MANAUS-AM, CEP 69089-235",
+     "cep": "69089-235",
+     "ha": "Há 10 hora(s) 58 minuto(s) 34 segundo(s)"
+    },
+    {
+     "descricao": "SAL MOIDO VENEZA 1KG",
+     "preco": 1.25,
+     "estabelecimento": "SUPERMERCADO BAHIA",
+     "endereco": "CARAPIA, NRO 31, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-556",
+     "cep": "69086-556",
+     "ha": "Há 12 hora(s) 17 minuto(s) 47 segundo(s)"
+    },
+    {
+     "descricao": "SAL MOIDO CAICARA 1KG",
+     "preco": 1.29,
+     "estabelecimento": "SUPERMERCADOS DB",
+     "endereco": "NOEL NUTELS, NRO 1762, CIDADE NOVA, MANAUS-AM, CEP 69093-770",
+     "cep": "69093-770",
+     "ha": "Há 10 hora(s) 45 minuto(s) 44 segundo(s)"
+    },
+    {
+     "descricao": "SAL POTIGUAR MOIDO IODADO 1KG",
+     "preco": 1.29,
+     "estabelecimento": "QUEIROZ",
+     "endereco": "CONSTANTINO NERY, NRO 1360, SAO GERALDO, MANAUS-AM, CEP 69050-000",
+     "cep": "69050-000",
+     "ha": "Há 12 hora(s) 10 minuto(s) 54 segundo(s)"
+    },
+    {
+     "descricao": "SAL MOIDO POTIGUAR 1KG",
+     "preco": 1.49,
+     "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+     "endereco": "CAMPOS BRAVOS, NRO 1868, REDENCAO, B, MANAUS-AM, CEP 69047-130",
+     "cep": "69047-130",
+     "ha": "Há 9 hora(s) 47 minuto(s) 34 segundo(s)"
+    },
+    {
+     "descricao": "SAL P CHURRASCO SOSAL MARINHO 1KG GROSSO",
+     "preco": 1.49,
+     "estabelecimento": "S VIERA",
+     "endereco": "RAYOL DOS SANTOS, NRO 47, CIDADE NOVA, ET 2 (NUCLEO 3), MANAUS-AM, CEP 69094-210",
+     "cep": "69094-210",
+     "ha": "Há 4 dia(s) 18 hora(s) 47 minuto(s) 7 segundo(s)"
+    },
+    {
+     "descricao": "SAL POTIGUAR MOIDO 1KG",
+     "preco": 1.5,
+     "estabelecimento": "CENTRAL DO PADEIRO",
+     "endereco": "SILVES, NRO 1071, CRESPO, LOJA 02, MANAUS-AM, CEP 69073-175",
+     "cep": "69073-175",
+     "ha": "Há 13 hora(s) 38 minuto(s) 19 segundo(s)"
+    },
+    {
+     "descricao": "SAL POTIGUAR 1KG",
+     "preco": 1.5,
+     "estabelecimento": "T M CARVALHO DA SILVA",
+     "endereco": "143, NRO 5, CIDADE NOVA, NUCLEO 9, MANAUS-AM, CEP 69097-720",
+     "cep": "69097-720",
+     "ha": "Há 16 hora(s) 38 minuto(s) 58 segundo(s)"
+    },
+    {
+     "descricao": "SAL FINO DE COZINHA 1KG",
+     "preco": 1.5,
+     "estabelecimento": "MERCEARIA CERDEIRA",
+     "endereco": "135, NRO 19, CIDADE NOVA, NUC 13, MANAUS-AM, CEP 69094-730",
+     "cep": "69094-730",
+     "ha": "Há 18 hora(s) 45 minuto(s) 37 segundo(s)"
+    },
+    {
+     "descricao": "SAL 1KG",
+     "preco": 1.5,
+     "estabelecimento": "MERCARDINHO JESUS ME DEU",
+     "endereco": "FRANCISCO FREITAS, NRO 14, COL S ANTONIO, MANAUS-AM, CEP 69093-260",
+     "cep": "69093-260",
+     "ha": "Há 1 dia(s) 19 hora(s) 40 minuto(s) 58 segundo(s)"
+    }
+   ]
+  }
+ ]
 }
