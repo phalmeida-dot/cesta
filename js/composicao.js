@@ -376,6 +376,17 @@ export function apresentar(ficha, { liquido = false } = {}) {
   };
 }
 
+export function temIngredientesConfiaveis(ficha) {
+  if (!ficha) return false;
+  const vista = apresentar(ficha);
+  return Boolean(vista.ingredientes && vista.ingredientes.trim().length >= 10);
+}
+
+export function ehSeguroParaDieta(ficha, tipo) {
+  if (!temIngredientesConfiaveis(ficha)) return false;
+  return !temAlergeno(ficha, tipo);
+}
+
 export function temAlergeno(ficha, tipo) {
   if (!ficha) return false;
   const vista = apresentar(ficha);

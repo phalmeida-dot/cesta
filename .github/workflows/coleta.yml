@@ -1,18 +1,15 @@
 name: Coleta diária
 
-# 09:00 UTC = 05:00 em Manaus (UTC−4). A coleta leva cerca de 40 min e
-# termina antes do push externo de data/amazon.json e data/buscapreco.json,
-# por volta das 06:50. O GitHub pode atrasar o cron; o push com rebase
-# cobre esse atraso.
+# 09:17 UTC = 05:17 em Manaus (UTC−4), fora da hora cheia para reduzir atraso do cron.
+# A coleta leva cerca de 40 min. Se alguma fonte falhar ou vier parcial, o job registra
+# aviso claro e abre/atualiza issue de alerta sem perder o catálogo anterior.
 on:
   schedule:
-    - cron: "0 9 * * *"
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: coleta-cesta
@@ -22,6 +19,9 @@ jobs:
   coletar:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -31,6 +31,38 @@ jobs:
         run: pip install -r requirements.txt
       - name: Coletar catálogo
         run: python -m collector
+      - name: Verificar saúde da coleta
+        id: saude
+        run: |
+          python3 - <<'PY'
+          import json, os
+          doc = json.load(open("data/precos.json", encoding="utf-8"))
+          fontes = doc.get("fontes") or {}
+          problemas = []
+          for nome, meta in fontes.items():
+              st = meta.get("status")
+              if st != "ok":
+                  problemas.append(f"- **{nome}**: status `{st}` — {meta.get('erro') or meta.get('aviso') or 'sem detalhe'}")
+          out = os.environ.get("GITHUB_OUTPUT")
+          if out:
+              with open(out, "a", encoding="utf-8") as f:
+                  f.write(f"tem_problema={'true' if problemas else 'false'}\n")
+          if problemas:
+              print("::warning::Fontes com problema na coleta:")
+              for p in problemas:
+                  print(p)
+              with open("alerta_coleta.md", "w", encoding="utf-8") as f:
+                  f.write("A coleta diária detectou problemas em uma ou mais fontes:\n\n" + "\n".join(problemas) + "\n")
+          else:
+              print("Todas as fontes responderam com status ok.")
+          PY
+      - name: Registrar alerta de fonte com problema
+        if: steps.saude.outputs.tem_problema == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --title "Alerta de coleta do Cesta ($(date -u +%Y-%m-%d))" --body-file alerta_coleta.md || true
+          rm -f alerta_coleta.md
       - name: Commit do catálogo
         run: |
           git config user.name "cesta-coleta"
@@ -87,6 +119,12 @@ jobs:
   publicar:
     needs: coletar
     runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-pages-cesta
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

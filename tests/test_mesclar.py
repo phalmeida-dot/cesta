@@ -124,3 +124,41 @@ def test_documento_nao_inventa_mercado_sem_fonte():
     ids = {m["id"] for m in documento["sem_coleta"]}
     assert {"carrefour", "assai", "db", "coema", "baratao"} <= ids
     assert documento["produtos"] == []
+
+
+def test_coleta_parcial_preserva_itens_ausentes():
+    antigos = [
+        {
+            "id": f"ean:7890000000{i:03d}",
+            "nome": f"Produto {i} 1kg",
+            "marca": "Teste",
+            "ean": f"7890000000{i:03d}",
+            "quantidade": 1.0,
+            "unidade": "kg",
+            "ofertas": [{"fonte": "nova_era", "mercado": "nova_era", "preco": 1000 + i, "url": "https://ex", "sku": f"s{i}"}],
+        }
+        for i in range(60)
+    ]
+    anterior = {"produtos": antigos, "fontes": {"nova_era": {"status": "ok", "coletado_em": "2026-12-19T05:00:00-04:00"}}}
+    parcial = [
+        {
+            "fonte": "nova_era",
+            "mercado": "nova_era",
+            "nome": f"Produto {i} 1kg",
+            "marca": "Teste",
+            "ean": f"7890000000{i:03d}",
+            "preco": 10.50,
+            "lista": 10.50,
+            "disponivel": True,
+            "url": "https://ex",
+            "imagem": "",
+            "quantidade": 1.0,
+            "unidade": "kg",
+            "sku": f"s{i}",
+        }
+        for i in range(10)
+    ]
+    doc = mesclar(anterior, [Coleta("nova_era", "ok", parcial)], "2026-12-20T05:00:00-04:00")
+    assert doc["fontes"]["nova_era"]["status"] == "parcial"
+    assert doc["fontes"]["nova_era"]["mantido"] is True
+    assert doc["total_produtos"] == 60

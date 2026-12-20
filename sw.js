@@ -1,4 +1,4 @@
-const CACHE = "cesta-v14";
+const CACHE = "cesta-v15";
 const SHELL = [
   "./",
   "./index.html",
@@ -23,19 +23,27 @@ const SHELL = [
   "./js/emblema.js",
   "./js/frescor.js",
   "./vendor/fuse.min.js",
-  "./vendor/html5-qrcode.min.js",
   "./manifest.webmanifest",
   "./icons/favicon-32.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
-  "./data/precos.json",
   "./data/lojas.json",
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        SHELL.map((url) =>
+          fetch(new Request(url, { cache: "reload" }))
+            .then((res) => (res.ok ? cache.put(url, res) : null))
+            .catch(() => null),
+        ),
+      ),
+    ),
+  );
   self.skipWaiting();
 });
 
@@ -46,16 +54,30 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+function fetchComTimeout(request, ms = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (url.pathname.includes("/data/")) {
+  // Network-first com timeout para dados e shell (HTML/JS/CSS): nunca prende o usuário em versão antiga
+  // e nunca grava resposta 404/5xx por cima de uma cópia boa.
+  if (
+    url.pathname.includes("/data/") ||
+    event.request.mode === "navigate" ||
+    /\.(html|js|css)$/.test(url.pathname)
+  ) {
     event.respondWith(
-      fetch(event.request)
+      fetchComTimeout(event.request, 5000)
         .then((resposta) => {
-          const copia = resposta.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copia));
+          if (resposta && resposta.ok) {
+            const copia = resposta.clone();
+            caches.open(CACHE).then((cache) => cache.put(event.request, copia));
+          }
           return resposta;
         })
         .catch(() => caches.match(event.request)),
@@ -63,7 +85,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Fontes e ícones: stale-while-revalidate
   event.respondWith(
-    caches.match(event.request).then((emCache) => emCache || fetch(event.request)),
+    caches.match(event.request).then((emCache) => {
+      const atualizacao = fetch(event.request)
+        .then((resposta) => {
+          if (resposta && resposta.ok) {
+            const copia = resposta.clone();
+            caches.open(CACHE).then((cache) => cache.put(event.request, copia));
+          }
+          return resposta;
+        })
+        .catch(() => emCache);
+      return emCache || atualizacao;
+    }),
   );
 });

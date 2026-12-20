@@ -8,20 +8,41 @@ export function lerLista() {
     if (!Array.isArray(dados)) return [];
     return dados
       .filter((item) => item && typeof item.id === "string" && Number.isFinite(item.qtd) && item.qtd > 0)
-      .map((item) => ({ id: item.id, qtd: Math.min(99, Math.round(item.qtd)) }));
+      .map((item) => ({
+        id: item.id,
+        qtd: Math.min(99, Math.round(item.qtd)),
+        comprado: Boolean(item.comprado),
+        nome: typeof item.nome === "string" ? item.nome : "",
+      }));
   } catch {
     return [];
   }
 }
 
 export function salvarLista(itens) {
-  localStorage.setItem(CHAVE, JSON.stringify(itens));
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(itens));
+  } catch {
+    /* armazenamento indisponível */
+  }
 }
 
-export function adicionar(id) {
+export function adicionar(id, nome = "") {
   const itens = lerLista();
   if (itens.some((item) => item.id === id)) return itens;
-  itens.push({ id, qtd: 1 });
+  itens.push({ id, qtd: 1, comprado: false, nome });
+  salvarLista(itens);
+  return itens;
+}
+
+export function alternarComprado(id) {
+  const itens = lerLista().map((item) => (item.id === id ? { ...item, comprado: !item.comprado } : item));
+  salvarLista(itens);
+  return itens;
+}
+
+export function limparComprados() {
+  const itens = lerLista().map((item) => ({ ...item, comprado: false }));
   salvarLista(itens);
   return itens;
 }
@@ -173,4 +194,48 @@ export function planos(lista, porId, mercados, distancias = {}) {
   const vencedor = completos[0] || null;
   if (par && vencedor && par.total >= custo(vencedor)) par = null;
   return { ...base, vencedor, par };
+}
+
+
+// Divisão inteligente em até 2 mercados: mostra exatamente quais itens comprar em cada loja
+// e quanto se economiza em relação ao melhor mercado único.
+export function divisaoInteligente(lista, porId, mercados, semOnline = true) {
+  if (!lista?.length) return null;
+  const elegiveis = mercados.filter((m) => !(semOnline && m.online));
+  const comp = compararCesta(lista, porId, elegiveis, semOnline);
+  const melhorUnico = comp.melhorCompleto;
+  let melhorPar = null;
+  for (let i = 0; i < elegiveis.length; i += 1) {
+    for (let j = i + 1; j < elegiveis.length; j += 1) {
+      const a = elegiveis[i];
+      const b = elegiveis[j];
+      let total = 0;
+      let faltam = 0;
+      const itensA = [];
+      const itensB = [];
+      for (const item of lista) {
+        const produto = porId.get(item.id);
+        const oa = ofertaDo(produto, a.id, semOnline);
+        const ob = ofertaDo(produto, b.id, semOnline);
+        if (!oa && !ob) {
+          faltam += 1;
+          continue;
+        }
+        if (oa && (!ob || oa.preco <= ob.preco)) {
+          total += oa.preco * item.qtd;
+          itensA.push({ id: item.id, nome: produto?.nome || item.nome || "Item", qtd: item.qtd, preco: oa.preco });
+        } else {
+          total += ob.preco * item.qtd;
+          itensB.push({ id: item.id, nome: produto?.nome || item.nome || "Item", qtd: item.qtd, preco: ob.preco });
+        }
+      }
+      if (faltam === 0 && itensA.length && itensB.length && (!melhorPar || total < melhorPar.total)) {
+        melhorPar = { a, b, total, itensA, itensB };
+      }
+    }
+  }
+  if (!melhorPar) return null;
+  const economiaVsUnico = melhorUnico ? melhorUnico.total - melhorPar.total : 0;
+  if (melhorUnico && economiaVsUnico <= 0) return null;
+  return { ...melhorPar, melhorUnico, economiaVsUnico };
 }

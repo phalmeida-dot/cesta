@@ -122,8 +122,19 @@ const REDES = [
 ];
 
 const GENERICOS = new Set(
-  "arroz feijao carioca acucar cafe oleo soja leite integral farinha mandioca trigo macarrao espaguete ovo ovos frango congelado carne patinho picanha sabao po manteiga pao frances batata tomate banana sal detergente papel higienico branco branca tipo benef polido refinado moido pacote fardo cx un und kg ml".split(" "),
+  "arroz feijao acucar cafe oleo soja leite farinha mandioca trigo macarrao ovo ovos frango congelado carne sabao po manteiga pao batata tomate banana sal detergente papel higienico tipo benef polido pacote fardo cx un und kg ml pct emb tp1 t1 n1".split(" "),
 );
+
+const VARIEDADES = [
+  ["carioca", "preto", "vermelho", "fradinho", "branco", "rajado", "jalo", "bolinha"],
+  ["parboilizado", "parb", "branco", "integral", "arboreo", "japones", "agulhinha"],
+  ["integral", "desnatado", "semidesnatado"],
+  ["cristal", "refinado", "demerara", "mascavo", "organico"],
+  ["extra", "virgem", "composto"],
+  ["zero", "diet", "light"],
+];
+
+const PREPOSICOES_BASICO = new Set(["com", "c", "de", "da", "do", "sabor", "flor", "ao", "a", "sem"]);
 
 const BASICOS = ["arroz", "feijao", "acucar", "cafe", "oleo", "leite", "farinha", "macarrao", "ovo", "ovos", "frango", "carne", "sabao", "manteiga", "pao", "batata", "tomate", "banana", "sal", "detergente", "papel", "bacalhau", "camarao", "picanha"];
 
@@ -191,9 +202,16 @@ function slug(texto) {
   return fold(texto).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "loja";
 }
 
-function basico(texto) {
-  const palavras = new Set(palavrasSefaz(texto));
-  return BASICOS.find((palavra) => palavras.has(palavra)) || null;
+export function basico(texto) {
+  const tokens = palavrasSefaz(texto);
+  const setBasicos = new Set(BASICOS);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const palavra = tokens[i];
+    if (!setBasicos.has(palavra)) continue;
+    if (i > 0 && PREPOSICOES_BASICO.has(tokens[i - 1])) continue;
+    return palavra;
+  }
+  return null;
 }
 
 function medidaTexto(texto) {
@@ -222,25 +240,117 @@ function medidasCompativeis(a, b) {
   return maior > 0 && Math.abs(a.quantidade - b.quantidade) / maior <= 0.08;
 }
 
-function tokensSignificativos(texto) {
-  return palavrasSefaz(texto).filter((token) => !GENERICOS.has(token) && !/^\d+$/.test(token) && token.length >= 3);
+function ehTokenMedida(token) {
+  return /^\d+(?:[.,]\d+)?(?:kg|g|gr|ml|l|lt|un|und)?$/.test(token);
 }
 
-export function casaNotaComProduto(descricao, produto) {
+function tokensSignificativos(texto) {
+  return palavrasSefaz(texto).filter((token) => !GENERICOS.has(token) && !ehTokenMedida(token) && token.length >= 3);
+}
+
+function variedadesEm(tokens) {
+  const set = new Set(tokens);
+  const achadas = [];
+  for (let g = 0; g < VARIEDADES.length; g += 1) {
+    const grupo = VARIEDADES[g];
+    const presentes = grupo.filter((v) => set.has(v));
+    if (presentes.length) achadas.push([g, presentes]);
+  }
+  return achadas;
+}
+
+function conflitoDeVariedade(textoA, textoB) {
+  const tokA = palavrasSefaz(textoA);
+  const tokB = palavrasSefaz(textoB);
+  const varA = new Map(variedadesEm(tokA));
+  const varB = new Map(variedadesEm(tokB));
+  for (const [g, valsA] of varA) {
+    const valsB = varB.get(g);
+    if (!valsB) continue;
+    // Normaliza "parb" -> "parboilizado"
+    const norm = (arr) => arr.map((v) => (v === "parb" ? "parboilizado" : v));
+    const nA = norm(valsA);
+    const nB = norm(valsB);
+    if (!nA.some((v) => nB.includes(v))) return true;
+  }
+  return false;
+}
+
+function medianaSite(produto) {
+  const precos = (produto?.ofertas || [])
+    .filter((o) => !o.sefaz && !o.amazon && !o.pago && Number.isFinite(o.preco) && o.preco > 0)
+    .map((o) => o.preco)
+    .sort((a, b) => a - b);
+  if (!precos.length) return null;
+  return precos[Math.floor(precos.length / 2)];
+}
+
+const CACHE_PRODUTO = new WeakMap();
+function perfilProduto(produto) {
+  if (!produto || typeof produto !== "object") return null;
+  let perfil = CACHE_PRODUTO.get(produto);
+  if (!perfil) {
+    const nome = produto.nome || "";
+    const toks = palavrasSefaz(nome);
+    perfil = {
+      basico: basico(nome),
+      medida: medidaProduto(produto),
+      variedades: new Map(variedadesEm(toks)),
+      tokens: new Set(tokensSignificativos(nome)),
+    };
+    CACHE_PRODUTO.set(produto, perfil);
+  }
+  return perfil;
+}
+
+function conflitoComPerfil(tokA, varB) {
+  const varA = new Map(variedadesEm(tokA));
+  for (const [g, valsA] of varA) {
+    const valsB = varB.get(g);
+    if (!valsB) continue;
+    const norm = (arr) => arr.map((v) => (v === "parb" ? "parboilizado" : v));
+    const nA = norm(valsA);
+    const nB = norm(valsB);
+    if (!nA.some((v) => nB.includes(v))) return true;
+  }
+  return false;
+}
+
+export function pontuacaoCasamento(descricao, produto, precoCentavos = null) {
+  const perfil = perfilProduto(produto);
+  if (!perfil) return 0;
   const basicoNota = basico(descricao);
-  const basicoProduto = basico(produto?.nome || "");
-  if (!basicoNota || basicoNota !== basicoProduto) return false;
-  if (!medidasCompativeis(medidaTexto(descricao), medidaProduto(produto))) return false;
+  if (!basicoNota || basicoNota !== perfil.basico) return 0;
+  if (!medidasCompativeis(medidaTexto(descricao), perfil.medida)) return 0;
+  if (conflitoComPerfil(palavrasSefaz(descricao), perfil.variedades)) return 0;
+  if (precoCentavos && precoCentavos > 0) {
+    const med = medianaSite(produto);
+    if (med && (precoCentavos < med / 2.5 || precoCentavos > med * 2.5)) return 0;
+  }
   const distintivos = tokensSignificativos(descricao);
-  const doProduto = new Set(tokensSignificativos(produto.nome || ""));
-  if (!distintivos.length) return doProduto.size === 0;
-  return distintivos.every((token) => {
-    if (doProduto.has(token)) return true;
-    for (const outro of doProduto) {
-      if (token.length >= 4 && outro.length >= 4 && (outro.startsWith(token) || token.startsWith(outro))) return true;
+  const doProduto = perfil.tokens;
+  if (!distintivos.length) return doProduto.size === 0 ? 1 : 0;
+  let pontos = 0;
+  for (const token of distintivos) {
+    if (doProduto.has(token)) {
+      pontos += 2;
+      continue;
     }
-    return false;
-  });
+    let casou = false;
+    for (const outro of doProduto) {
+      if (token.length >= 4 && outro.length >= 4 && (outro.startsWith(token) || token.startsWith(outro))) {
+        casou = true;
+        pontos += 1;
+        break;
+      }
+    }
+    if (!casou) return 0;
+  }
+  return pontos;
+}
+
+export function casaNotaComProduto(descricao, produto, precoCentavos = null) {
+  return pontuacaoCasamento(descricao, produto, precoCentavos) > 0;
 }
 
 export function prepararNotas(doc) {
@@ -367,21 +477,33 @@ export function anexarOfertas(produtos, mercados) {
       const chave = basico(nota.descricao) || basico(nota.busca);
       const cents = Math.round(Number(nota.preco) * 100);
       if (!chave || !cents) continue;
+      let melhor = null;
+      let melhorPontos = 0;
+      let empate = false;
       for (const produto of indice.get(chave) || []) {
-        if (!casaNotaComProduto(nota.descricao, produto)) continue;
-        if (produto.ofertas.some((oferta) => oferta.sefaz && oferta.mercado === mercado.id)) continue;
-        produto.ofertas.push({
-          mercado: mercado.id,
-          preco: cents,
-          sefaz: true,
-          origem: "nota",
-          descricao: nota.descricao,
-          horas: nota.horas,
-          antiga: Boolean(nota.antiga),
-        });
-        nota.casada = true;
-        ofertas += 1;
+        const pts = pontuacaoCasamento(nota.descricao, produto, cents);
+        if (pts <= 0) continue;
+        if (pts > melhorPontos) {
+          melhor = produto;
+          melhorPontos = pts;
+          empate = false;
+        } else if (pts === melhorPontos) {
+          empate = true;
+        }
       }
+      if (!melhor || empate) continue;
+      if (melhor.ofertas.some((oferta) => oferta.sefaz && oferta.mercado === mercado.id)) continue;
+      melhor.ofertas.push({
+        mercado: mercado.id,
+        preco: cents,
+        sefaz: true,
+        origem: "nota",
+        descricao: nota.descricao,
+        horas: nota.horas,
+        antiga: Boolean(nota.antiga),
+      });
+      nota.casada = true;
+      ofertas += 1;
     }
   }
   return ofertas;

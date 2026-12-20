@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e4636">
-  <meta name="description" content="Compare preços de supermercados de Manaus no celular.">
+  <meta name="description" content="Compare preços de supermercados de Manaus — Nova Era, Pátio Gourmet, Atacadão, Super Veneza e notas fiscais.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Cesta">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Cesta — preços em Manaus</title>
+  <title>Cesta — preços de mercado em Manaus</title>
   <link rel="icon" href="icons/favicon-32.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -32,125 +32,113 @@
         </div>
       </div>
       <div class="topo-meta">
-        <button type="button" id="atualizado" class="quando" aria-expanded="false" aria-controls="painel-status">Carregando o catálogo…</button>
+        <button type="button" id="atualizado" class="quando" aria-expanded="false" aria-controls="painel-status">Carregando…</button>
         <p id="idade-dados" class="idade-dados" hidden></p>
         <button type="button" id="instalar" hidden>Instalar</button>
       </div>
     </div>
-    <p class="aviso">Os preços vêm do site de cada mercado e podem diferir da loja física.</p>
     <div id="painel-status" class="painel-status" hidden></div>
     <nav class="nav-topo" aria-label="Seções">
       <button type="button" data-tela="busca" aria-current="page">Busca</button>
       <button type="button" data-tela="lista">Lista <span id="badge-topo" class="badge" hidden></span></button>
       <button type="button" data-tela="mercados">Mercados</button>
-      <button type="button" data-tela="historico">Histórico</button>
     </nav>
   </header>
 
   <main id="principal">
-    <section id="tela-busca" aria-labelledby="titulo-busca">
+    <section id="tela-busca" class="tela" aria-labelledby="titulo-busca">
       <h1 id="titulo-busca" class="sr">Busca</h1>
-      <form id="form-busca" role="search">
-        <label class="campo" for="q">
-          <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Arroz, óleo de soja, leite integral…" aria-label="Buscar produtos">
-        </label>
-      </form>
-      <div class="acoes">
-        <button type="button" id="abrir-cupom" class="acao-botao">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.5 12h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          Escanear cupom
-        </button>
-        <button type="button" id="usar-local" class="acao-botao" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span id="usar-local-texto">Usar minha localização</span>
-        </button>
-      </div>
-      <p id="local-status" class="local-status" role="status" hidden></p>
-      <div class="filtros-rolo">
-        <div class="filtros" id="filtros"></div>
-      </div>
-      <div id="seletor-mercado" class="seletor-mercado" hidden>
-        <label class="campo campo-mercado" for="busca-mercado">
-          <input id="busca-mercado" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nome do mercado ou bairro" aria-label="Buscar mercado ou bairro">
-        </label>
-        <div id="lista-mercados" class="lista-mercados" role="listbox" aria-label="Mercados"></div>
-      </div>
-      <div class="sugestoes" id="sugestoes"></div>
-      <p id="faixa-fonte" class="faixa-fonte" hidden></p>
-      <p id="resumo" class="resumo" aria-live="polite"></p>
-      <div id="resultados" role="region" aria-label="Resultados">
-        <div class="esqueleto" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="esqueleto" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="layout-busca">
+        <div class="coluna-busca">
+          <form id="form-busca" role="search">
+            <label class="campo" for="q">
+              <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Arroz, óleo de soja, leite integral…" aria-label="Buscar produtos">
+            </label>
+            <div class="acoes-busca">
+              <button type="button" id="abrir-filtros" class="acao-botao" aria-expanded="false" aria-controls="gaveta-filtros">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Filtros</span>
+                <span id="badge-filtros" class="badge-inline" hidden></span>
+              </button>
+              <button type="button" id="usar-local" class="acao-botao" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                <span class="rotulo-local">Perto de mim</span>
+              </button>
+            </div>
+          </form>
+          <p id="status-local" class="status-local" role="status" hidden></p>
+
+          <section id="gaveta-filtros" class="gaveta-filtros" hidden aria-label="Filtros de busca">
+            <div id="seletor-mercado" class="seletor-mercado">
+              <button type="button" id="botao-mercado" class="botao-mercado" aria-expanded="false" aria-controls="painel-mercado">Todos os mercados</button>
+              <div id="painel-mercado" class="painel-mercado" hidden>
+                <input id="busca-mercado" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nome do mercado ou bairro" aria-label="Buscar mercado">
+                <div id="lista-mercados" class="lista-mercados" role="listbox" aria-label="Mercados"></div>
+              </div>
+            </div>
+            <div id="filtros" class="filtros" aria-label="Opções de filtro"></div>
+            <p id="aviso-dieta" class="aviso-dieta" hidden>Mostra apenas produtos com lista de ingredientes confirmada e sem o alérgeno. Confira sempre o rótulo.</p>
+          </section>
+
+          <div id="faixa-fonte" class="faixa-fonte" role="status" hidden></div>
+          <div id="alerta-quedas" class="alerta-quedas" hidden></div>
+          <div id="sugestoes" class="sugestoes" aria-label="Buscas rápidas"></div>
+          <p id="resumo" class="resumo" aria-live="polite"></p>
+          <div id="inicio-extras" class="inicio-extras"></div>
+          <div id="resultados" class="resultados"></div>
+        </div>
+
+        <aside id="resumo-lateral" class="resumo-lateral" aria-label="Sua lista e economia"></aside>
       </div>
     </section>
 
-    <section id="tela-lista" hidden aria-labelledby="titulo-lista">
-      <div class="pagina">
-        <h1 id="titulo-lista">Lista de compras</h1>
-        <p class="lead">Veja quanto sai comprar tudo num mercado e quanto sai pegar cada item no mais barato. Mercado com só parte da lista não entra no ranking de quem tem tudo.</p>
-        <div id="resumo-lista"></div>
-        <div id="itens-lista"></div>
+    <section id="tela-lista" class="tela" hidden aria-labelledby="titulo-lista">
+      <div class="lista-cabecalho">
+        <div>
+          <h1 id="titulo-lista">Lista de compras</h1>
+          <p class="lead">Compare onde comprar tudo mais barato ou divida em até 2 mercados para economizar mais.</p>
+        </div>
+        <div class="lista-acoes-topo">
+          <button type="button" id="modo-mercado" class="acao-botao" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Modo Supermercado</span>
+          </button>
+          <button type="button" id="compartilhar-lista" class="acao-botao" hidden>Compartilhar</button>
+        </div>
       </div>
+      <div id="painel-lista"></div>
     </section>
 
-    <section id="tela-mercados" hidden aria-labelledby="titulo-mercados">
-      <div class="pagina">
-        <h1 id="titulo-mercados">Mercados</h1>
-        <p class="lead">O Cesta só mostra preço de fonte que foi coletada. O que ainda não tem API fica listado, sem número.</p>
-        <div id="painel-mercados"></div>
-      </div>
-    </section>
-
-    <section id="tela-historico" hidden aria-labelledby="titulo-historico">
-      <div class="pagina">
-        <h1 id="titulo-historico">Histórico</h1>
-        <p class="lead">Menor preço de cada dia. O gráfico usa as coletas guardadas neste repositório.</p>
-        <div id="painel-historico"></div>
-      </div>
+    <section id="tela-mercados" class="tela" hidden aria-labelledby="titulo-mercados">
+      <h1 id="titulo-mercados">Onde comprar em Manaus</h1>
+      <p class="lead">Mercados com preços atualizados todos os dias e estabelecimentos com preços recentes de nota fiscal.</p>
+      <div id="painel-mercados"></div>
     </section>
   </main>
 
-  <nav class="nav-baixo" aria-label="Seções">
+  <footer class="rodape">
+    <p>Os preços vêm do site de cada mercado ou de notas fiscais recentes e podem variar na gôndola.</p>
+  </footer>
+
+  <nav class="barra" aria-label="Seções no celular">
     <button type="button" data-tela="busca" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15.2L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       Busca
     </button>
     <button type="button" data-tela="lista">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 7h.01M4.5 12h.01M4.5 17h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       Lista <span id="badge-baixo" class="badge" hidden></span>
     </button>
     <button type="button" data-tela="mercados">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19a1 1 0 0 1-1 1h-5.2v-5.2H10.2V20H5a1 1 0 0 1-1-1v-8.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
       Mercados
     </button>
-    <button type="button" data-tela="historico">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5 9 11l3 3 7-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Histórico
-    </button>
   </nav>
-  <dialog id="cupom" class="cupom">
-    <form method="dialog">
-      <h2>Escanear cupom</h2>
-      <p>Aponte a câmera para o QR da NFC-e ou cole o link. O preço pago fica só neste aparelho.</p>
-      <div id="leitor"></div>
-      <button type="button" id="ligar-camera">Abrir câmera</button>
-      <button type="button" id="ler-barras">Ler código de barras</button>
-      <label class="campo-cupom" for="link-cupom">Link do QR
-        <input id="link-cupom" type="url" inputmode="url" placeholder="https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp?p=…" autocomplete="off">
-      </label>
-      <button type="button" id="ler-link">Ler link</button>
-      <label class="campo-cupom" for="proxy-cupom">Proxy, se o navegador bloquear
-        <input id="proxy-cupom" type="url" inputmode="url" placeholder="https://seu-worker.workers.dev" autocomplete="off">
-      </label>
-      <button type="button" id="salvar-proxy">Guardar proxy</button>
-      <p id="cupom-status" role="status"></p>
-      <button type="button" id="fechar-cupom">Fechar</button>
-    </form>
-  </dialog>
+
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

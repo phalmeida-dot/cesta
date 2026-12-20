@@ -29,4 +29,11 @@ def registrar(documento: dict, pasta: Path, dia: str) -> None:
     if dia not in dias:
         dias.append(dia)
     dias = sorted(set(dias))[-60:]
+    manter = {f"{d}.json" for d in dias} | {"indice.json"}
+    for arquivo in pasta.glob("*.json"):
+        if arquivo.name not in manter:
+            try:
+                arquivo.unlink()
+            except OSError:
+                pass
     indice.write_text(json.dumps({"dias": dias}, ensure_ascii=False), encoding="utf-8")

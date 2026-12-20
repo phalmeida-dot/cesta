@@ -12,8 +12,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-cesta
-  cancel-in-progress: true
+  group: deploy-pages-cesta
+  cancel-in-progress: false
 
 jobs:
   publicar:
@@ -23,6 +23,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - name: Montar o site
         run: |
           mkdir -p _site

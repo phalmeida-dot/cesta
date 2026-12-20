@@ -66,14 +66,33 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
 
     for coleta in coletas:
         processadas.add(coleta.fonte)
-        if coleta.status == "ok" and coleta.itens:
-            novos.extend(coleta.itens)
+        if coleta.status in {"ok", "parcial"} and coleta.itens:
+            guardados = anteriores.get(coleta.fonte, [])
+            queda_brusca = len(guardados) >= 50 and len(coleta.itens) < int(len(guardados) * 0.65)
+            status_final = "parcial" if (coleta.status == "parcial" or queda_brusca) else "ok"
+            if status_final == "parcial" and guardados:
+                vistos_sku = {str(i.get("sku") or "") for i in coleta.itens if i.get("sku")}
+                vistos_ean = {str(i.get("ean") or "") for i in coleta.itens if i.get("ean")}
+                complemento = [
+                    g for g in guardados
+                    if (g.get("sku") and str(g["sku"]) not in vistos_sku)
+                    and (not g.get("ean") or str(g["ean"]) not in vistos_ean)
+                ]
+                novos.extend(coleta.itens)
+                novos.extend(complemento)
+                aviso_final = coleta.aviso or (
+                    f"Coleta parcial ({len(coleta.itens)} de {len(guardados)} itens); "
+                    f"{len(complemento)} itens da coleta anterior foram preservados."
+                )
+            else:
+                novos.extend(coleta.itens)
+                aviso_final = coleta.aviso
             fontes_out[coleta.fonte] = {
-                "status": "ok",
+                "status": status_final,
                 "coletado_em": agora,
                 "erro": None,
-                "aviso": coleta.aviso,
-                "mantido": False,
+                "aviso": aviso_final,
+                "mantido": status_final == "parcial",
                 "duracao_s": coleta.duracao_s,
             }
             continue

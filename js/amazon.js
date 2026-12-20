@@ -2,7 +2,7 @@
 // A Amazon limita consultas automáticas (503 intermitente na busca), então o Cesta não raspa a loja.
 // Sempre há o link "Buscar na Amazon". Se existir data/amazon.json com ofertas conferidas, elas aparecem junto.
 import { fold, medidaDaConsulta } from "./busca.js";
-import { casaNotaComProduto, itensPorConsulta } from "./sefaz.js";
+import { basico, itensPorConsulta, pontuacaoCasamento } from "./sefaz.js";
 
 export const URL_AMAZON = "https://www.amazon.com.br/";
 
@@ -61,8 +61,14 @@ export function itensAmazonParaConsulta(doc, consulta) {
 export function anexarAmazon(produtos, doc) {
   if (!amazonDisponivel(doc)) return [];
   const porEan = new Map();
+  const porBasico = new Map();
   for (const produto of produtos) {
     if (produto.ean) porEan.set(String(produto.ean), produto);
+    const chave = basico(produto.nome || "");
+    if (chave) {
+      if (!porBasico.has(chave)) porBasico.set(chave, []);
+      porBasico.get(chave).push(produto);
+    }
   }
   const soltos = new Map();
   for (const item of doc.itens) {
@@ -71,7 +77,25 @@ export function anexarAmazon(produtos, doc) {
       if (!cents) continue;
       const ean = (String(bruta.titulo).match(/\b(\d{8}|\d{12,14})\b/) || [])[1];
       let alvos = ean && porEan.get(ean) ? [porEan.get(ean)] : [];
-      if (!alvos.length) alvos = produtos.filter((produto) => casaNotaComProduto(bruta.titulo, produto));
+      if (!alvos.length) {
+        const chave = basico(bruta.titulo);
+        const candidatos = chave ? porBasico.get(chave) || [] : [];
+        let melhor = null;
+        let melhorPts = 0;
+        let empate = false;
+        for (const produto of candidatos) {
+          const pts = pontuacaoCasamento(bruta.titulo, produto, cents);
+          if (pts <= 0) continue;
+          if (pts > melhorPts) {
+            melhor = produto;
+            melhorPts = pts;
+            empate = false;
+          } else if (pts === melhorPts) {
+            empate = true;
+          }
+        }
+        if (melhor && !empate) alvos = [melhor];
+      }
       const oferta = {
         mercado: "amazon",
         preco: cents,

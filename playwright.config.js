@@ -2,19 +2,20 @@ const { defineConfig } = require("@playwright/test");
 
 module.exports = defineConfig({
   testDir: "e2e",
+  workers: 2,
   timeout: 60000,
   expect: { timeout: 15000 },
   use: {
-    baseURL: "http://127.0.0.1:4173",
-    channel: "chrome",
+    baseURL: "http://127.0.0.1:4183",
+    serviceWorkers: "block",
     launchOptions: {
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
     },
   },
   webServer: {
-    command: ".venv/bin/python -m http.server 4173 --bind 127.0.0.1",
-    port: 4173,
-    reuseExistingServer: true,
+    command: "python3 -m http.server 4183 --bind 127.0.0.1",
+    port: 4183,
+    reuseExistingServer: false,
     cwd: __dirname,
   },
   projects: [

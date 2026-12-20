@@ -1,9 +1,9 @@
 import { buscar, criarIndice, fold, relevancia } from "./busca.js";
 import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
 import { formatarData, formatarDataCurta, formatarPreco, formatarReais, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
-import { adicionar, alterarQtd, compararCesta, lerLista, limpar, planos, remover } from "./lista.js";
-import { alternarFavorito, ehFavorito } from "./favoritos.js";
-import { carregarHistorico, quedaPercentual, serieParaGrafico, svgGrafico } from "./historico.js";
+import { adicionar, alterarQtd, alternarComprado, compararCesta, divisaoInteligente, lerLista, limpar, limparComprados, planos, remover } from "./lista.js";
+import { alternarFavorito, ehFavorito, lerFavoritos, quedasNosFavoritos } from "./favoritos.js";
+import { carregarHistorico, formatarDiaBr, quedaPercentual, serieParaGrafico, svgGrafico } from "./historico.js";
 import {
   agruparPorMercado,
   distanciaDoMercado,
@@ -18,7 +18,7 @@ import {
 import { amazonDisponivel, anexarAmazon, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
 import { anexarOfertas, avulsosDasNotas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
-import { NOVA, apresentar, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
+import { NOVA, apresentar, carregarComposicao, ehSeguroParaDieta, fichaDoEan, temAlergeno, temIngredientesConfiaveis } from "./composicao.js";
 import { marcaDoMercado } from "./emblema.js";
 import { frescorDaFonte, horasDaNotaAgora, textoIdade } from "./frescor.js";
 
@@ -45,15 +45,38 @@ const estado = {
   mercadosNota: [],
   outrosNota: [],
   seletorAberto: false,
+  filtrosAbertos: false,
   statusAberto: false,
+  modoMercado: false,
+  filtroMercadosTela: "",
   composicao: { itens: {} },
   origem: "todos",
   semOnline: false,
   dieta: "",
   aberta: null,
+  histAberta: null,
+  histCarregado: false,
   fichas: new Map(),
   consultando: new Set(),
 };
+
+function urlSegura(url) {
+  if (!url || typeof url !== "string") return "";
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function menorOfertaSite(produto) {
+  const ofertas = (produto?.ofertas || []).filter(
+    (o) => !o.pago && !o.sefaz && !o.amazon && Number.isFinite(o.preco) && o.preco > 0,
+  );
+  if (!ofertas.length) return null;
+  return ofertas.reduce((m, o) => (o.preco < m.preco ? o : m));
+}
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -162,7 +185,7 @@ function filtrar(lista) {
     if (estado.promo && !ofertas.some((oferta) => oferta.lista && oferta.lista > oferta.preco)) return false;
     if (estado.dieta) {
       const ficha = estado.composicao?.itens?.[produto.ean];
-      if (!ficha || temAlergeno(ficha, estado.dieta)) return false;
+      if (!ehSeguroParaDieta(ficha, estado.dieta)) return false;
     }
     return true;
   });
@@ -414,43 +437,107 @@ function linhaOferta(produto, oferta, menor) {
   return linha;
 }
 
+function painelHistoricoInline(produto) {
+  const box = el("section", { class: "painel-historico-inline", "aria-label": "Histórico de preços" });
+  if (!estado.histCarregado) {
+    box.append(el("p", { class: "composicao-vazia" }, ["Carregando histórico de preços…"]));
+    carregarHistorico().then((hist) => {
+      estado.historico = hist;
+      estado.histCarregado = true;
+      renderResultados();
+    });
+    return box;
+  }
+  const serie = serieParaGrafico(estado.historico.series?.[produto.id]);
+  if (!serie.length) {
+    box.append(el("p", { class: "composicao-vazia" }, ["Ainda não há histórico registrado para este produto."]));
+    return box;
+  }
+  const menor = serie.reduce((m, p) => (p.preco < m.preco ? p : m), serie[0]);
+  const maior = serie.reduce((m, p) => (p.preco > m.preco ? p : m), serie[0]);
+  const resumo = el("div", { class: "hist-resumo" }, [
+    el("span", {}, [`Menor em ${serie.length}d: ${formatarPreco(menor.preco)} (${formatarDiaBr(menor.dia)})`]),
+    menor.preco !== maior.preco ? el("span", { class: "hist-max" }, [`Maior: ${formatarPreco(maior.preco)}`]) : null,
+  ]);
+  box.append(resumo, svgGrafico(serie));
+  const listaDias = el("ul", { class: "hist-dias" });
+  for (const ponto of [...serie].reverse().slice(0, 7)) {
+    listaDias.append(
+      el("li", {}, [
+        el("span", {}, [formatarDiaBr(ponto.dia)]),
+        el("strong", {}, [formatarPreco(ponto.preco)]),
+        ponto.mercado ? el("span", { class: "hist-mercado" }, [nomeMercado(ponto.mercado)]) : null,
+      ]),
+    );
+  }
+  box.append(listaDias);
+  return box;
+}
+
 function cartao(produto) {
   const embalagem = compararEmbalagem(produto);
-  const menor = embalagem.absurdo ? null : menorOferta(produto);
+  const visiveis = ofertasVisiveis(produto);
+  const pagas = visiveis.filter((oferta) => !oferta.pago);
+  const melhor = !embalagem.absurdo && pagas.length ? pagas[0] : null;
+  const maisCaro = !embalagem.absurdo && pagas.length >= 2 ? pagas[pagas.length - 1] : null;
+  const economia = melhor && maisCaro && maisCaro.preco > melhor.preco ? maisCaro.preco - melhor.preco : 0;
+
   const card = el("article", { class: "card" });
   const cabeca = el("div", { class: "cabeca" });
   const texto = el("div");
   texto.append(el("h2", { class: "nome" }, [produto.nome]));
-  const lojas = produto.ofertas.filter((oferta) => !oferta.pago && origemDa(oferta) !== "online").length + (produto.ofertas.some((oferta) => origemDa(oferta) === "online") ? 1 : 0);
-  const cupons = produto.ofertas.filter((oferta) => oferta.pago).length;
-  const detalhes = [
-    produto.marca,
-    rotuloMedida(produto),
-    lojas ? `${lojas} ${lojas === 1 ? "loja" : "lojas"}` : "",
-    cupons ? "cupom" : "",
-  ]
+  const lojas =
+    produto.ofertas.filter((oferta) => !oferta.pago && origemDa(oferta) !== "online").length +
+    (produto.ofertas.some((oferta) => origemDa(oferta) === "online") ? 1 : 0);
+  const detalhes = [produto.marca, rotuloMedida(produto), lojas ? `${lojas} ${lojas === 1 ? "loja" : "lojas"}` : ""]
     .filter(Boolean)
     .join(" · ");
   texto.append(el("p", { class: "marca" }, [detalhes]));
   cabeca.append(foto(produto), texto);
   card.append(cabeca);
+
+  // Destaque único claro: "Mais barato em … R$ X,XX"
+  if (melhor) {
+    const porBase = precoPorBase(melhor, produto);
+    const destaque = el("div", { class: "destaque-menor" });
+    const esq = el("div", { class: "destaque-esq" }, [
+      el("span", { class: "destaque-rotulo" }, [pagas.length > 1 ? "Mais barato em" : "Disponível em"]),
+      el("div", { class: "destaque-loja" }, [emblemaDaOferta(melhor), el("strong", {}, [nomeMercado(melhor.mercado)])]),
+      economia >= 50 ? el("span", { class: "destaque-economia" }, [`Economize ${formatarPreco(economia)} vs ${nomeMercado(maisCaro.mercado)}`]) : null,
+    ]);
+    const dir = el("div", { class: "destaque-dir" }, [
+      el("strong", { class: "destaque-preco" }, [formatarPreco(melhor.preco)]),
+      porBase != null ? el("span", { class: "destaque-base" }, [rotuloBase(porBase, produto.unidade)]) : null,
+    ]);
+    destaque.append(esq, dir);
+    card.append(destaque);
+  }
+
+  // Selo de queda (somente ofertas de site, nunca contaminado por nota fiscal/Amazon)
+  const menorSite = menorOfertaSite(produto);
+  const queda =
+    !embalagem.absurdo && menorSite && estado.histCarregado
+      ? quedaPercentual(estado.historico.series?.[produto.id], menorSite.preco)
+      : 0;
+  if (queda) card.append(el("p", { class: "selo" }, [`caiu ${queda}% em 7 dias`]));
+
   const filtrosOrigem = chipsOrigem(produto);
   if (filtrosOrigem) card.append(filtrosOrigem);
+
+  // Lista compacta de ofertas (se só 1 oferta já destacada no hero, ainda mostramos link/rota compacto)
   const lista = el("div", { class: "ofertas" });
-  const visiveis = ofertasVisiveis(produto);
-  const pagas = visiveis.filter((oferta) => !oferta.pago);
   const melhorVisivel = embalagem.absurdo || pagas.length < 2 ? null : pagas[0];
   for (const oferta of visiveis) {
-    const destaque = Boolean(melhorVisivel) && oferta === melhorVisivel;
-    lista.append(linhaOferta(produto, oferta, destaque));
+    const isDestaque = Boolean(melhorVisivel) && oferta === melhorVisivel;
+    lista.append(linhaOferta(produto, oferta, isDestaque));
   }
   if (!visiveis.length) lista.append(el("p", { class: "composicao-vazia" }, ["Nenhuma oferta nesta origem."]));
   if (embalagem.absurdo) {
     lista.append(el("p", { class: "aviso-embalagem" }, ["Embalagens diferentes ou preços fora do padrão. O selo de menor preço fica de fora."]));
   }
-  const queda = menor ? quedaPercentual(estado.historico.series?.[produto.id], menor.preco) : 0;
-  if (queda) card.append(el("p", { class: "selo" }, [`caiu ${queda}% em 7 dias`]));
   card.append(lista);
+
+  // Ações primárias: + Lista e Favoritar
   const naLista = lerLista().some((item) => item.id === produto.id);
   const botao = el(
     "button",
@@ -458,12 +545,13 @@ function cartao(produto) {
       type: "button",
       class: naLista ? "adicionar na-lista" : "adicionar",
       onclick: () => {
-        if (!lerLista().some((item) => item.id === produto.id)) adicionar(produto.id);
+        if (!lerLista().some((item) => item.id === produto.id)) adicionar(produto.id, produto.nome);
         atualizarBadge();
         renderResultados();
+        renderResumoLateral();
       },
     },
-    [naLista ? "Na lista" : "Adicionar à lista"],
+    [naLista ? "Na lista ✓" : "+ Adicionar à lista"],
   );
   const favorito = el(
     "button",
@@ -471,11 +559,28 @@ function cartao(produto) {
       type: "button",
       class: ehFavorito(produto.id) ? "estrela ativo" : "estrela",
       onclick: () => {
-        alternarFavorito(produto.id);
+        alternarFavorito(produto.id, menorSite?.preco ?? null);
         renderResultados();
       },
     },
-    [icone(ehFavorito(produto.id) ? ICONE_ESTRELA_ON : ICONE_ESTRELA), ehFavorito(produto.id) ? "Nos favoritos" : "Favoritar"],
+    [icone(ehFavorito(produto.id) ? ICONE_ESTRELA_ON : ICONE_ESTRELA), ehFavorito(produto.id) ? "Favorito" : "Favoritar"],
+  );
+  card.append(el("div", { class: "acoes-primarias" }, [botao, favorito]));
+
+  // Ações secundárias recolhíveis: Histórico de preços + Composição + Amazon
+  const histAberta = estado.histAberta === produto.id;
+  const btnHist = el(
+    "button",
+    {
+      type: "button",
+      class: histAberta ? "composicao-botao aberta" : "composicao-botao",
+      "aria-expanded": histAberta ? "true" : "false",
+      onclick: () => {
+        estado.histAberta = histAberta ? null : produto.id;
+        renderResultados();
+      },
+    },
+    [icone(ICONE_SETA), "Histórico de preços"],
   );
   const aberta = estado.aberta === produto.id;
   const composicao = el(
@@ -491,7 +596,8 @@ function cartao(produto) {
     },
     [icone(ICONE_SETA), "Composição"],
   );
-  card.append(botao, el("div", { class: "acoes-ficha" }, [favorito, composicao]));
+  card.append(el("div", { class: "acoes-ficha" }, [btnHist, composicao]));
+  if (histAberta) card.append(painelHistoricoInline(produto));
   if (aberta) card.append(painelComposicao(produto));
   card.append(
     el("a", { class: "amazon-link", href: linkBuscaAmazon(produto.nome), target: "_blank", rel: "noopener noreferrer" }, [
@@ -683,28 +789,43 @@ function desenharListaMercados(consulta) {
   if (!n) lista.append(el("p", { class: "composicao-vazia" }, ["Nenhum mercado com esse nome ou bairro."]));
 }
 
+function contarFiltrosAtivos() {
+  let n = 0;
+  if (estado.mercado !== "todos") n += 1;
+  if (estado.promo) n += 1;
+  if (estado.dieta) n += 1;
+  if (estado.ordem !== "preco") n += 1;
+  return n;
+}
+
 function renderFiltros() {
+  const gaveta = document.getElementById("gaveta-filtros");
+  const btnFiltros = document.getElementById("abrir-filtros");
+  const badgeFiltros = document.getElementById("badge-filtros");
+  const ativos = contarFiltrosAtivos();
+  if (gaveta) gaveta.hidden = !estado.filtrosAbertos;
+  if (btnFiltros) btnFiltros.setAttribute("aria-expanded", estado.filtrosAbertos ? "true" : "false");
+  if (badgeFiltros) {
+    badgeFiltros.hidden = ativos === 0;
+    badgeFiltros.textContent = ativos ? String(ativos) : "";
+  }
+
+  const botaoMercado = document.getElementById("botao-mercado");
+  const painelMercado = document.getElementById("painel-mercado");
+  if (botaoMercado) {
+    botaoMercado.replaceChildren(
+      ...(estado.mercado === "todos" ? [nomeDoFiltro()] : [emblemaMercado(mercadoPorId(estado.mercado)), nomeDoFiltro()]),
+    );
+    botaoMercado.setAttribute("aria-expanded", estado.seletorAberto ? "true" : "false");
+  }
+  if (painelMercado) {
+    painelMercado.hidden = !estado.seletorAberto;
+    if (estado.seletorAberto) desenharListaMercados(document.getElementById("busca-mercado")?.value || "");
+  }
+
   const barra = document.getElementById("filtros");
+  if (!barra) return;
   barra.replaceChildren();
-  const aberto = Boolean(estado.seletorAberto);
-  barra.append(
-    el(
-      "button",
-      {
-        type: "button",
-        id: "abrir-mercado",
-        class: "escolher-mercado",
-        "aria-expanded": aberto ? "true" : "false",
-        "aria-controls": "seletor-mercado",
-        onclick: () => {
-          estado.seletorAberto = !estado.seletorAberto;
-          renderFiltros();
-          if (estado.seletorAberto) document.getElementById("busca-mercado")?.focus();
-        },
-      },
-      estado.mercado === "todos" ? [nomeDoFiltro()] : [emblemaMercado(mercadoPorId(estado.mercado)), nomeDoFiltro()],
-    ),
-  );
   barra.append(
     el(
       "button",
@@ -756,12 +877,9 @@ function renderFiltros() {
   if (estado.ordem === "perto" && !estado.posicao) estado.ordem = "preco";
   select.value = estado.ordem;
   barra.append(select);
-  const painel = document.getElementById("seletor-mercado");
-  if (painel) {
-    painel.hidden = !estado.seletorAberto;
-    if (estado.seletorAberto) desenharListaMercados(document.getElementById("busca-mercado")?.value || "");
-  }
-  atualizarFadeFiltros();
+
+  const avisoDieta = document.getElementById("aviso-dieta");
+  if (avisoDieta) avisoDieta.hidden = !estado.dieta;
 }
 
 function renderSugestoes() {
@@ -800,7 +918,7 @@ const NOMES_FONTE = {
 };
 
 function horarioGeral() {
-  return [estado.doc?.gerado_em, estado.sefaz?.gerado_em, estado.amazon?.gerado_em].filter(Boolean).sort().at(-1) || null;
+  return estado.doc?.gerado_em || estado.sefaz?.gerado_em || estado.amazon?.gerado_em || null;
 }
 
 function contarCobertura() {
@@ -1103,22 +1221,130 @@ function itemFreteAmazonDesconhecido(item) {
   return !/^(arroz|feij[aã]o|a[cç][uú]car)\b/i.test(String(item.busca || "").trim());
 }
 
+function renderAlertaQuedas() {
+  const caixa = document.getElementById("alerta-quedas");
+  if (!caixa) return;
+  caixa.replaceChildren();
+  if (!estado.porId.size) {
+    caixa.hidden = true;
+    return;
+  }
+  const quedas = quedasNosFavoritos(estado.porId, menorOfertaSite);
+  if (!quedas.length) {
+    caixa.hidden = true;
+    return;
+  }
+  caixa.hidden = false;
+  caixa.append(
+    el("p", { class: "alerta-titulo" }, [
+      `${quedas.length} ${quedas.length === 1 ? "favorito baixou" : "favoritos baixaram"} de preço!`,
+    ]),
+  );
+  const ul = el("ul", { class: "alerta-lista" });
+  for (const q of quedas.slice(0, 5)) {
+    ul.append(
+      el("li", {}, [
+        el("span", {}, [q.produto.nome]),
+        el("strong", {}, [`${formatarPreco(q.atual)} (-${q.pct}% em ${nomeMercado(q.mercado)})`]),
+      ]),
+    );
+  }
+  caixa.append(ul);
+}
+
+function destaquesDoDia() {
+  const candidatos = [];
+  for (const p of estado.base || []) {
+    const fisicas = (p.ofertas || []).filter((o) => !o.pago && !o.sefaz && !o.amazon && o.preco > 0);
+    if (fisicas.length < 2) continue;
+    const ord = [...fisicas].sort((a, b) => a.preco - b.preco);
+    const min = ord[0].preco;
+    const max = ord[ord.length - 1].preco;
+    if (max / min > 2.5 || max - min < 200 || min > 8000) continue;
+    if (/whisky|whiskey|vinho|vodka|gin\b|licor|espumante|champagne|conhaque|tequila/i.test(p.nome || "")) continue;
+    candidatos.push({ produto: p, dif: max - min });
+  }
+  return candidatos
+    .sort((a, b) => b.dif - a.dif)
+    .slice(0, 6)
+    .map((c) => c.produto);
+}
+
+function montarCestaBasica() {
+  const termos = ["arroz 5kg", "feijão 1kg", "óleo de soja 900ml", "leite integral 1l", "café 500g"];
+  let adicionados = 0;
+  for (const termo of termos) {
+    const res = ordenar(buscar(estado.indice, termo)).filter((p) => (p.ofertas || []).filter((o) => !o.sefaz && !o.amazon).length >= 2);
+    if (res[0]) {
+      adicionar(res[0].id, res[0].nome);
+      adicionados += 1;
+    }
+  }
+  if (adicionados) {
+    atualizarBadge();
+    renderLista();
+    renderResumoLateral();
+  }
+}
+
+function renderInicioExtras() {
+  const box = document.getElementById("inicio-extras");
+  if (!box) return;
+  box.replaceChildren();
+  if (estado.consulta.trim().length >= 2 || !estado.indice) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+
+  // Favoritos salvos
+  const favIds = lerFavoritos();
+  const favProdutos = favIds.map((id) => estado.porId.get(id)).filter(Boolean);
+  if (favProdutos.length) {
+    const secFav = el("section", { class: "bloco-inicio" });
+    secFav.append(el("h2", { class: "secao-inicio" }, [`Seus favoritos (${favProdutos.length})`]));
+    const grade = el("div", { class: "grade-destaques" });
+    for (const p of favProdutos.slice(0, 6)) grade.append(cartao(p));
+    secFav.append(grade);
+    box.append(secFav);
+  }
+
+  // Destaques de economia hoje
+  const destaques = destaquesDoDia();
+  if (destaques.length) {
+    const sec = el("section", { class: "bloco-inicio" });
+    sec.append(el("h2", { class: "secao-inicio" }, ["Maiores diferenças entre mercados hoje"]));
+    const grade = el("div", { class: "grade-destaques" });
+    for (const p of destaques) grade.append(cartao(p));
+    sec.append(grade);
+    box.append(sec);
+  }
+}
+
 function renderResultados() {
   renderSugestoes();
+  renderAlertaQuedas();
   const caixa = document.getElementById("resultados");
   const resumo = document.getElementById("resumo");
   caixa.replaceChildren();
   const consulta = estado.consulta.trim();
   if (!estado.indice) {
     resumo.textContent = "";
-    caixa.append(el("p", { class: "vazio" }, ["O catálogo ainda não chegou."]));
+    caixa.append(el("p", { class: "vazio" }, ["Carregando catálogo…"]));
     return;
   }
   if (consulta.length < 2) {
     resumo.textContent = estado.doc?.total_produtos
-      ? `${estado.doc.total_produtos.toLocaleString("pt-BR")} produtos no catálogo. Digite para comparar.`
+      ? `${estado.doc.total_produtos.toLocaleString("pt-BR")} produtos em Manaus. Digite para comparar preços.`
       : "";
+    renderInicioExtras();
+    renderResumoLateral();
     return;
+  }
+  const extras = document.getElementById("inicio-extras");
+  if (extras) {
+    extras.hidden = true;
+    extras.replaceChildren();
   }
   const encontrados = ordenar(filtrar(buscar(estado.indice, consulta)));
   if (!encontrados.length) {
@@ -1126,11 +1352,11 @@ function renderResultados() {
     const vazio = el("div", { class: "vazio estado-vazio" });
     if (estado.dieta) {
       const qual = estado.dieta === "gluten" ? "sem glúten" : "sem lactose";
-      vazio.append(el("p", { class: "estado-titulo" }, [`Nenhuma ficha ${qual} para “${consulta}”`]));
-      vazio.append(el("p", {}, ["O filtro só olha produtos que já têm composição. Os demais ficam de fora, sem erro."]));
+      vazio.append(el("p", { class: "estado-titulo" }, [`Nenhum produto confirmado ${qual} para “${consulta}”`]));
+      vazio.append(el("p", {}, ["Por segurança, o filtro só exibe produtos com ingredientes confirmados sem o alérgeno."]));
     } else {
       vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
-      vazio.append(el("p", {}, ["Tente a marca, o EAN ou um termo mais curto."]));
+      vazio.append(el("p", {}, ["Tente a marca, o código de barras ou um termo mais curto."]));
     }
     caixa.append(vazio);
     caixa.append(el("a", { class: "amazon-link vazio-amazon", href: linkBuscaAmazon(consulta), target: "_blank", rel: "noopener noreferrer" }, ["Buscar na Amazon"]));
@@ -1155,18 +1381,183 @@ function renderResultados() {
       ),
     );
   }
+  renderResumoLateral();
+}
+
+function renderResumoLateral() {
+  const aside = document.getElementById("resumo-lateral");
+  if (!aside) return;
+  aside.replaceChildren();
+  const lista = lerLista();
+  const card = el("div", { class: "lateral-card" });
+  card.append(el("h2", { class: "lateral-titulo" }, ["Sua lista de compras"]));
+  if (!lista.length) {
+    card.append(el("p", { class: "lateral-vazio" }, ["Adicione produtos da busca para ver em qual mercado tudo sai mais barato."]));
+    if (estado.indice) {
+      card.append(
+        el("button", { type: "button", class: "acao-secundaria", onclick: montarCestaBasica }, ["Testar com cesta básica"]),
+      );
+    }
+    aside.append(card);
+    return;
+  }
+  const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
+  const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+  card.append(el("p", { class: "lateral-meta" }, [`${lista.length} ${lista.length === 1 ? "item" : "itens"} na lista`]));
+  if (comp.melhorCompleto) {
+    const maisCaro = comp.completos[comp.completos.length - 1];
+    const econ = maisCaro && maisCaro.total > comp.melhorCompleto.total ? maisCaro.total - comp.melhorCompleto.total : 0;
+    card.append(
+      el("div", { class: "lateral-destaque" }, [
+        el("span", { class: "kicker" }, ["Mais barato para tudo"]),
+        el("strong", {}, [comp.melhorCompleto.mercado.nome]),
+        el("p", { class: "lateral-preco" }, [formatarPreco(comp.melhorCompleto.total)]),
+        econ > 0 ? el("p", { class: "lateral-economia" }, [`Economia de ${formatarPreco(econ)} vs ${maisCaro.mercado.nome}`]) : null,
+      ]),
+    );
+  } else {
+    card.append(
+      el("div", { class: "lateral-destaque" }, [
+        el("span", { class: "kicker" }, ["Item a item no mais barato"]),
+        el("p", { class: "lateral-preco" }, [formatarPreco(comp.totalItens)]),
+      ]),
+    );
+  }
+  card.append(
+    el("button", { type: "button", class: "adicionar", onclick: () => mostrar("lista") }, ["Ver comparativo completo"]),
+  );
+  aside.append(card);
+}
+
+async function compartilharListaTexto() {
+  const lista = lerLista();
+  if (!lista.length) return;
+  const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
+  const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+  const linhas = ["Lista de compras — Cesta Manaus", ""];
+  for (const item of lista) {
+    const p = estado.porId.get(item.id);
+    const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
+    linhas.push(`- ${item.qtd}x ${p?.nome || item.nome || item.id}${o ? ` (${formatarPreco(o.preco * item.qtd)} em ${nomeMercado(o.mercado)})` : ""}`);
+  }
+  if (comp.melhorCompleto) {
+    linhas.push("", `Mais barato para tudo: ${comp.melhorCompleto.mercado.nome} — ${formatarPreco(comp.melhorCompleto.total)}`);
+  }
+  const texto = linhas.join("\n");
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Lista — Cesta Manaus", text: texto });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(texto);
+      const btn = document.getElementById("compartilhar-lista");
+      if (btn) {
+        btn.textContent = "Copiado!";
+        setTimeout(() => (btn.textContent = "Compartilhar"), 2000);
+      }
+    }
+  } catch {
+    /* usuário cancelou */
+  }
 }
 
 function renderLista() {
-  const resumo = document.getElementById("resumo-lista");
-  const caixa = document.getElementById("itens-lista");
-  resumo.replaceChildren();
-  caixa.replaceChildren();
+  const painel = document.getElementById("painel-lista");
+  if (!painel) return;
+  painel.replaceChildren();
   const lista = lerLista();
+  const btnComp = document.getElementById("compartilhar-lista");
+  const btnModo = document.getElementById("modo-mercado");
+  if (btnComp) btnComp.hidden = !lista.length;
+  if (btnModo) {
+    btnModo.hidden = !lista.length;
+    btnModo.setAttribute("aria-pressed", estado.modoMercado ? "true" : "false");
+  }
+
   if (!lista.length) {
-    resumo.append(el("p", { class: "vazio" }, ["Sua lista está vazia. Adicione produtos na busca."]));
+    const vazio = el("div", { class: "vazio estado-vazio" }, [
+      el("p", { class: "estado-titulo" }, ["Sua lista está vazia"]),
+      el("p", {}, ["Adicione produtos na busca para descobrir onde comprar tudo mais barato ou como dividir em 2 mercados."]),
+      el("div", { class: "acoes-vazio" }, [
+        el(
+          "button",
+          {
+            type: "button",
+            class: "adicionar",
+            onclick: () => {
+              mostrar("busca");
+              document.getElementById("q")?.focus();
+            },
+          },
+          ["Buscar produtos"],
+        ),
+        estado.indice
+          ? el("button", { type: "button", class: "acao-secundaria", onclick: montarCestaBasica }, ["Montar cesta básica"])
+          : null,
+      ]),
+    ]);
+    painel.append(vazio);
     return;
   }
+
+  const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
+  const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+
+  // Modo Supermercado (checklist de corredor)
+  if (estado.modoMercado) {
+    const marcados = lista.filter((i) => i.comprado);
+    let totalParcial = 0;
+    let totalPrevisto = 0;
+    for (const item of lista) {
+      const p = estado.porId.get(item.id);
+      const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
+      const sub = o ? o.preco * item.qtd : 0;
+      totalPrevisto += sub;
+      if (item.comprado) totalParcial += sub;
+    }
+    const barra = el("div", { class: "mercado-progresso" }, [
+      el("div", {}, [
+        el("p", { class: "kicker" }, ["Modo Supermercado"]),
+        el("p", { class: "vencedor-preco" }, [`${marcados.length} de ${lista.length} no carrinho`]),
+        el("p", { class: "lead" }, [`No carrinho: ${formatarPreco(totalParcial)} · Previsto total: ${formatarPreco(totalPrevisto)}`]),
+      ]),
+      marcados.length
+        ? el("button", { type: "button", class: "acao-secundaria", onclick: () => { limparComprados(); renderLista(); } }, ["Desmarcar tudo"])
+        : null,
+    ]);
+    painel.append(barra);
+
+    const checkList = el("div", { class: "checklist-mercado" });
+    const ordenados = [...lista].sort((a, b) => Number(a.comprado) - Number(b.comprado));
+    for (const item of ordenados) {
+      const p = estado.porId.get(item.id);
+      const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
+      const row = el(
+        "button",
+        {
+          type: "button",
+          class: item.comprado ? "check-item marcado" : "check-item",
+          "aria-pressed": item.comprado ? "true" : "false",
+          onclick: () => {
+            alternarComprado(item.id);
+            renderLista();
+          },
+        },
+        [
+          el("span", { class: "check-box", "aria-hidden": "true" }, [item.comprado ? "✓" : ""]),
+          el("span", { class: "check-info" }, [
+            el("strong", {}, [`${item.qtd}× ${p?.nome || item.nome || "Item fora do catálogo"}`]),
+            o ? el("span", { class: "check-sub" }, [`Menor preço: ${formatarPreco(o.preco * item.qtd)} em ${nomeMercado(o.mercado)}`]) : null,
+          ]),
+        ],
+      );
+      checkList.append(row);
+    }
+    painel.append(checkList);
+    return;
+  }
+
+  // Modo Comparativo normal
+  const resumo = el("div", { class: "resumo-lista-wrap" });
   resumo.append(
     el(
       "button",
@@ -1177,144 +1568,128 @@ function renderLista() {
         onclick: () => {
           estado.semOnline = !estado.semOnline;
           renderLista();
+          renderResumoLateral();
         },
       },
       ["Ignorar online"],
     ),
   );
-  const distancias = {};
-  let mercadosLista = mercadosAtivos();
-  if (estado.semOnline) mercadosLista = mercadosLista.filter((mercado) => !mercado.online);
-  for (const mercado of mercadosLista) {
-    const d = distanciaDoMercado(estado.lojasPorMercado, mercado.id, estado.posicao);
-    if (d != null) distancias[mercado.id] = d;
+
+  // Destaque principal: melhor mercado único + economia real em R$
+  const hero = el("div", { class: "comparacao" });
+  if (comp.melhorCompleto) {
+    const maisCaro = comp.completos[comp.completos.length - 1];
+    const economia = maisCaro && maisCaro.total > comp.melhorCompleto.total ? maisCaro.total - comp.melhorCompleto.total : 0;
+    hero.append(el("p", { class: "kicker" }, ["Mais barato para comprar tudo num só lugar"]));
+    hero.append(el("p", { class: "vencedor-nome" }, [emblemaMercado(comp.melhorCompleto.mercado), comp.melhorCompleto.mercado.nome]));
+    hero.append(el("p", { class: "vencedor-preco" }, [formatarPreco(comp.melhorCompleto.total)]));
+    if (economia > 0) {
+      hero.append(
+        el("p", { class: "economia-destaque" }, [
+          `Você economiza ${formatarPreco(economia)} em relação ao ${maisCaro.mercado.nome} (${formatarPreco(maisCaro.total)})`,
+        ]),
+      );
+    }
+  } else {
+    hero.append(el("p", { class: "kicker" }, ["Item a item, cada um no mais barato"]));
+    hero.append(el("p", { class: "vencedor-preco" }, [formatarPreco(comp.totalItens)]));
+    hero.append(el("p", { class: "lead" }, ["Nenhum mercado sozinho tem todos os itens desta lista."]));
   }
-  const conta = planos(lista, estado.porId, mercadosLista, distancias);
-  conta.linhas = [
-    ...conta.linhas.filter((linha) => !linha.mercado.sefaz),
-    ...conta.linhas
-      .filter((linha) => linha.mercado.sefaz && linha.faltam < lista.length)
-      .sort((a, b) => a.faltam - b.faltam || a.total - b.total),
-  ];
-  const comparacao = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
-  const painelCompra = el("div", { class: "comparacao" });
-  painelCompra.append(el("p", { class: "kicker" }, ["Item a item, cada um no mais barato"]));
-  painelCompra.append(el("p", { class: "vencedor-preco" }, [formatarPreco(comparacao.totalItens)]));
-  if (comparacao.itensSemPreco) {
-    painelCompra.append(el("p", { class: "lead" }, [`${comparacao.itensSemPreco} ${comparacao.itensSemPreco === 1 ? "item sem preço" : "itens sem preço"} nesta seleção.`]));
+
+  // Ranking dos mercados completos
+  if (comp.completos.length > 1) {
+    const ul = el("ul", { class: "ranking-mercados" });
+    for (const linha of comp.completos) {
+      const dif = linha.total - comp.melhorCompleto.total;
+      ul.append(
+        el("li", { class: dif === 0 ? "melhor" : "" }, [
+          el("span", { class: "ranking-loja" }, [emblemaMercado(linha.mercado), linha.mercado.nome]),
+          el("span", { class: "ranking-valor" }, [
+            el("strong", {}, [formatarPreco(linha.total)]),
+            dif > 0 ? el("span", { class: "ranking-dif" }, [`+${formatarPreco(dif)}`]) : el("span", { class: "pill" }, ["mais barato"]),
+          ]),
+        ]),
+      );
+    }
+    hero.append(ul);
   }
-  if (comparacao.melhorCompleto) {
-    const extra = comparacao.melhorCompleto.total - comparacao.totalItens;
-    const pct = comparacao.totalItens ? Math.round((extra / comparacao.totalItens) * 100) : 0;
-    painelCompra.append(
-      el("p", { class: "lead" }, [
-        extra > 0
-          ? `Comprar tudo em ${comparacao.melhorCompleto.mercado.nome} sai ${formatarPreco(comparacao.melhorCompleto.total)}, ${formatarPreco(extra)} a mais (${pct}%) do que pegar cada item no mais barato.`
-          : `Comprar tudo em ${comparacao.melhorCompleto.mercado.nome} sai ${formatarPreco(comparacao.melhorCompleto.total)}, o mesmo que pegar cada item no mais barato.`,
+  resumo.append(hero);
+
+  // Divisão inteligente em até 2 mercados (Onda 3)
+  const div = divisaoInteligente(lista, estado.porId, mercadosLista, estado.semOnline);
+  if (div && div.economiaVsUnico >= 100) {
+    const cardDiv = el("section", { class: "divisao-card" });
+    cardDiv.append(
+      el("p", { class: "kicker" }, ["Divisão inteligente em 2 mercados"]),
+      el("p", { class: "vencedor-preco" }, [formatarPreco(div.total)]),
+      el("p", { class: "economia-destaque" }, [
+        div.melhorUnico
+          ? `Economize mais ${formatarPreco(div.economiaVsUnico)} dividindo entre ${div.a.nome} e ${div.b.nome}`
+          : `Cobre 100% da lista dividindo entre ${div.a.nome} e ${div.b.nome}`,
       ]),
     );
-  } else {
-    painelCompra.append(el("p", { class: "lead" }, ["Nenhum mercado tem a lista inteira. Abaixo, quem cobre mais itens aparece primeiro, sem misturar com quem tem tudo."]));
+    const cols = el("div", { class: "divisao-cols" });
+    for (const [m, itensM] of [[div.a, div.itensA], [div.b, div.itensB]]) {
+      const sub = itensM.reduce((s, it) => s + it.preco * it.qtd, 0);
+      const col = el("div", { class: "divisao-col" }, [
+        el("p", { class: "divisao-loja" }, [emblemaMercado(m), el("strong", {}, [m.nome]), el("span", {}, [formatarPreco(sub)])]),
+        el("ul", {}, itensM.map((it) => el("li", {}, [`${it.qtd}× ${it.nome} — ${formatarPreco(it.preco * it.qtd)}`]))),
+      ]);
+      cols.append(col);
+    }
+    cardDiv.append(cols);
+    resumo.append(cardDiv);
   }
-  resumo.append(painelCompra);
-  if (conta.vencedor) {
-    const banner = el("div", { class: "vencedor" });
-    banner.append(el("p", { class: "kicker" }, ["Mais barato para a lista inteira"]));
-    const nomeVencedor = el("p", { class: "vencedor-nome" });
-    nomeVencedor.append(emblemaMercado(conta.vencedor.mercado), conta.vencedor.mercado.nome);
-    banner.append(nomeVencedor);
-    banner.append(el("p", { class: "vencedor-preco" }, [formatarPreco(conta.vencedor.total)]));
-    const lojasVencedor = lojasDoMercado(estado.lojasPorMercado, conta.vencedor.mercado.id, estado.posicao);
-    if (lojasVencedor.length) {
-      const perto = lojasVencedor[0];
-      const linha = el("p", { class: "vencedor-local" });
-      if (estado.posicao && perto.distancia != null) {
-        const extra = lojasVencedor.length > 1 ? ` · loja mais perto de ${lojasVencedor.length}` : "";
-        linha.append(el("span", { class: "distancia" }, [icone(ICONE_PINO), `${formatarDistancia(perto.distancia)} em linha reta${extra}`]));
-      }
-      linha.append(linkRota(perto));
-      banner.append(linha);
-    }
-    resumo.append(banner);
-    if (conta.par) {
-      resumo.append(el("p", { class: "lead" }, [
-        `Dividir entre ${conta.par.a.nome} e ${conta.par.b.nome}: ${formatarPreco(conta.par.total)}, já com um acréscimo pela distância.`,
-      ]));
-    }
-  } else {
-    resumo.append(el("p", { class: "vazio" }, ["Nenhum mercado cobre a lista inteira com o estoque online desta coleta."]));
-  }
-  const tabela = el("div", { class: "totais" });
-  const desenharLinha = (linha, parcial) => {
-    const row = el("div", { class: linha.completo ? "total-linha" : "total-linha incompleta" });
-    const nomeLinha = el("span", { class: "total-nome" });
-    const tituloLinha = el("span", { class: "total-titulo" });
-    tituloLinha.append(emblemaMercado(linha.mercado), linha.mercado.nome);
-    nomeLinha.append(tituloLinha);
-    if (linha.mercado.sefaz) nomeLinha.append(el("small", { class: "selo nota" }, ["nota fiscal"]));
-    if (linha.mercado.online) nomeLinha.append(el("small", { class: "selo nota" }, ["online"]));
-    nomeLinha.append(el("small", { class: "cobertura" }, [`${linha.encontrados} de ${lista.length} ${lista.length === 1 ? "item" : "itens"}`]));
-    if (parcial && linha.faltando.length) {
-      const nomes = linha.faltando.slice(0, 2).join(", ");
-      const resto = linha.faltando.length > 2 ? ` e mais ${linha.faltando.length - 2}` : "";
-      nomeLinha.append(el("small", { class: "cobertura" }, [`faltam: ${nomes}${resto}`]));
-    }
-    const dLinha = distanciaDoMercado(estado.lojasPorMercado, linha.mercado.id, estado.posicao);
-    if (dLinha != null) nomeLinha.append(el("small", { class: "distancia" }, [`${formatarDistancia(dLinha)} em linha reta`]));
-    row.append(nomeLinha);
-    const direita = el("span", { class: "total-valor" });
-    direita.append(el("strong", {}, [formatarPreco(linha.total)]));
-    if (linha.completo && comparacao.melhorCompleto) {
-      const extra = linha.total - comparacao.melhorCompleto.total;
-      direita.append(el("small", {}, [extra === 0 ? "mais barato com a lista inteira" : `${formatarPreco(extra)} a mais`]));
-    } else if (parcial) {
-      const extra = linha.total - linha.totalMesmos;
-      direita.append(el("small", {}, [extra > 0 ? `${formatarPreco(extra)} a mais só nestes itens` : "mais barato nestes itens"]));
-    }
-    row.append(direita);
-    tabela.append(row);
-  };
-  if (comparacao.completos.length) {
-    resumo.append(el("p", { class: "grupo-total" }, ["Lista inteira num mercado"]));
-    for (const linha of comparacao.completos) desenharLinha(linha, false);
-  }
-  if (comparacao.parciais.length) {
-    resumo.append(el("p", { class: "grupo-total" }, ["Só parte da lista"]));
-    for (const linha of comparacao.parciais.slice(0, 12)) desenharLinha(linha, true);
-    if (comparacao.parciais.length > 12) {
-      resumo.append(el("p", { class: "lead" }, [`Mais ${comparacao.parciais.length - 12} mercados com só parte dos itens.`]));
-    }
-  }
-  resumo.append(tabela);
 
+  // Mercados parciais
+  if (comp.parciais.length) {
+    const det = el("details", { class: "sobre-dados" }, [
+      el("summary", {}, [`Mercados com parte da lista (${comp.parciais.length})`]),
+    ]);
+    const ul = el("ul", { class: "ranking-mercados" });
+    for (const linha of comp.parciais.slice(0, 8)) {
+      ul.append(
+        el("li", {}, [
+          el("span", { class: "ranking-loja" }, [emblemaMercado(linha.mercado), linha.mercado.nome]),
+          el("span", { class: "ranking-valor" }, [
+            el("strong", {}, [formatarPreco(linha.total)]),
+            el("span", { class: "ranking-dif" }, [`${linha.encontrados}/${lista.length} itens`]),
+          ]),
+        ]),
+      );
+    }
+    det.append(ul);
+    resumo.append(det);
+  }
+
+  painel.append(resumo);
+
+  // Itens da lista
+  const itensBox = el("div", { class: "itens-lista" });
+  itensBox.append(el("h2", { class: "secao" }, [`Itens (${lista.length})`]));
   for (const item of lista) {
     const produto = estado.porId.get(item.id);
-    const card = el("article", { class: "item-lista" });
-    if (!produto) {
-      card.append(el("p", {}, ["Este item saiu do catálogo."]));
-      card.append(el("button", { type: "button", class: "texto", onclick: () => { remover(item.id); atualizarBadge(); renderLista(); } }, ["Remover"]));
-      caixa.append(card);
-      continue;
-    }
-    const info = el("div");
-    info.append(el("h2", {}, [produto.nome]));
-    const menor = menorOferta(produto, "todos", estado.semOnline);
-    if (menor) {
-      const marca = el("p", { class: "marca marca-loja" });
-      marca.append(emblemaDaOferta(menor), `a partir de ${formatarPreco(menor.preco)} · ${menor.amazon ? "Amazon" : nomeMercado(menor.mercado)}`);
-      info.append(marca);
-    } else {
-      info.append(el("p", { class: "marca" }, ["sem preço nesta seleção"]));
-    }
-    const passo = el("div", { class: "passo" });
-    passo.append(el("button", { type: "button", "aria-label": "Diminuir quantidade", onclick: () => { alterarQtd(item.id, item.qtd - 1); renderLista(); atualizarBadge(); } }, ["–"]));
-    passo.append(el("span", {}, [String(item.qtd)]));
-    passo.append(el("button", { type: "button", "aria-label": "Aumentar quantidade", onclick: () => { alterarQtd(item.id, Math.min(99, item.qtd + 1)); renderLista(); } }, ["+"]));
-    const removerBtn = el("button", { type: "button", class: "texto", onclick: () => { remover(item.id); atualizarBadge(); renderLista(); } }, ["Remover"]);
-    card.append(info, passo, removerBtn);
-    caixa.append(card);
+    const menor = produto ? menorOferta(produto, "todos", estado.semOnline) : null;
+    const linha = el("article", { class: "item-lista" });
+    const info = el("div", { class: "item-info" }, [
+      el("strong", {}, [produto?.nome || item.nome || "Item fora do catálogo"]),
+      menor
+        ? el("p", { class: "item-preco" }, [`${formatarPreco(menor.preco * item.qtd)} (${nomeMercado(menor.mercado)})`])
+        : el("p", { class: "item-preco" }, ["Sem preço disponível hoje"]),
+    ]);
+    const controles = el("div", { class: "item-controles" }, [
+      el("button", { type: "button", class: "qtd-btn", "aria-label": "Diminuir quantidade", onclick: () => { alterarQtd(item.id, item.qtd - 1); atualizarBadge(); renderLista(); renderResumoLateral(); } }, ["−"]),
+      el("span", { class: "qtd-val" }, [String(item.qtd)]),
+      el("button", { type: "button", class: "qtd-btn", "aria-label": "Aumentar quantidade", onclick: () => { alterarQtd(item.id, item.qtd + 1); atualizarBadge(); renderLista(); renderResumoLateral(); } }, ["+"]),
+      el("button", { type: "button", class: "remover-btn", "aria-label": "Remover item", onclick: () => { remover(item.id); atualizarBadge(); renderLista(); renderResumoLateral(); } }, ["Remover"]),
+    ]);
+    linha.append(info, controles);
+    itensBox.append(linha);
   }
-  caixa.append(el("button", { type: "button", class: "texto perigo", onclick: () => { limpar(); atualizarBadge(); renderLista(); } }, ["Limpar lista"]));
+  itensBox.append(
+    el("button", { type: "button", class: "limpar-lista", onclick: () => { limpar(); atualizarBadge(); renderLista(); renderResumoLateral(); } }, ["Limpar lista"]),
+  );
+  painel.append(itensBox);
 }
 
 function cartaoMercado(mercado) {
@@ -1440,65 +1815,81 @@ function renderMercados() {
   const painel = document.getElementById("painel-mercados");
   painel.replaceChildren();
   if (!estado.doc) {
-    painel.append(el("p", { class: "vazio" }, ["O catálogo ainda não foi carregado."]));
+    painel.append(el("p", { class: "vazio" }, ["Carregando mercados…"]));
     return;
   }
-  const buscaPreco = el(
-    "a",
-    {
-      class: "busca-preco",
-      href: estado.doc.busca_preco || "https://buscapreco.sefaz.am.gov.br/",
-      target: "_blank",
-      rel: "noopener noreferrer",
-    },
-    ["Conferir no Busca Preço AM (SEFAZ)"],
-  );
+
+  // Campo de busca por mercado ou bairro
+  const buscaInput = el("input", {
+    type: "search",
+    class: "busca-mercados-tela",
+    placeholder: "Filtrar por nome do mercado ou bairro…",
+    "aria-label": "Filtrar mercados ou bairros",
+    value: estado.filtroMercadosTela,
+  });
+  buscaInput.addEventListener("input", (e) => {
+    estado.filtroMercadosTela = e.target.value;
+    renderMercadosListaFiltrada(listaContainer);
+  });
+  painel.append(buscaInput);
+
+  const listaContainer = el("div", { class: "mercados-container" });
+  painel.append(listaContainer);
+  renderMercadosListaFiltrada(listaContainer);
+
+  // Detalhes técnicos recolhidos para manter a tela limpa
+  const detalhes = el("details", { class: "sobre-dados" }, [
+    el("summary", {}, ["Sobre os dados e atualização das fontes"]),
+  ]);
   const status = el("section", { class: "painel-status", id: "status-mercados" });
   preencherStatus(status);
-  painel.append(status);
-  painel.append(el("p", { class: "lead" }, ["Preços de nota fiscal, no site da SEFAZ. A busca de lá tem captcha e não entra na coleta."]));
-  painel.append(buscaPreco);
-  renderMercadosNota(painel);
-  painel.append(el("h2", { class: "secao" }, ["Com coleta automática"]));
-  painel.append(
+  detalhes.append(status);
+  detalhes.append(
     el("p", { class: "lead" }, [
-      "A composição, quando existe, vem do ",
+      "As fichas nutricionais vêm do ",
       el("a", { href: "https://world.openfoodfacts.org", target: "_blank", rel: "noopener noreferrer" }, ["Open Food Facts"]),
-      ", licença ODbL. Carne, hortifrúti e itens sem código ficam sem ficha.",
+      " (licença ODbL). Para consultar notas fiscais direto na SEFAZ-AM, acesse o ",
+      el("a", { href: estado.doc.busca_preco || "https://buscapreco.sefaz.am.gov.br/", target: "_blank", rel: "noopener noreferrer" }, ["Busca Preço AM"]),
+      ".",
     ]),
   );
-  for (const mercado of estado.doc.mercados || []) painel.append(cartaoMercado(mercado));
-  painel.append(el("h2", { class: "secao" }, ["Ainda sem fonte"]));
-  painel.append(
-    el("p", { class: "lead" }, ["Estes mercados não têm catálogo com preço que dê para coletar todo dia. Nenhum valor é estimado."]),
-  );
-  const desligadas = estado.doc.desligadas || [
-    {
-      nome: "Ofertas de encarte",
-      motivo:
-        "O módulo existe e está desligado. Os termos do Ofertas Manaus proíbem copiar e exibir o material sem autorização, então nada dessa fonte é coletado nem publicado.",
-    },
-  ];
-  if (desligadas.length) {
-    painel.append(el("h2", { class: "secao" }, ["Preparado, ainda desligado"]));
-    for (const fonte of desligadas) {
-      const card = el("article", { class: "mercado sem" });
-      const topo = el("div", { class: "mercado-topo" });
-      topo.append(el("h3", {}, [fonte.nome]));
-      topo.append(el("p", { class: "pill fora" }, ["Desligada"]));
-      card.append(topo, el("p", {}, [fonte.motivo]));
-      painel.append(card);
+  const cobertos = new Set((estado.mercadosNota || []).map((m) => m.redeId).filter(Boolean));
+  const semFonte = (estado.doc.sem_coleta || []).filter((m) => !cobertos.has(m.id));
+  if (semFonte.length) {
+    detalhes.append(el("h3", { class: "secao-menor" }, ["Redes ainda sem catálogo diário"]));
+    for (const m of semFonte) {
+      detalhes.append(el("p", { class: "lead" }, [el("strong", {}, [m.nome]), ": ", m.motivo]));
     }
   }
-  const cobertos = new Set((estado.mercadosNota || []).map((mercado) => mercado.redeId).filter(Boolean));
-  for (const mercado of estado.doc.sem_coleta || []) {
-    if (cobertos.has(mercado.id)) continue;
-    const card = el("article", { class: "mercado sem" });
-    const topo = el("div", { class: "mercado-topo" });
-    topo.append(el("h3", {}, [mercado.nome]));
-    topo.append(el("p", { class: "pill fora" }, ["Sem coleta"]));
-    card.append(topo, el("p", {}, [mercado.motivo]));
-    painel.append(card);
+  painel.append(detalhes);
+}
+
+function renderMercadosListaFiltrada(container) {
+  container.replaceChildren();
+  const q = fold(estado.filtroMercadosTela || "").trim();
+  const principais = (estado.doc.mercados || []).filter(
+    (m) => !q || fold(m.nome).includes(q) || fold(m.nota || "").includes(q),
+  );
+  if (principais.length) {
+    container.append(el("h2", { class: "secao" }, ["Catálogo diário"]));
+    const grade = el("div", { class: "grade-mercados" });
+    for (const mercado of principais) grade.append(cartaoMercado(mercado));
+    container.append(grade);
+  }
+  const notas = (estado.mercadosNota || []).filter(
+    (m) => !q || fold(m.nome).includes(q) || fold(m.endereco || "").includes(q) || fold(m.bairro || "").includes(q),
+  );
+  if (notas.length) {
+    container.append(el("h2", { class: "secao" }, [`Com preços de nota fiscal (${notas.length})`]));
+    const gradeNotas = el("div", { class: "grade-mercados" });
+    for (const mercado of notas.slice(0, q ? 60 : 24)) gradeNotas.append(cartaoNota(mercado));
+    container.append(gradeNotas);
+    if (!q && notas.length > 24) {
+      container.append(el("p", { class: "lead" }, [`Mostrando 24 de ${notas.length} estabelecimentos. Use a busca acima para encontrar seu bairro.`]));
+    }
+  }
+  if (!principais.length && !notas.length) {
+    container.append(el("p", { class: "vazio" }, ["Nenhum mercado encontrado para esse filtro."]));
   }
 }
 
@@ -1512,8 +1903,9 @@ function atualizarBadge() {
 }
 
 function mostrar(tela) {
-  for (const nome of ["busca", "lista", "mercados", "historico"]) {
-    document.getElementById(`tela-${nome}`).hidden = nome !== tela;
+  for (const nome of ["busca", "lista", "mercados"]) {
+    const sec = document.getElementById(`tela-${nome}`);
+    if (sec) sec.hidden = nome !== tela;
   }
   document.querySelectorAll("[data-tela]").forEach((botao) => {
     if (botao.dataset.tela === tela) botao.setAttribute("aria-current", "page");
@@ -1521,7 +1913,6 @@ function mostrar(tela) {
   });
   if (tela === "lista") renderLista();
   if (tela === "mercados") renderMercados();
-  if (tela === "historico") renderHistorico();
   window.scrollTo(0, 0);
 }
 
@@ -1908,8 +2299,8 @@ function ligar() {
   });
   const form = document.getElementById("form-busca");
   const campo = document.getElementById("q");
-  form.addEventListener("submit", (event) => event.preventDefault());
-  campo.addEventListener("input", () => {
+  form?.addEventListener("submit", (event) => event.preventDefault());
+  campo?.addEventListener("input", () => {
     window.clearTimeout(estado.timer);
     estado.timer = window.setTimeout(() => {
       estado.consulta = campo.value;
@@ -1921,7 +2312,7 @@ function ligar() {
     if (event.key === "/" && document.activeElement !== campo) {
       event.preventDefault();
       mostrar("busca");
-      campo.focus();
+      campo?.focus();
     }
   });
   let adiar;
@@ -1929,6 +2320,7 @@ function ligar() {
     event.preventDefault();
     adiar = event;
     const botao = document.getElementById("instalar");
+    if (!botao) return;
     botao.hidden = false;
     botao.onclick = async () => {
       adiar.prompt();
@@ -1939,8 +2331,15 @@ function ligar() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
-  ligarCupom();
-  ligarFadeFiltros();
+  document.getElementById("abrir-filtros")?.addEventListener("click", () => {
+    estado.filtrosAbertos = !estado.filtrosAbertos;
+    renderFiltros();
+  });
+  document.getElementById("botao-mercado")?.addEventListener("click", () => {
+    estado.seletorAberto = !estado.seletorAberto;
+    renderFiltros();
+    if (estado.seletorAberto) document.getElementById("busca-mercado")?.focus();
+  });
   document.getElementById("busca-mercado")?.addEventListener("input", (event) => {
     desenharListaMercados(event.target.value);
   });
@@ -1949,44 +2348,36 @@ function ligar() {
     renderStatus();
   });
   document.getElementById("usar-local")?.addEventListener("click", pedirLocalizacao);
+  document.getElementById("modo-mercado")?.addEventListener("click", () => {
+    estado.modoMercado = !estado.modoMercado;
+    renderLista();
+  });
+  document.getElementById("compartilhar-lista")?.addEventListener("click", compartilharListaTexto);
   estado.posicao = lerLocalizacao();
   atualizarBotaoLocal();
 }
 
 ligar();
 renderSugestoes();
-carregarAmazon().then((doc) => {
-  estado.amazon = amazonDisponivel(doc) ? doc : null;
-  if (estado.doc) {
-    aplicarNotas();
-    redesenharTudo();
-  }
-});
-carregarSefaz().then((doc) => {
-  estado.sefaz = doc;
-  if (estado.doc) {
-    aplicarNotas();
-    redesenharTudo();
-  }
-});
-carregarLojas().then(() => {
-  if (estado.doc) redesenharTudo();
-});
-carregarHistorico().then((historico) => {
-  estado.historico = historico;
-  if (estado.doc) redesenharTudo();
-});
-carregarComposicao().then((doc) => {
-  estado.composicao = doc;
-  if (estado.doc) {
-    renderFiltros();
-    renderResultados();
-  }
-});
-carregar()
-  .then(aplicarDocumento)
-  .catch(() => {
-    document.getElementById("atualizado").textContent = "Catálogo indisponível neste aparelho";
-    document.getElementById("resumo").textContent = "Abra o Cesta uma vez online para guardar a última coleta.";
+
+// Carregamento paralelo sem travar na abertura e sem baixar histórico antecipadamente.
+Promise.allSettled([
+  carregar(),
+  carregarLojas(),
+  carregarSefaz(),
+  carregarAmazon(),
+  carregarComposicao(),
+]).then(([resCat, , resSefaz, resAmz, resComp]) => {
+  if (resSefaz.status === "fulfilled") estado.sefaz = resSefaz.value;
+  if (resAmz.status === "fulfilled") estado.amazon = amazonDisponivel(resAmz.value) ? resAmz.value : null;
+  if (resComp.status === "fulfilled") estado.composicao = resComp.value;
+  if (resCat.status === "fulfilled") {
+    aplicarDocumento(resCat.value);
+  } else {
+    const atu = document.getElementById("atualizado");
+    const res = document.getElementById("resumo");
+    if (atu) atu.textContent = "Catálogo indisponível";
+    if (res) res.textContent = "Abra o Cesta uma vez online para guardar a última coleta.";
     window.__cestaPronto = true;
-  });
+  }
+});

@@ -1119,3 +1119,675 @@ dialog.cupom button {
 .selo-amz.frete { background: #e0efe4; color: #1c4a2c; }
 .selo-amz.similar { background: #ece6d8; color: #53492f; }
 .amazon-nota { margin: 10px 4px 0; color: var(--faint); font-size: 0.78rem; line-height: 1.35; }
+
+
+/* ===== Ondas 2 e 3: UX enxuta, responsividade (390 / 768 / 1440), Modo Supermercado e Divisão em 2 mercados ===== */
+
+[hidden] {
+  display: none !important;
+}
+
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barra {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rodape {
+  max-width: 1200px;
+  margin: 32px auto 88px;
+  padding: 0 16px;
+  color: var(--mutado, #5a554c);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* Gaveta de filtros enxuta */
+.acoes-busca {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.acoes-busca .acao-botao {
+  min-height: 44px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.badge-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--verde, #1e4636);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.gaveta-filtros {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--papel, #faf8f3);
+  border: 1px solid var(--borda, #dfd8c8);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.botao-mercado {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda, #dfd8c8);
+  background: #fff;
+  color: var(--tinta, #1c1a17);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.painel-mercado {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.painel-mercado input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda, #dfd8c8);
+  font-size: 0.95rem;
+}
+
+.aviso-dieta {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff4db;
+  color: #5c3d00;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* Alerta de queda nos favoritos */
+.alerta-quedas {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e6f4ec;
+  border: 1px solid #b5dec6;
+  color: #123524;
+}
+
+.alerta-titulo {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.alerta-lista {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+}
+
+.alerta-lista li {
+  margin: 3px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Destaque único no card: Mais barato em... */
+.destaque-menor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e8f3ec;
+  border: 1px solid #c3e0ce;
+  margin: 10px 0 6px;
+}
+
+.destaque-esq {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.destaque-rotulo {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #1e4636;
+}
+
+.destaque-loja {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.98rem;
+  color: #14281f;
+}
+
+.destaque-economia {
+  font-size: 0.82rem;
+  color: #1b5e3c;
+  font-weight: 600;
+}
+
+.destaque-dir {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.destaque-preco {
+  display: block;
+  font-size: 1.3rem;
+  line-height: 1.1;
+  color: #143627;
+}
+
+.destaque-base {
+  display: block;
+  font-size: 0.8rem;
+  color: #466053;
+}
+
+.acoes-primarias {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.acoes-primarias .adicionar {
+  margin-top: 0;
+}
+
+/* Histórico inline dentro do produto */
+.painel-historico-inline {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8f5ee;
+  border: 1px solid var(--borda, #dfd8c8);
+}
+
+.hist-resumo {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #1e4636;
+  margin-bottom: 8px;
+}
+
+.hist-max {
+  color: #5a554c;
+  font-weight: 500;
+}
+
+.hist-dias {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.hist-dias li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed #e2dccd;
+}
+
+.hist-mercado {
+  color: #5a554c;
+  font-size: 0.8rem;
+}
+
+/* Blocos da tela inicial */
+.bloco-inicio {
+  margin-top: 18px;
+}
+
+.secao-inicio {
+  font-size: 1.08rem;
+  margin: 0 0 10px;
+  color: #1c1a17;
+}
+
+.grade-destaques {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+/* Lista, Economia, Divisão em 2 mercados e Modo Supermercado */
+.lista-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.lista-acoes-topo {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acoes-vazio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.acao-secundaria {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--verde, #1e4636);
+  background: transparent;
+  color: var(--verde, #1e4636);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vencedor-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 4px 0;
+}
+
+.economia-destaque {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #e6f4ec;
+  color: #14432b;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.ranking-mercados {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ranking-mercados li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e6e0d2;
+}
+
+.ranking-mercados li.melhor {
+  background: #eef7f1;
+  border-color: #b7d9c4;
+}
+
+.ranking-loja,
+.ranking-valor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ranking-dif {
+  font-size: 0.82rem;
+  color: #6b655c;
+}
+
+.divisao-card {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #faf8f3;
+  border: 1px solid #c9decb;
+}
+
+.divisao-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.divisao-col {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e4decb;
+}
+
+.divisao-loja {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.divisao-loja span:last-child {
+  margin-left: auto;
+  font-weight: 700;
+  color: #1e4636;
+}
+
+.divisao-col ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+}
+
+.divisao-col li {
+  margin: 3px 0;
+}
+
+/* Modo Supermercado */
+.mercado-progresso {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #e8f3ec;
+  border: 1px solid #b8dac4;
+  margin-bottom: 14px;
+}
+
+.checklist-mercado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.check-item {
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #dfd8c8;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-item.marcado {
+  background: #f1efe8;
+  opacity: 0.72;
+}
+
+.check-item.marcado strong {
+  text-decoration: line-through;
+}
+
+.check-box {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid #1e4636;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.check-item.marcado .check-box {
+  background: #1e4636;
+}
+
+.check-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.check-sub {
+  font-size: 0.84rem;
+  color: #5a554c;
+}
+
+/* Itens da lista */
+.item-lista {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e4decb;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.item-preco {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: #5a554c;
+}
+
+.item-controles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qtd-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #d5cebe;
+  background: #faf8f3;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qtd-val {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.remover-btn,
+.limpar-lista {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #d8b5b5;
+  background: #fff5f5;
+  color: #8b2020;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.limpar-lista {
+  margin-top: 8px;
+}
+
+/* Tela Mercados */
+.busca-mercados-tela {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--borda, #dfd8c8);
+  background: #fff;
+  font-size: 1rem;
+  margin-bottom: 14px;
+}
+
+.grade-mercados {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sobre-dados {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #faf8f3;
+  border: 1px solid #e0d9c8;
+}
+
+.sobre-dados summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: #1e4636;
+}
+
+/* Sidebar lateral desktop */
+.resumo-lateral {
+  display: none;
+}
+
+.lateral-card {
+  position: sticky;
+  top: 20px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #faf8f3;
+  border: 1px solid #dfd8c8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lateral-titulo {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.lateral-vazio,
+.lateral-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #5a554c;
+}
+
+.lateral-destaque {
+  padding: 12px;
+  border-radius: 12px;
+  background: #e8f3ec;
+  border: 1px solid #c3e0ce;
+}
+
+.lateral-preco {
+  margin: 4px 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #143627;
+}
+
+.lateral-economia {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: #1b5e3c;
+  font-weight: 600;
+}
+
+/* Tablet (>= 768px): grade de 2 colunas */
+@media (min-width: 768px) {
+  .resultados,
+  .grade-destaques,
+  .grade-mercados,
+  .divisao-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .card .ofertas {
+    grid-template-columns: 1fr;
+  }
+
+  .resultados > .mais,
+  .resultados > .vazio,
+  .resultados > .vazio-amazon {
+    grid-column: 1 / -1;
+  }
+
+  .rodape {
+    margin-bottom: 32px;
+  }
+}
+
+/* PC (>= 1140px): layout amplo com lista lateral fixa à direita */
+@media (min-width: 1140px) {
+  main,
+  .topo-linha,
+  .nav-topo {
+    max-width: 1240px;
+  }
+
+  .layout-busca {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .resumo-lateral {
+    display: block;
+  }
+}

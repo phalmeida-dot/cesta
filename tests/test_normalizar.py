@@ -90,3 +90,18 @@ def test_centavos_nao_erra_o_arredondamento():
     assert centavos(5.89) == 589
     assert centavos(959 / 100) == 959
     assert centavos(2675 / 100) == 2675
+
+
+def test_pesavel_vtex_usa_1kg():
+    m = extrair_medida("Quiabo kg", measurement_unit="kg", unit_multiplier=0.2)
+    assert m is not None
+    assert m.unidade == "kg"
+    assert m.quantidade == 1.0
+    assert round(preco_por_base(28.99, m), 2) == 28.99
+
+
+def test_separador_milhar_gramas_e_ml():
+    m1 = extrair_medida("Iogurte Pense Zero Batavo Morango 1,150g")
+    assert m1 is not None and m1.unidade == "kg" and abs(m1.quantidade - 1.15) < 1e-4
+    m2 = extrair_medida("Suco Integral Campo Largo 1.350ml")
+    assert m2 is not None and m2.unidade == "l" and abs(m2.quantidade - 1.35) < 1e-4
