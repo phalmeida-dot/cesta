@@ -1,7 +1,7 @@
-import { buscar, criarIndice, relevancia } from "./busca.js";
+import { buscar, criarIndice, fold, relevancia } from "./busca.js";
 import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
 import { formatarData, formatarDataCurta, formatarPreco, formatarReais, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
-import { adicionar, alterarQtd, lerLista, limpar, planos, remover } from "./lista.js";
+import { adicionar, alterarQtd, compararCesta, lerLista, limpar, planos, remover } from "./lista.js";
 import { alternarFavorito, ehFavorito } from "./favoritos.js";
 import { carregarHistorico, quedaPercentual, serieParaGrafico, svgGrafico } from "./historico.js";
 import {
@@ -19,6 +19,8 @@ import { amazonDisponivel, anexarAmazon, carregarAmazon, itensAmazonParaConsulta
 import { anexarOfertas, avulsosDasNotas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 import { NOVA, apresentar, carregarComposicao, fichaDoEan, temAlergeno } from "./composicao.js";
+import { marcaDoMercado } from "./emblema.js";
+import { frescorDaFonte, horasDaNotaAgora, textoIdade } from "./frescor.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
 
@@ -42,6 +44,8 @@ const estado = {
   mercados: [],
   mercadosNota: [],
   outrosNota: [],
+  seletorAberto: false,
+  statusAberto: false,
   composicao: { itens: {} },
   origem: "todos",
   semOnline: false,
@@ -69,6 +73,23 @@ function el(tag, attrs = {}, children = []) {
 
 function nomeMercado(id) {
   return estado.mercados?.find((mercado) => mercado.id === id)?.nome || estado.doc?.mercados?.find((mercado) => mercado.id === id)?.nome || id;
+}
+
+function mercadoPorId(id) {
+  return mercadosAtivos().find((mercado) => mercado.id === id) || estado.doc?.mercados?.find((mercado) => mercado.id === id) || { id, nome: nomeMercado(id) };
+}
+
+function emblemaMercado(mercado) {
+  const marca = marcaDoMercado(mercado);
+  const no = el("span", { class: "emblema-loja", "aria-hidden": "true", title: mercado?.grupo || mercado?.nome || "" }, [marca.letras]);
+  no.style.setProperty("--marca", marca.cor);
+  return no;
+}
+
+function emblemaDaOferta(oferta) {
+  if (oferta?.pago) return emblemaMercado({ id: "cupom", nome: "Cupom" });
+  if (oferta?.amazon || oferta?.mercado === "amazon") return emblemaMercado({ id: "amazon", nome: "Amazon" });
+  return emblemaMercado(mercadoPorId(oferta?.mercado));
 }
 
 function mercadosAtivos() {
@@ -99,10 +120,18 @@ function origemDa(oferta) {
 }
 
 function idadeNota(horas) {
-  if (horas == null) return "";
-  if (horas >= 48) return `há ${Math.round(horas / 24)} dias`;
-  if (horas >= 24) return "há 1 dia";
-  return `há ${Math.max(1, Math.round(horas))} h`;
+  return textoIdade(horas);
+}
+
+function fonteDaOferta(oferta) {
+  const mercado = mercadoPorId(oferta?.mercado);
+  const fonteId = mercado?.fonte || (String(oferta?.mercado || "").startsWith("atacadao") ? "atacadao" : oferta?.mercado);
+  return estado.doc?.fontes?.[fonteId] || mercado?.coleta || null;
+}
+
+function notaAntiga(oferta) {
+  if (oferta?.horas != null && oferta.horas > 24) return true;
+  return Boolean(estado.sefaz?.gerado_em && frescorDaFonte({ gerado_em: estado.sefaz.gerado_em }).desatualizada);
 }
 
 function chaveOferta(oferta, produto) {
@@ -112,11 +141,11 @@ function chaveOferta(oferta, produto) {
 
 function ofertasVisiveis(produto) {
   let lista = produto.ofertas.filter((oferta) => !oferta.pago);
-  if (!lista.length) lista = [...produto.ofertas];
   if (estado.origem === "loja" || estado.origem === "nota" || estado.origem === "online") {
     lista = lista.filter((oferta) => origemDa(oferta) === estado.origem);
   }
-  return lista.sort((a, b) => chaveOferta(a, produto) - chaveOferta(b, produto) || a.preco - b.preco);
+  const pagas = produto.ofertas.filter((oferta) => oferta.pago);
+  return [...lista.sort((a, b) => chaveOferta(a, produto) - chaveOferta(b, produto) || a.preco - b.preco), ...pagas];
 }
 
 function ofertasParaConta(produto, semOnline = false) {
@@ -173,7 +202,7 @@ function ordenar(lista) {
       return da - db || chavePreco(a) - chavePreco(b);
     });
   } else {
-    copia.sort((a, b) => rel.get(a) - rel.get(b) || chavePreco(a) - chavePreco(b));
+    copia.sort((a, b) => rel.get(a) - rel.get(b) || Number(Boolean(a.avulso)) - Number(Boolean(b.avulso)) || chavePreco(a) - chavePreco(b));
   }
   return copia;
 }
@@ -286,11 +315,28 @@ function rotuloOrigem(oferta) {
   const origem = origemDa(oferta);
   if (origem === "online") {
     const entrega = oferta.prime ? "Prime" : oferta.frete_gratis ? "frete grátis" : "entrega";
-    return oferta.similar ? `Amazon · ${entrega} · similar` : `Amazon · ${entrega}`;
+    const base = oferta.similar ? `Amazon · ${entrega} · similar` : `Amazon · ${entrega}`;
+    const frescor = frescorDaFonte({ gerado_em: estado.amazon?.gerado_em, status: "ok" });
+    if (frescor.desatualizada && estado.amazon?.gerado_em) {
+      return `${base} · consulta de ${formatarDataCurta(estado.amazon.gerado_em)}`;
+    }
+    return base;
   }
   if (origem === "nota") {
     const idade = idadeNota(oferta.horas);
-    return idade ? `Nota fiscal · ${idade}` : "Nota fiscal";
+    const partes = ["Nota fiscal"];
+    if (idade) partes.push(idade);
+    const consultaVelha = estado.sefaz?.gerado_em && frescorDaFonte({ gerado_em: estado.sefaz.gerado_em }).desatualizada;
+    if ((oferta.horas != null && oferta.horas > 24) || consultaVelha) partes.push("preço antigo");
+    return partes.join(" · ");
+  }
+  const fonte = fonteDaOferta(oferta);
+  const frescor = frescorDaFonte(fonte);
+  if (frescor.nivel === "mantido" && fonte?.coletado_em) {
+    return `Site · dado mantido de ${formatarDataCurta(fonte.coletado_em)}`;
+  }
+  if (frescor.desatualizada && fonte?.coletado_em) {
+    return `Site · dado de ${formatarDataCurta(fonte.coletado_em)}`;
   }
   return "Site";
 }
@@ -330,16 +376,17 @@ function linhaOferta(produto, oferta, menor) {
   const classes = ["oferta"];
   if (oferta.pago) classes.push("pago");
   if (menor) classes.push("menor");
-  if (oferta.antiga) classes.push("antiga");
+  const antiga = Boolean(oferta.antiga) || (origem === "nota" && notaAntiga(oferta)) || (origem === "loja" && frescorDaFonte(fonteDaOferta(oferta)).desatualizada);
+  if (antiga) classes.push("antiga");
   const linha = el("div", { class: classes.join(" "), "data-mercado": oferta.mercado });
   const info = el("div", { class: "oferta-info" });
   const loja = el("p", { class: "loja" });
-  loja.append(el("span", { class: "ponto", "data-mercado": oferta.pago ? "cupom" : oferta.mercado }));
+  loja.append(emblemaDaOferta(oferta));
   loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : oferta.amazon ? "Amazon" : nomeMercado(oferta.mercado)));
   if (oferta.pago) loja.append(el("span", { class: "selo pago" }, ["cupom"]));
   if (!oferta.pago && menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
   info.append(loja);
-  info.append(el("p", { class: oferta.antiga ? "meta origem antiga" : "meta origem" }, [rotuloOrigem(oferta)]));
+  info.append(el("p", { class: antiga ? "meta origem antiga" : "meta origem" }, [rotuloOrigem(oferta)]));
   const meta = el("p", { class: "meta" });
   const base = precoPorBase(oferta, produto);
   if (base != null) meta.append(document.createTextNode(rotuloBase(base, produto.unidade)));
@@ -348,7 +395,7 @@ function linhaOferta(produto, oferta, menor) {
     meta.append(el("s", {}, [formatarPreco(oferta.lista)]));
   }
   if (meta.childNodes.length) info.append(meta);
-  if (origem === "nota") {
+  if (origem === "nota" || origem === "loja") {
     const local = linhaLocalOferta(oferta.mercado);
     if (local) info.append(local);
   }
@@ -590,29 +637,74 @@ function ligarFadeFiltros() {
   if ("ResizeObserver" in window) new ResizeObserver(atualizarFadeFiltros).observe(barra);
 }
 
-function renderFiltros() {
-  const barra = document.getElementById("filtros");
-  barra.replaceChildren();
-  const mercados = [{ id: "todos", nome: "Todos" }, ...mercadosAtivos()];
-  for (const mercado of mercados) {
-    barra.append(
+function nomeDoFiltro() {
+  if (estado.mercado === "todos") return "Todos os mercados";
+  return mercadosAtivos().find((mercado) => mercado.id === estado.mercado)?.nome || "Todos os mercados";
+}
+
+function fecharSeletorMercado() {
+  estado.seletorAberto = false;
+  const painel = document.getElementById("seletor-mercado");
+  if (painel) painel.hidden = true;
+  const botao = document.getElementById("abrir-mercado");
+  if (botao) botao.setAttribute("aria-expanded", "false");
+}
+
+function desenharListaMercados(consulta) {
+  const lista = document.getElementById("lista-mercados");
+  if (!lista) return;
+  lista.replaceChildren();
+  const termo = fold(consulta || "").trim();
+  const opcoes = [{ id: "todos", nome: "Todos os mercados" }, ...mercadosAtivos()];
+  let n = 0;
+  for (const mercado of opcoes) {
+    const alvo = fold(`${mercado.nome} ${mercado.bairro || ""} ${mercado.razao || ""} ${mercado.grupo || ""}`);
+    if (termo && !alvo.includes(termo)) continue;
+    n += 1;
+    lista.append(
       el(
         "button",
         {
           type: "button",
-          class: "chip",
+          class: "opcao-mercado",
           "aria-pressed": estado.mercado === mercado.id ? "true" : "false",
           onclick: () => {
             estado.mercado = mercado.id;
             estado.limite = 20;
+            fecharSeletorMercado();
             renderFiltros();
             renderResultados();
           },
         },
-        [mercado.nome],
+        mercado.id === "todos" ? [mercado.nome] : [emblemaMercado(mercado), mercado.nome],
       ),
     );
   }
+  if (!n) lista.append(el("p", { class: "composicao-vazia" }, ["Nenhum mercado com esse nome ou bairro."]));
+}
+
+function renderFiltros() {
+  const barra = document.getElementById("filtros");
+  barra.replaceChildren();
+  const aberto = Boolean(estado.seletorAberto);
+  barra.append(
+    el(
+      "button",
+      {
+        type: "button",
+        id: "abrir-mercado",
+        class: "escolher-mercado",
+        "aria-expanded": aberto ? "true" : "false",
+        "aria-controls": "seletor-mercado",
+        onclick: () => {
+          estado.seletorAberto = !estado.seletorAberto;
+          renderFiltros();
+          if (estado.seletorAberto) document.getElementById("busca-mercado")?.focus();
+        },
+      },
+      estado.mercado === "todos" ? [nomeDoFiltro()] : [emblemaMercado(mercadoPorId(estado.mercado)), nomeDoFiltro()],
+    ),
+  );
   barra.append(
     el(
       "button",
@@ -664,6 +756,11 @@ function renderFiltros() {
   if (estado.ordem === "perto" && !estado.posicao) estado.ordem = "preco";
   select.value = estado.ordem;
   barra.append(select);
+  const painel = document.getElementById("seletor-mercado");
+  if (painel) {
+    painel.hidden = !estado.seletorAberto;
+    if (estado.seletorAberto) desenharListaMercados(document.getElementById("busca-mercado")?.value || "");
+  }
   atualizarFadeFiltros();
 }
 
@@ -695,25 +792,158 @@ function renderSugestoes() {
   }
 }
 
+const NOMES_FONTE = {
+  nova_era: "Super Nova Era",
+  patio_gourmet: "Pátio Gourmet",
+  atacadao: "Atacadão",
+  veneza: "Super Veneza",
+};
+
+function horarioGeral() {
+  return [estado.doc?.gerado_em, estado.sefaz?.gerado_em, estado.amazon?.gerado_em].filter(Boolean).sort().at(-1) || null;
+}
+
+function contarCobertura() {
+  let ofertas = 0;
+  for (const produto of estado.porId.values()) {
+    ofertas += (produto.ofertas || []).filter((oferta) => !oferta.pago).length;
+  }
+  return {
+    produtos: estado.porId.size,
+    ofertas,
+    mercados: mercadosAtivos().length,
+  };
+}
+
+function textoFrescor(meta) {
+  const frescor = frescorDaFonte(meta);
+  const quando = meta?.coletado_em || meta?.gerado_em;
+  if (frescor.nivel === "mantido") {
+    return quando ? `Dado mantido · última coleta boa em ${formatarData(quando)}` : "Dado mantido · sem data da última coleta boa";
+  }
+  if (frescor.nivel === "falhou") return "Coleta falhou · sem dado desta fonte";
+  if (frescor.nivel === "velho" || frescor.nivel === "atrasado") {
+    const idade = textoIdade(frescor.horas);
+    return quando ? `Desatualizado · ${idade} · última coleta em ${formatarData(quando)}` : `Desatualizado · ${idade}`;
+  }
+  return quando ? `Atualizado em ${formatarData(quando)}` : "sem data nesta coleta";
+}
+
+function linhaFonte(titulo, meta, detalhe) {
+  const frescor = frescorDaFonte(meta);
+  const linha = el("p", { class: frescor.desatualizada ? "fonte-status atrasada" : "fonte-status" });
+  linha.append(el("strong", {}, [titulo]));
+  linha.append(document.createTextNode(` · ${textoFrescor(meta)}`));
+  if (detalhe) linha.append(el("span", {}, [` · ${detalhe}`]));
+  return linha;
+}
+
+function fontesDesatualizadas() {
+  const lista = [];
+  for (const [id, meta] of Object.entries(estado.doc?.fontes || {})) {
+    const frescor = frescorDaFonte(meta);
+    if (frescor.desatualizada) lista.push({ nome: NOMES_FONTE[id] || id, meta, frescor });
+  }
+  if (estado.sefaz?.gerado_em) {
+    const meta = { gerado_em: estado.sefaz.gerado_em, status: "ok" };
+    const frescor = frescorDaFonte(meta);
+    if (frescor.desatualizada) lista.push({ nome: "Busca Preço AM / SEFAZ", meta, frescor });
+  }
+  if (estado.amazon?.gerado_em) {
+    const meta = { gerado_em: estado.amazon.gerado_em, status: "ok" };
+    const frescor = frescorDaFonte(meta);
+    if (frescor.desatualizada) lista.push({ nome: "Amazon", meta, frescor });
+  }
+  return lista;
+}
+
+function preencherStatus(caixa) {
+  caixa.replaceChildren();
+  caixa.append(el("h2", {}, ["Atualização da base"]));
+  const cobertura = contarCobertura();
+  caixa.append(
+    el("p", {}, [
+      `${cobertura.produtos.toLocaleString("pt-BR")} produtos na base, com catálogo, notas e Amazon · ${cobertura.ofertas.toLocaleString("pt-BR")} ofertas · ${cobertura.mercados.toLocaleString("pt-BR")} mercados`,
+    ]),
+  );
+  caixa.append(el("p", { class: "fonte-grupo" }, ["Sites dos mercados"]));
+  const fontes = estado.doc?.fontes || {};
+  if (!Object.keys(fontes).length) caixa.append(el("p", {}, ["Catálogo ainda sem fontes."]));
+  for (const [id, meta] of Object.entries(fontes)) {
+    const itens = Number.isFinite(meta.itens) ? `${meta.itens.toLocaleString("pt-BR")} itens` : "";
+    caixa.append(linhaFonte(NOMES_FONTE[id] || id, meta, itens));
+  }
+  const notas = (estado.mercadosNota || []).length;
+  const buscas = estado.sefaz?.itens?.length || 0;
+  caixa.append(
+    linhaFonte(
+      "Busca Preço AM / SEFAZ",
+      { gerado_em: estado.sefaz?.gerado_em, status: estado.sefaz?.gerado_em ? "ok" : "falhou" },
+      estado.sefaz?.gerado_em ? `${notas.toLocaleString("pt-BR")} mercados · ${buscas.toLocaleString("pt-BR")} buscas` : "ainda sem consulta",
+    ),
+  );
+  const ofertasAmazon = (estado.amazon?.itens || []).reduce((soma, item) => soma + (item.resultados || []).length, 0);
+  caixa.append(
+    linhaFonte(
+      "Amazon",
+      { gerado_em: estado.amazon?.gerado_em, status: estado.amazon?.gerado_em ? "ok" : "falhou" },
+      estado.amazon?.gerado_em ? `${ofertasAmazon.toLocaleString("pt-BR")} ofertas` : "ainda sem consulta",
+    ),
+  );
+}
+
+function renderStatus() {
+  const painel = document.getElementById("painel-status");
+  const botao = document.getElementById("atualizado");
+  if (!painel || !botao) return;
+  botao.setAttribute("aria-expanded", estado.statusAberto ? "true" : "false");
+  painel.hidden = !estado.statusAberto;
+  if (estado.statusAberto) preencherStatus(painel);
+}
+
+function atualizarQuando() {
+  const quando = document.getElementById("atualizado");
+  const iso = horarioGeral() || estado.doc?.gerado_em;
+  if (!quando) return;
+  if (iso) {
+    quando.replaceChildren(
+      "Atualizado ",
+      el("span", { class: "so-estreito" }, [formatarDataCurta(iso)]),
+      el("span", { class: "so-largo" }, [formatarData(iso)]),
+    );
+    quando.title = `Atualizado em ${formatarData(iso)}. Toque para ver cada fonte.`;
+  } else {
+    quando.textContent = "Catálogo sem data";
+  }
+  const idade = document.getElementById("idade-dados");
+  if (!idade) return;
+  const atrasadas = fontesDesatualizadas();
+  if (!atrasadas.length) {
+    idade.hidden = true;
+    idade.textContent = "";
+    return;
+  }
+  const mantidas = atrasadas.filter((fonte) => fonte.frescor.nivel === "mantido");
+  const pior = atrasadas.reduce((atual, fonte) => (!atual || (fonte.frescor.horas || 0) > (atual.frescor.horas || 0) ? fonte : atual), null);
+  idade.hidden = false;
+  idade.textContent = mantidas.length
+    ? `${mantidas.length === 1 ? "1 fonte com dado mantido" : `${mantidas.length} fontes com dado mantido`}`
+    : `dados ${textoIdade(pior?.frescor.horas) || "antigos"}`;
+}
+
 function renderFontes() {
   const faixa = document.getElementById("faixa-fonte");
-  const atrasadas = Object.entries(estado.doc?.fontes || {}).filter(([, meta]) => meta.status === "falhou");
+  const atrasadas = fontesDesatualizadas();
   if (!atrasadas.length) {
     faixa.hidden = true;
     faixa.textContent = "";
     return;
   }
-  const texto = atrasadas
-    .map(([id, meta]) => {
-      const nome = id === "atacadao" ? "Atacadão" : id === "nova_era" ? "Super Nova Era" : "Pátio Gourmet";
-      if (meta.mantido && meta.coletado_em) {
-        return `${nome}: a coleta de hoje falhou. Preços de ${formatarData(meta.coletado_em)}.`;
-      }
-      return `${nome}: sem dados nesta coleta.`;
-    })
-    .join(" ");
+  const mantidas = atrasadas.filter((fonte) => fonte.frescor.nivel === "mantido");
   faixa.hidden = false;
-  faixa.textContent = texto;
+  faixa.textContent = mantidas.length
+    ? `${mantidas.map((fonte) => fonte.nome).join(", ")}: dado mantido da última coleta boa. Toque em Atualizado para ver a data.`
+    : "Há preços desatualizados. Toque em Atualizado para ver a última coleta de cada fonte.";
 }
 
 const URL_SEFAZ = "https://buscapreco.sefaz.am.gov.br/home";
@@ -966,10 +1196,33 @@ function renderLista() {
       .filter((linha) => linha.mercado.sefaz && linha.faltam < lista.length)
       .sort((a, b) => a.faltam - b.faltam || a.total - b.total),
   ];
+  const comparacao = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+  const painelCompra = el("div", { class: "comparacao" });
+  painelCompra.append(el("p", { class: "kicker" }, ["Item a item, cada um no mais barato"]));
+  painelCompra.append(el("p", { class: "vencedor-preco" }, [formatarPreco(comparacao.totalItens)]));
+  if (comparacao.itensSemPreco) {
+    painelCompra.append(el("p", { class: "lead" }, [`${comparacao.itensSemPreco} ${comparacao.itensSemPreco === 1 ? "item sem preço" : "itens sem preço"} nesta seleção.`]));
+  }
+  if (comparacao.melhorCompleto) {
+    const extra = comparacao.melhorCompleto.total - comparacao.totalItens;
+    const pct = comparacao.totalItens ? Math.round((extra / comparacao.totalItens) * 100) : 0;
+    painelCompra.append(
+      el("p", { class: "lead" }, [
+        extra > 0
+          ? `Comprar tudo em ${comparacao.melhorCompleto.mercado.nome} sai ${formatarPreco(comparacao.melhorCompleto.total)}, ${formatarPreco(extra)} a mais (${pct}%) do que pegar cada item no mais barato.`
+          : `Comprar tudo em ${comparacao.melhorCompleto.mercado.nome} sai ${formatarPreco(comparacao.melhorCompleto.total)}, o mesmo que pegar cada item no mais barato.`,
+      ]),
+    );
+  } else {
+    painelCompra.append(el("p", { class: "lead" }, ["Nenhum mercado tem a lista inteira. Abaixo, quem cobre mais itens aparece primeiro, sem misturar com quem tem tudo."]));
+  }
+  resumo.append(painelCompra);
   if (conta.vencedor) {
     const banner = el("div", { class: "vencedor" });
     banner.append(el("p", { class: "kicker" }, ["Mais barato para a lista inteira"]));
-    banner.append(el("p", { class: "vencedor-nome" }, [conta.vencedor.mercado.nome]));
+    const nomeVencedor = el("p", { class: "vencedor-nome" });
+    nomeVencedor.append(emblemaMercado(conta.vencedor.mercado), conta.vencedor.mercado.nome);
+    banner.append(nomeVencedor);
     banner.append(el("p", { class: "vencedor-preco" }, [formatarPreco(conta.vencedor.total)]));
     const lojasVencedor = lojasDoMercado(estado.lojasPorMercado, conta.vencedor.mercado.id, estado.posicao);
     if (lojasVencedor.length) {
@@ -992,19 +1245,45 @@ function renderLista() {
     resumo.append(el("p", { class: "vazio" }, ["Nenhum mercado cobre a lista inteira com o estoque online desta coleta."]));
   }
   const tabela = el("div", { class: "totais" });
-  for (const linha of conta.linhas) {
+  const desenharLinha = (linha, parcial) => {
     const row = el("div", { class: linha.completo ? "total-linha" : "total-linha incompleta" });
-    const nomeLinha = el("span", { class: "total-nome" }, [linha.mercado.nome]);
+    const nomeLinha = el("span", { class: "total-nome" });
+    const tituloLinha = el("span", { class: "total-titulo" });
+    tituloLinha.append(emblemaMercado(linha.mercado), linha.mercado.nome);
+    nomeLinha.append(tituloLinha);
     if (linha.mercado.sefaz) nomeLinha.append(el("small", { class: "selo nota" }, ["nota fiscal"]));
+    if (linha.mercado.online) nomeLinha.append(el("small", { class: "selo nota" }, ["online"]));
+    nomeLinha.append(el("small", { class: "cobertura" }, [`${linha.encontrados} de ${lista.length} ${lista.length === 1 ? "item" : "itens"}`]));
+    if (parcial && linha.faltando.length) {
+      const nomes = linha.faltando.slice(0, 2).join(", ");
+      const resto = linha.faltando.length > 2 ? ` e mais ${linha.faltando.length - 2}` : "";
+      nomeLinha.append(el("small", { class: "cobertura" }, [`faltam: ${nomes}${resto}`]));
+    }
     const dLinha = distanciaDoMercado(estado.lojasPorMercado, linha.mercado.id, estado.posicao);
     if (dLinha != null) nomeLinha.append(el("small", { class: "distancia" }, [`${formatarDistancia(dLinha)} em linha reta`]));
     row.append(nomeLinha);
-    row.append(
-      el("strong", {}, [
-        linha.faltam ? `faltam ${linha.faltam}` : formatarPreco(linha.total),
-      ]),
-    );
+    const direita = el("span", { class: "total-valor" });
+    direita.append(el("strong", {}, [formatarPreco(linha.total)]));
+    if (linha.completo && comparacao.melhorCompleto) {
+      const extra = linha.total - comparacao.melhorCompleto.total;
+      direita.append(el("small", {}, [extra === 0 ? "mais barato com a lista inteira" : `${formatarPreco(extra)} a mais`]));
+    } else if (parcial) {
+      const extra = linha.total - linha.totalMesmos;
+      direita.append(el("small", {}, [extra > 0 ? `${formatarPreco(extra)} a mais só nestes itens` : "mais barato nestes itens"]));
+    }
+    row.append(direita);
     tabela.append(row);
+  };
+  if (comparacao.completos.length) {
+    resumo.append(el("p", { class: "grupo-total" }, ["Lista inteira num mercado"]));
+    for (const linha of comparacao.completos) desenharLinha(linha, false);
+  }
+  if (comparacao.parciais.length) {
+    resumo.append(el("p", { class: "grupo-total" }, ["Só parte da lista"]));
+    for (const linha of comparacao.parciais.slice(0, 12)) desenharLinha(linha, true);
+    if (comparacao.parciais.length > 12) {
+      resumo.append(el("p", { class: "lead" }, [`Mais ${comparacao.parciais.length - 12} mercados com só parte dos itens.`]));
+    }
   }
   resumo.append(tabela);
 
@@ -1020,7 +1299,13 @@ function renderLista() {
     const info = el("div");
     info.append(el("h2", {}, [produto.nome]));
     const menor = menorOferta(produto, "todos", estado.semOnline);
-    info.append(el("p", { class: "marca" }, [menor ? `a partir de ${formatarPreco(menor.preco)} · ${nomeMercado(menor.mercado)}` : "sem preço nesta seleção"]));
+    if (menor) {
+      const marca = el("p", { class: "marca marca-loja" });
+      marca.append(emblemaDaOferta(menor), `a partir de ${formatarPreco(menor.preco)} · ${menor.amazon ? "Amazon" : nomeMercado(menor.mercado)}`);
+      info.append(marca);
+    } else {
+      info.append(el("p", { class: "marca" }, ["sem preço nesta seleção"]));
+    }
     const passo = el("div", { class: "passo" });
     passo.append(el("button", { type: "button", "aria-label": "Diminuir quantidade", onclick: () => { alterarQtd(item.id, item.qtd - 1); renderLista(); atualizarBadge(); } }, ["–"]));
     passo.append(el("span", {}, [String(item.qtd)]));
@@ -1035,16 +1320,22 @@ function renderLista() {
 function cartaoMercado(mercado) {
   const card = el("article", { class: "mercado" });
   const topo = el("div", { class: "mercado-topo" });
-  topo.append(el("h3", {}, [mercado.nome]));
+  const identidade = el("div", { class: "mercado-id" });
+  identidade.append(emblemaMercado(mercado), el("h3", {}, [mercado.nome]));
+  topo.append(identidade);
   const coleta = mercado.coleta;
   let pill = "sem dados";
   let classe = "pill";
-  if (coleta?.status === "ok") {
+  const frescor = frescorDaFonte(coleta);
+  if (frescor.nivel === "mantido") {
+    pill = "dado mantido";
+    classe = "pill aviso";
+  } else if (frescor.nivel === "velho" || frescor.nivel === "atrasado") {
+    pill = "desatualizado";
+    classe = "pill aviso";
+  } else if (coleta?.status === "ok") {
     pill = "coleta ok";
     classe = "pill ok";
-  } else if (coleta?.status === "falhou" && coleta.mantido) {
-    pill = "preço anterior";
-    classe = "pill aviso";
   } else if (coleta?.status === "falhou") {
     pill = "coleta falhou";
     classe = "pill aviso";
@@ -1054,9 +1345,8 @@ function cartaoMercado(mercado) {
   if (mercado.grupo) card.append(el("p", { class: "grupo" }, [mercado.grupo]));
   card.append(el("p", {}, [mercado.nota]));
   if (coleta) {
-    const quando = coleta.coletado_em ? formatarData(coleta.coletado_em) : "sem data";
     const itens = Number.isFinite(coleta.itens) ? `${coleta.itens.toLocaleString("pt-BR")} itens` : "";
-    card.append(el("p", { class: "quando-mercado" }, [[itens, quando].filter(Boolean).join(" · ")]));
+    card.append(el("p", { class: frescor.desatualizada ? "quando-mercado atrasada" : "quando-mercado" }, [[itens, textoFrescor(coleta)].filter(Boolean).join(" · ")]));
     if (coleta.erro) card.append(el("p", { class: "erro" }, [coleta.erro]));
     if (coleta.aviso) card.append(el("p", { class: "erro" }, [coleta.aviso]));
   }
@@ -1078,17 +1368,26 @@ function cartaoMercado(mercado) {
 function cartaoNota(mercado) {
   const card = el("article", { class: "mercado nota" });
   const topo = el("div", { class: "mercado-topo" });
-  topo.append(el("h3", {}, [mercado.nome]));
+  const identidade = el("div", { class: "mercado-id" });
+  identidade.append(emblemaMercado(mercado), el("h3", {}, [mercado.nome]));
+  topo.append(identidade);
   topo.append(el("p", { class: "pill nota" }, ["preço de nota fiscal (Sefaz)"]));
   card.append(topo);
   if (mercado.razao && foldNome(mercado.razao) !== foldNome(mercado.grupo)) {
     card.append(el("p", { class: "grupo" }, [capitalizarRazao(mercado.razao)]));
   }
   const quando = mercado.gerado_em ? formatarDataCurta(mercado.gerado_em) : "";
-  const recente = mercado.horas == null ? "" : mercado.horas >= 48 ? `há ${Math.round(mercado.horas / 24)} dias` : `há ${Math.max(1, Math.round(mercado.horas))} h`;
+  const recente = textoIdade(mercado.horas);
+  const consultaVelha = Boolean(mercado.gerado_em && frescorDaFonte({ gerado_em: mercado.gerado_em }).desatualizada);
+  const antiga = (mercado.horas != null && mercado.horas > 24) || consultaVelha;
   card.append(
-    el("p", { class: "quando-mercado" }, [
-      [`${mercado.produtos} ${mercado.produtos === 1 ? "produto" : "produtos"}`, quando && `consulta de ${quando}`, recente && `último preço ${recente}`]
+    el("p", { class: antiga ? "quando-mercado atrasada" : "quando-mercado" }, [
+      [
+        `${mercado.produtos} ${mercado.produtos === 1 ? "produto" : "produtos"}`,
+        quando && `consulta de ${quando}`,
+        recente && `último preço ${recente}`,
+        antiga && "preço antigo",
+      ]
         .filter(Boolean)
         .join(" · "),
     ]),
@@ -1154,6 +1453,9 @@ function renderMercados() {
     },
     ["Conferir no Busca Preço AM (SEFAZ)"],
   );
+  const status = el("section", { class: "painel-status", id: "status-mercados" });
+  preencherStatus(status);
+  painel.append(status);
   painel.append(el("p", { class: "lead" }, ["Preços de nota fiscal, no site da SEFAZ. A busca de lá tem captcha e não entra na coleta."]));
   painel.append(buscaPreco);
   renderMercadosNota(painel);
@@ -1315,30 +1617,10 @@ function aplicarDocumento(doc) {
   estado.doc = doc;
   estado.base = doc.produtos || [];
   montarIndice();
-  const quando = document.getElementById("atualizado");
-  if (doc.gerado_em) {
-    // No celular cabe "Atualizado 09/12 10:26"; a data completa fica no title.
-    quando.replaceChildren(
-      "Atualizado ",
-      el("span", { class: "so-estreito" }, [formatarDataCurta(doc.gerado_em)]),
-      el("span", { class: "so-largo" }, [formatarData(doc.gerado_em)]),
-    );
-    quando.title = `Atualizado ${formatarData(doc.gerado_em)}`;
-  } else {
-    quando.textContent = "Catálogo sem data";
-  }
+  atualizarQuando();
+  renderStatus();
   renderFiltros();
   renderFontes();
-  if (doc.gerado_em) {
-    const atraso = Date.now() - new Date(doc.gerado_em).getTime();
-    if (atraso > 36 * 60 * 60 * 1000) {
-      const dias = Math.max(2, Math.floor(atraso / (24 * 60 * 60 * 1000)));
-      const faixa = document.getElementById("faixa-fonte");
-      const anterior = faixa.hidden ? "" : ` ${faixa.textContent}`;
-      faixa.hidden = false;
-      faixa.textContent = `Preços de ${dias} dias atrás. A coleta ainda não atualizou.${anterior}`;
-    }
-  }
   renderResultados();
   atualizarBadge();
   window.__cestaPronto = true;
@@ -1557,6 +1839,9 @@ function atualizarBotaoLocal() {
 }
 
 function redesenharTudo() {
+  atualizarQuando();
+  renderStatus();
+  renderFontes();
   renderFiltros();
   renderResultados();
   if (!document.getElementById("tela-lista").hidden) renderLista();
@@ -1656,6 +1941,13 @@ function ligar() {
   }
   ligarCupom();
   ligarFadeFiltros();
+  document.getElementById("busca-mercado")?.addEventListener("input", (event) => {
+    desenharListaMercados(event.target.value);
+  });
+  document.getElementById("atualizado")?.addEventListener("click", () => {
+    estado.statusAberto = !estado.statusAberto;
+    renderStatus();
+  });
   document.getElementById("usar-local")?.addEventListener("click", pedirLocalizacao);
   estado.posicao = lerLocalizacao();
   atualizarBotaoLocal();
