@@ -1791,3 +1791,10 @@ dialog.cupom button {
     display: block;
   }
 }
+
+/* Assaí: selos de encarte e do app */
+.selo-assai { background: #c45c26; color: #fffaf2; }
+.selo-assai.app { background: #6b2d7a; color: #fffaf2; }
+.assai-selos { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.assai-encartes { margin: 6px 0 6px 18px; padding: 0; }
+.assai-bloco { margin-top: 12px; }

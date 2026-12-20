@@ -17,6 +17,7 @@ import {
 } from "./lojas.js";
 import { amazonDisponivel, anexarAmazon, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
 import { anexarOfertas, avulsosDasNotas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
+import { anexarAssai, ehOfertaAssai, mercadosAssaiComOferta, rotuloOrigemAssai, rotuloSeloAssai, separarAssai } from "./assai.js";
 import { analisarNfce, urlConsulta } from "./nfce.js";
 import { NOVA, apresentar, carregarComposicao, ehSeguroParaDieta, fichaDoEan, temAlergeno, temIngredientesConfiaveis } from "./composicao.js";
 import { marcaDoMercado } from "./emblema.js";
@@ -72,7 +73,7 @@ function urlSegura(url) {
 
 function menorOfertaSite(produto) {
   const ofertas = (produto?.ofertas || []).filter(
-    (o) => !o.pago && !o.sefaz && !o.amazon && Number.isFinite(o.preco) && o.preco > 0,
+    (o) => !o.pago && !o.sefaz && !o.amazon && !ehOfertaAssai(o) && Number.isFinite(o.preco) && o.preco > 0,
   );
   if (!ofertas.length) return null;
   return ofertas.reduce((m, o) => (o.preco < m.preco ? o : m));
@@ -112,6 +113,7 @@ function emblemaMercado(mercado) {
 function emblemaDaOferta(oferta) {
   if (oferta?.pago) return emblemaMercado({ id: "cupom", nome: "Cupom" });
   if (oferta?.amazon || oferta?.mercado === "amazon") return emblemaMercado({ id: "amazon", nome: "Amazon" });
+  if (ehOfertaAssai(oferta)) return emblemaMercado({ id: "assai", nome: "Assaí" });
   return emblemaMercado(mercadoPorId(oferta?.mercado));
 }
 
@@ -139,6 +141,7 @@ function menorOferta(produto, mercado = "todos", semOnline = false) {
 function origemDa(oferta) {
   if (oferta?.amazon || oferta?.origem === "amazon") return "online";
   if (oferta?.sefaz || oferta?.origem === "nota") return "nota";
+  if (ehOfertaAssai(oferta)) return "encarte";
   return "loja";
 }
 
@@ -164,7 +167,7 @@ function chaveOferta(oferta, produto) {
 
 function ofertasVisiveis(produto) {
   let lista = produto.ofertas.filter((oferta) => !oferta.pago);
-  if (estado.origem === "loja" || estado.origem === "nota" || estado.origem === "online") {
+  if (["loja", "nota", "online", "encarte"].includes(estado.origem)) {
     lista = lista.filter((oferta) => origemDa(oferta) === estado.origem);
   }
   const pagas = produto.ofertas.filter((oferta) => oferta.pago);
@@ -345,9 +348,10 @@ function rotuloOrigem(oferta) {
     }
     return base;
   }
+  if (origem === "encarte") return rotuloOrigemAssai(oferta);
   if (origem === "nota") {
     const idade = idadeNota(oferta.horas);
-    const partes = ["Nota fiscal"];
+    const partes = ["SEFAZ (nota fiscal)"];
     if (idade) partes.push(idade);
     const consultaVelha = estado.sefaz?.gerado_em && frescorDaFonte({ gerado_em: estado.sefaz.gerado_em }).desatualizada;
     if ((oferta.horas != null && oferta.horas > 24) || consultaVelha) partes.push("preço antigo");
@@ -371,7 +375,8 @@ function chipsOrigem(produto) {
   for (const [id, rotulo] of [
     ["todos", "Todos"],
     ["loja", "Lojas físicas"],
-    ["nota", "Nota fiscal"],
+    ["nota", "SEFAZ (nota fiscal)"],
+    ["encarte", "Assaí encarte"],
     ["online", "Online"],
   ]) {
     if (id !== "todos" && !origens.has(id)) continue;
@@ -405,7 +410,8 @@ function linhaOferta(produto, oferta, menor) {
   const info = el("div", { class: "oferta-info" });
   const loja = el("p", { class: "loja" });
   loja.append(emblemaDaOferta(oferta));
-  loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : oferta.amazon ? "Amazon" : nomeMercado(oferta.mercado)));
+  loja.append(document.createTextNode(oferta.pago ? oferta.rotulo : oferta.amazon ? "Amazon" : ehOfertaAssai(oferta) ? "Assaí Atacadista" : nomeMercado(oferta.mercado)));
+  if (!oferta.pago && ehOfertaAssai(oferta)) loja.append(el("span", { class: oferta.canal === "app" ? "selo selo-assai app" : "selo selo-assai" }, [rotuloSeloAssai(oferta)]));
   if (oferta.pago) loja.append(el("span", { class: "selo pago" }, ["cupom"]));
   if (!oferta.pago && menor) loja.append(el("span", { class: "selo" }, ["menor preço"]));
   info.append(loja);
@@ -428,7 +434,7 @@ function linhaOferta(produto, oferta, menor) {
     const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, ["Comprar"]);
     link.setAttribute("aria-label", `Comprar ${produto.nome} na Amazon`);
     bloco.append(link);
-  } else if (origem === "loja" && oferta.url) {
+  } else if ((origem === "loja" || origem === "encarte") && oferta.url) {
     const link = el("a", { class: "ver", href: oferta.url, target: "_blank", rel: "noopener noreferrer" }, ["ver no site"]);
     link.setAttribute("aria-label", `Ver ${produto.nome} no site ${nomeMercado(oferta.mercado)}`);
     bloco.append(link);
@@ -915,6 +921,7 @@ const NOMES_FONTE = {
   patio_gourmet: "Pátio Gourmet",
   atacadao: "Atacadão",
   veneza: "Super Veneza",
+  assai: "Assaí (encartes do site e app)",
 };
 
 function horarioGeral() {
@@ -1746,7 +1753,7 @@ function cartaoNota(mercado) {
   const identidade = el("div", { class: "mercado-id" });
   identidade.append(emblemaMercado(mercado), el("h3", {}, [mercado.nome]));
   topo.append(identidade);
-  topo.append(el("p", { class: "pill nota" }, ["preço de nota fiscal (Sefaz)"]));
+  topo.append(el("p", { class: "pill nota" }, ["SEFAZ (nota fiscal)"]));
   card.append(topo);
   if (mercado.razao && foldNome(mercado.razao) !== foldNome(mercado.grupo)) {
     card.append(el("p", { class: "grupo" }, [capitalizarRazao(mercado.razao)]));
@@ -1864,6 +1871,69 @@ function renderMercados() {
   painel.append(detalhes);
 }
 
+function cartaoAssai(q = "") {
+  const info = estado.doc?.assai;
+  const itens = estado.assaiItens || [];
+  if (!info && !itens.length) return null;
+  if (q && !"assai atacadista encarte app meu assai".includes(q) && !q.includes("assa")) return null;
+  const ofertas = itens.flatMap((p) => p.ofertas || []);
+  const encarte = ofertas.filter((o) => o.canal !== "app").length;
+  const app = ofertas.filter((o) => o.canal === "app").length;
+  const bloco = el("section", { class: "assai-bloco", "aria-label": "Assaí Atacadista" });
+  bloco.append(el("h2", { class: "secao" }, ["Assaí Atacadista · encartes de Manaus"]));
+  const card = el("article", { class: "mercado assai" });
+  const topo = el("div", { class: "mercado-topo" });
+  const identidade = el("div", { class: "mercado-id" });
+  identidade.append(emblemaMercado({ id: "assai", nome: "Assaí" }), el("h3", {}, ["Assaí Atacadista"]));
+  topo.append(identidade);
+  card.append(topo);
+  const selos = el("p", { class: "assai-selos" });
+  selos.append(el("span", { class: "selo selo-assai" }, ["Assaí · Site/Encarte"]));
+  selos.append(el("span", { class: "selo selo-assai app" }, ["Assaí · App Meu Assaí"]));
+  card.append(selos);
+  const lojas = (info?.lojas || []).map((l) => l.nome).filter(Boolean);
+  if (lojas.length) card.append(el("p", { class: "lead" }, ["Lojas: " + lojas.join(", ") + "."]));
+  if (info?.status === "falhou") {
+    card.append(el("p", { class: "lead" }, [info.mantido ? "A última leitura dos encartes falhou; seguem as ofertas vigentes da leitura anterior." : "Os encartes do Assaí não puderam ser lidos agora."]));
+  }
+  card.append(
+    el("p", { class: "lead" }, [
+      encarte + (encarte === 1 ? " oferta" : " ofertas") + " do encarte (Site/Encarte) e " + app + (app === 1 ? " oferta" : " ofertas") + " do App Meu Assaí vigentes hoje. " +
+        (estado.assaiCasadas ? estado.assaiCasadas + " foram ligadas a produtos do catálogo; " : "") +
+        "as demais aparecem como itens próprios na busca.",
+    ]),
+  );
+  const encartes = info?.encartes || [];
+  if (encartes.length) {
+    const ul = el("ul", { class: "assai-encartes" });
+    for (const e of encartes) {
+      const periodo = [e.valido_de, e.valido_ate].map((d) => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "")).join(" a ");
+      const li = el("li", {}, ["Encarte válido de " + periodo + " "]);
+      for (const [i, url] of (e.imagens || []).entries()) {
+        const seguro = urlSegura(url);
+        if (seguro) li.append(el("a", { href: seguro, target: "_blank", rel: "noopener noreferrer" }, ["página " + (i + 1)]), " ");
+      }
+      ul.append(li);
+    }
+    card.append(ul);
+  }
+  card.append(
+    el("p", { class: "lead" }, [
+      "Fonte: ",
+      el("a", { href: "https://www.assai.com.br/ofertas", target: "_blank", rel: "noopener noreferrer" }, ["ofertas do site do Assaí"]),
+      ". Preço de encarte vale só no período indicado e pode mudar na loja. Itens vendidos por quilo aparecem como preço por kg.",
+    ]),
+  );
+  card.append(
+    el("p", { class: "lead assai-nota-app" }, [
+      info?.nota_app ||
+        "O app Meu Assaí exige cadastro (e CPF para os descontos do clube) para mostrar ofertas personalizadas. O Cesta mostra apenas os preços \"No app Meu Assaí\" impressos nos encartes públicos do site, com o selo de preço do app.",
+    ]),
+  );
+  bloco.append(card);
+  return bloco;
+}
+
 function renderMercadosListaFiltrada(container) {
   container.replaceChildren();
   const q = fold(estado.filtroMercadosTela || "").trim();
@@ -1876,6 +1946,8 @@ function renderMercadosListaFiltrada(container) {
     for (const mercado of principais) grade.append(cartaoMercado(mercado));
     container.append(grade);
   }
+  const cartao = cartaoAssai(q);
+  if (cartao) container.append(cartao);
   const notas = (estado.mercadosNota || []).filter(
     (m) => !q || fold(m.nome).includes(q) || fold(m.endereco || "").includes(q) || fold(m.bairro || "").includes(q),
   );
@@ -1888,7 +1960,7 @@ function renderMercadosListaFiltrada(container) {
       container.append(el("p", { class: "lead" }, [`Mostrando 24 de ${notas.length} estabelecimentos. Use a busca acima para encontrar seu bairro.`]));
     }
   }
-  if (!principais.length && !notas.length) {
+  if (!principais.length && !notas.length && !container.querySelector(".assai-bloco")) {
     container.append(el("p", { class: "vazio" }, ["Nenhum mercado encontrado para esse filtro."]));
   }
 }
@@ -1963,6 +2035,9 @@ async function carregar() {
     doc.total_produtos = produtos.length;
   }
   doc.produtos = doc.produtos || [];
+  const separado = separarAssai(doc.produtos);
+  doc.produtos = separado.catalogo;
+  estado.assaiItens = separado.assai;
   return doc;
 }
 
@@ -1975,7 +2050,7 @@ function montarIndice() {
 function aplicarNotas() {
   const base = [...estado.porId.values()].filter((produto) => !produto.avulso);
   for (const produto of base) {
-    produto.ofertas = produto.ofertas.filter((oferta) => !oferta.sefaz && !oferta.amazon);
+    produto.ofertas = produto.ofertas.filter((oferta) => !oferta.sefaz && !oferta.amazon && !ehOfertaAssai(oferta));
   }
   const preparado = prepararNotas(estado.sefaz);
   estado.mercadosNota = preparado.mercados;
@@ -1984,13 +2059,17 @@ function aplicarNotas() {
   const notas = avulsosDasNotas(preparado.mercados);
   const comNotas = [...base, ...notas];
   const amazon = anexarAmazon(comNotas, estado.amazon);
-  const produtos = [...comNotas, ...amazon];
+  const comAmazon = [...comNotas, ...amazon];
+  const assai = anexarAssai(comAmazon, estado.assaiItens || []);
+  estado.assaiCasadas = assai.casadas;
+  const produtos = [...comAmazon, ...assai.avulsos];
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   estado.indice = criarIndice(produtos);
   const mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
   if (produtos.some((produto) => produto.ofertas.some((oferta) => oferta.amazon))) {
     mercados.push({ id: "amazon", nome: "Amazon", online: true, fonte: "amazon" });
   }
+  mercados.push(...mercadosAssaiComOferta(estado.assaiItens || []));
   estado.mercados = mercados;
   registrarLojasNota();
 }

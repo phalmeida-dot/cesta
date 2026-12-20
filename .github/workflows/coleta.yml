@@ -69,7 +69,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # amazon.json e buscapreco.json são de outra rotina. Não entram neste commit.
           git checkout -- data/amazon.json data/buscapreco.json 2>/dev/null || true
-          git add data/precos.json data/historico data/composicao.json
+          git add data/precos.json data/assai.json data/historico data/composicao.json
           if [ -d data/partes ]; then git add -A data/partes; fi
           if git diff --cached --quiet; then
             echo "Catálogo idêntico ao que já está no repositório."
@@ -82,7 +82,7 @@ jobs:
               if ! git rebase origin/main; then
                 while read -r arquivo; do
                   case "$arquivo" in
-                    data/precos.json|data/composicao.json|data/historico/*|data/partes/*)
+                    data/precos.json|data/assai.json|data/composicao.json|data/historico/*|data/partes/*)
                       git checkout --theirs -- "$arquivo" 2>/dev/null || true
                       ;;
                     *)

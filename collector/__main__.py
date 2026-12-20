@@ -54,8 +54,8 @@ def executar(argv=None) -> int:
     cliente = Cliente(pausa=args.pausa, tentativas=args.tentativas)
     escolhidas = set(args.fonte)
     fontes = [fonte for fonte in fontes_padrao() if not escolhidas or fonte.id in escolhidas]
-    if escolhidas and len(fontes) != len(escolhidas):
-        conhecidas = ", ".join(fonte.id for fonte in fontes_padrao())
+    if escolhidas - {"assai"} and len(fontes) != len(escolhidas - {"assai"}):
+        conhecidas = ", ".join([fonte.id for fonte in fontes_padrao()] + ["assai"])
         parser.error(f"fonte desconhecida. Use: {conhecidas}")
 
     coletas = []
@@ -78,6 +78,10 @@ def executar(argv=None) -> int:
     from .mesclar import mesclar
 
     documento = mesclar(anterior, coletas, agora)
+    if not escolhidas or "assai" in escolhidas:
+        from .assai_catalogo import integrar as integrar_assai
+
+        integrar_assai(documento, caminho.parent / "assai.json", agora)
     tamanho = salvar(documento, caminho)
     from .historico import registrar as registrar_historico
 

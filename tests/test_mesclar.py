@@ -122,7 +122,8 @@ def test_coleta_vazia_nao_zera():
 def test_documento_nao_inventa_mercado_sem_fonte():
     documento = mesclar(None, [], "2026-12-09T06:00:00-04:00")
     ids = {m["id"] for m in documento["sem_coleta"]}
-    assert {"carrefour", "assai", "db", "coema", "baratao"} <= ids
+    assert {"carrefour", "db", "coema", "baratao"} <= ids
+    assert "assai" not in ids  # o Assaí agora entra pelos encartes do site
     assert documento["produtos"] == []
 
 

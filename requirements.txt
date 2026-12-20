@@ -1,2 +1,7 @@
 requests>=2.31
 pytest>=8.0
+# Leitura dos encartes do Assaí (imagens)
+numpy>=1.26
+opencv-python-headless>=4.9
+pillow>=10.0
+rapidocr-onnxruntime>=1.2.3

@@ -51,8 +51,8 @@ def _por_fonte(anterior: dict | None) -> dict[str, list]:
     for produto in anterior.get("produtos") or []:
         for oferta in produto.get("ofertas") or []:
             fonte = oferta.get("fonte")
-            if not fonte:
-                continue
+            if not fonte or fonte == "assai":
+                continue  # o Assaí é remontado a partir de data/assai.json
             saida.setdefault(fonte, []).append(_explodir(produto, oferta))
     return saida
 
@@ -119,6 +119,11 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
         fontes_out[fonte] = antigo
 
     produtos = agrupar(novos)
+    # Ofertas do Assaí já gravadas seguem no catálogo; integrar() troca pelas vigentes.
+    for produto in (anterior or {}).get("produtos") or []:
+        ofertas_assai = [o for o in produto.get("ofertas") or [] if o.get("fonte") == "assai"]
+        if ofertas_assai and len(ofertas_assai) == len(produto.get("ofertas") or []):
+            produtos.append(produto)
     contagem: dict[str, int] = {}
     for produto in produtos:
         for oferta in produto["ofertas"]:

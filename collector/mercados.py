@@ -85,11 +85,6 @@ SEM_COLETA = [
         "motivo": "A API de catálogo respondeu 403 (Cloudflare) e a sessão do Mercado Carrefour respondeu 503. Nenhum preço de Manaus foi confirmado.",
     },
     {
-        "id": "assai",
-        "nome": "Assaí",
-        "motivo": "O site é institucional e não expõe catálogo com preço. Houve sinal de proteção anti-bot. O aplicativo do Assaí não foi testado.",
-    },
-    {
         "id": "db",
         "nome": "DB Supermercados",
         "motivo": "O site institucional não publica encarte nem preço. O delivery é pelo WhatsApp.",
