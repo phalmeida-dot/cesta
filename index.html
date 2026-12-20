@@ -32,11 +32,13 @@
         </div>
       </div>
       <div class="topo-meta">
-        <p id="atualizado" class="quando">Carregando o catálogo…</p>
+        <button type="button" id="atualizado" class="quando" aria-expanded="false" aria-controls="painel-status">Carregando o catálogo…</button>
+        <p id="idade-dados" class="idade-dados" hidden></p>
         <button type="button" id="instalar" hidden>Instalar</button>
       </div>
     </div>
     <p class="aviso">Os preços vêm do site de cada mercado e podem diferir da loja física.</p>
+    <div id="painel-status" class="painel-status" hidden></div>
     <nav class="nav-topo" aria-label="Seções">
       <button type="button" data-tela="busca" aria-current="page">Busca</button>
       <button type="button" data-tela="lista">Lista <span id="badge-topo" class="badge" hidden></span></button>
@@ -71,6 +73,12 @@
       <div class="filtros-rolo">
         <div class="filtros" id="filtros"></div>
       </div>
+      <div id="seletor-mercado" class="seletor-mercado" hidden>
+        <label class="campo campo-mercado" for="busca-mercado">
+          <input id="busca-mercado" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nome do mercado ou bairro" aria-label="Buscar mercado ou bairro">
+        </label>
+        <div id="lista-mercados" class="lista-mercados" role="listbox" aria-label="Mercados"></div>
+      </div>
       <div class="sugestoes" id="sugestoes"></div>
       <p id="faixa-fonte" class="faixa-fonte" hidden></p>
       <p id="resumo" class="resumo" aria-live="polite"></p>
@@ -83,7 +91,7 @@
     <section id="tela-lista" hidden aria-labelledby="titulo-lista">
       <div class="pagina">
         <h1 id="titulo-lista">Lista de compras</h1>
-        <p class="lead">Os totais usam o preço online desta coleta. O mercado mais barato é o que cobre a lista inteira.</p>
+        <p class="lead">Veja quanto sai comprar tudo num mercado e quanto sai pegar cada item no mais barato. Mercado com só parte da lista não entra no ranking de quem tem tudo.</p>
         <div id="resumo-lista"></div>
         <div id="itens-lista"></div>
       </div>

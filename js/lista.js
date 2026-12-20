@@ -72,8 +72,74 @@ export function totais(lista, porId, mercados) {
   return { linhas, vencedor: completos[0] || null, par: null };
 }
 
-function ofertaDo(produto, mercadoId) {
-  return produto?.ofertas?.find((o) => o.mercado === mercadoId && !o.pago) || null;
+function ofertaDo(produto, mercadoId, semOnline = false) {
+  return (
+    produto?.ofertas?.find((oferta) => {
+      if (oferta.mercado !== mercadoId || oferta.pago) return false;
+      if (semOnline && (oferta.amazon || oferta.origem === "amazon")) return false;
+      return true;
+    }) || null
+  );
+}
+
+function ofertasDoItem(produto, semOnline) {
+  return (produto?.ofertas || []).filter((oferta) => {
+    if (oferta.pago) return false;
+    if (semOnline && (oferta.amazon || oferta.origem === "amazon")) return false;
+    return Number.isFinite(oferta.preco);
+  });
+}
+
+// Totais por mercado sem misturar lista completa com lista parcial.
+// O total "item a item" soma, para cada produto, o menor preço disponível.
+export function compararCesta(lista, porId, mercados, semOnline = false) {
+  const itens = lista.map((item) => {
+    const produto = porId.get(item.id);
+    const ofertas = ofertasDoItem(produto, semOnline);
+    const melhor = ofertas.reduce((atual, oferta) => (!atual || oferta.preco < atual.preco ? oferta : atual), null);
+    return { id: item.id, qtd: item.qtd, nome: produto?.nome || "Item fora do catálogo", melhor };
+  });
+  const comPreco = itens.filter((item) => item.melhor);
+  const totalItens = comPreco.reduce((soma, item) => soma + item.melhor.preco * item.qtd, 0);
+  const linhas = [];
+  for (const mercado of mercados) {
+    if (semOnline && mercado.online) continue;
+    let total = 0;
+    let totalMesmos = 0;
+    let encontrados = 0;
+    const faltando = [];
+    for (const item of itens) {
+      const produto = porId.get(item.id);
+      const oferta = ofertaDo(produto, mercado.id, semOnline);
+      if (!oferta) {
+        faltando.push(item.nome);
+        continue;
+      }
+      encontrados += 1;
+      total += oferta.preco * item.qtd;
+      if (item.melhor) totalMesmos += item.melhor.preco * item.qtd;
+    }
+    if (!encontrados) continue;
+    linhas.push({
+      mercado,
+      total,
+      totalMesmos,
+      encontrados,
+      faltam: lista.length - encontrados,
+      faltando,
+      completo: encontrados === lista.length && lista.length > 0,
+    });
+  }
+  const completos = linhas.filter((linha) => linha.completo).sort((a, b) => a.total - b.total);
+  const parciais = linhas.filter((linha) => !linha.completo).sort((a, b) => b.encontrados - a.encontrados || a.total - b.total);
+  return {
+    totalItens,
+    itensComPreco: comPreco.length,
+    itensSemPreco: itens.length - comPreco.length,
+    completos,
+    parciais,
+    melhorCompleto: completos[0] || null,
+  };
 }
 
 export function planos(lista, porId, mercados, distancias = {}) {

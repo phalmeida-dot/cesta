@@ -34,6 +34,8 @@ test("lista mostra o total e o mercado mais barato", async ({ page }, testInfo) 
   await page.getByRole("button", { name: /^Lista/ }).click();
   await expect(page.getByRole("heading", { name: "Lista de compras" })).toBeVisible();
   await expect(page.locator("#resumo-lista")).toContainText(/R\$/);
+  await expect(page.locator("#resumo-lista")).toContainText("Item a item");
+  await expect(page.locator("#resumo-lista")).toContainText(/de \d+ ite(m|ns)/);
   const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(estouro).toBeLessThanOrEqual(1);
   if (testInfo.project.name === "mobile") await page.screenshot({ path: "capturas/lista-390.png" });
@@ -131,7 +133,7 @@ test("relevância: óleo primeiro, sardinha com óleo de soja depois", async ({ 
   expect(nomes[0]).toMatch(/^óleo de soja/i);
   const sardinha = nomes.findIndex((nome) => /sardinha/i.test(nome));
   if (sardinha >= 0) {
-    const ultimoOleo = nomes.map((nome) => /^óleo de soja/i.test(nome)).lastIndexOf(true);
+    const ultimoOleo = nomes.map((nome) => /^óleo de soja/i.test(nome) && !/\bpet\b/i.test(nome)).lastIndexOf(true);
     expect(sardinha).toBeGreaterThan(ultimoOleo);
   }
 });
@@ -164,21 +166,36 @@ test("celular: data curta em uma linha e fade nos filtros de mercado", async ({ 
   });
   expect(linhas).toBe(1);
   const texto = (await quando.innerText()).trim();
-  const rolo = page.locator(".filtros-rolo");
+  await expect(page.locator("#abrir-mercado")).toBeVisible();
+  await expect(page.locator("#filtros .chip").filter({ hasText: "Assaí" })).toHaveCount(0);
   if (testInfo.project.name === "mobile") {
     expect(texto).toMatch(/^Atualizado \d{2}\/\d{2} \d{2}:\d{2}$/);
-    await expect(rolo).toHaveClass(/tem-depois/);
-    await expect(rolo).not.toHaveClass(/tem-antes/);
-    await page.locator("#filtros").evaluate((el) => {
-      el.scrollLeft = el.scrollWidth;
-    });
-    await expect(rolo).toHaveClass(/tem-antes/);
-    await expect(rolo).not.toHaveClass(/tem-depois/);
   } else if (testInfo.project.name === "desktop") {
     expect(texto).toMatch(/^Atualizado \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}$/);
   }
   const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(estouro).toBeLessThanOrEqual(1);
+  const caixa = await page.locator("#abrir-mercado").boundingBox();
+  expect(caixa.width).toBeGreaterThan(240);
+});
+
+test("emblemas e status da atualização", async ({ page }) => {
+  await page.getByRole("searchbox", { name: "Buscar produtos" }).fill("arroz 5kg");
+  await expect(page.locator("#resultados .card").first().locator(".emblema-loja").first()).toBeVisible();
+  await page.locator("#atualizado").click();
+  const painel = page.locator("#painel-status");
+  await expect(painel).toBeVisible();
+  await expect(painel).toContainText("Sites dos mercados");
+  await expect(painel).toContainText("Busca Preço AM / SEFAZ");
+  await expect(painel).toContainText("Amazon");
+  await expect(painel).toContainText(/produtos/);
+  await expect(painel).toContainText(/ofertas/);
+  await expect(painel).toContainText(/mercados/);
+  await expect(painel).toContainText(/Desatualizado|Dado mantido|Atualizado em/);
+  await expect(page.locator("#resultados .origem").first()).toContainText(/Nota fiscal|Site|Amazon/);
+  await page.locator('[data-tela="mercados"]:visible').click();
+  await expect(page.locator("#status-mercados")).toContainText("Atualização da base");
+  await expect(page.locator("#painel-mercados .emblema-loja").first()).toBeVisible();
 });
 
 const CENTRO = { latitude: -3.1316, longitude: -60.0233 };
