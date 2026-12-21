@@ -22,6 +22,9 @@ import { analisarNfce, urlConsulta } from "./nfce.js";
 import { NOVA, apresentar, carregarComposicao, ehSeguroParaDieta, fichaDoEan, temAlergeno, temIngredientesConfiaveis } from "./composicao.js";
 import { marcaDoMercado } from "./emblema.js";
 import { frescorDaFonte, horasDaNotaAgora, textoIdade } from "./frescor.js";
+import { itensSemRegistro, melhorPar, precoNoMercado, rankingMercadoUnico } from "./otimizador.js";
+import { buscarSemAcento, montarPreset } from "./semana_ui.js";
+import { calcularQuedas, carregarSeries } from "./radar.js";
 
 const SUGESTOES = ["arroz 5kg", "óleo de soja", "leite integral", "feijão", "café", "sabão em pó"];
 
@@ -1467,10 +1470,294 @@ async function compartilharListaTexto() {
   }
 }
 
+
+function pctBr(valor) {
+  return valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+}
+
+function atualizarTudoLista() {
+  atualizarBadge();
+  renderLista();
+  renderResumoLateral();
+}
+
+// Montagem da Lista da Semana: busca sem acento, preset e exportação.
+function montarPainelSemana() {
+  const caixa = el("section", { class: "semana-montar", "aria-labelledby": "titulo-montar-semana" });
+  caixa.append(el("h2", { id: "titulo-montar-semana" }, ["Montar a Lista da Semana"]));
+  const busca = el("div", { class: "semana-busca" });
+  const input = el("input", {
+    type: "search",
+    id: "semana-busca",
+    placeholder: "Digite um item: arroz, feijao, oleo…",
+    autocomplete: "off",
+    "aria-label": "Buscar item para a Lista da Semana",
+    "aria-controls": "semana-sugestoes",
+  });
+  const sugestoes = el("ul", { class: "semana-sugestoes", id: "semana-sugestoes", "aria-label": "Itens encontrados" });
+  const status = el("p", { class: "semana-status", role: "status", id: "semana-status" });
+  const redesenharSugestoes = () => {
+    sugestoes.replaceChildren();
+    const consulta = input.value.trim();
+    if (fold(consulta).length < 2) return;
+    const produtos = [...estado.porId.values()].filter((p) => !p.avulso || p.assai);
+    const achados = buscarSemAcento(produtos, consulta, 8);
+    if (!achados.length) {
+      sugestoes.append(el("li", { class: "semana-status" }, ["Nenhum item monitorado com esse nome."]));
+      return;
+    }
+    const lista = lerLista();
+    for (const achado of achados) {
+      const ja = lista.some((i) => i.id === achado.produto.id);
+      sugestoes.append(
+        el("li", {}, [
+          el(
+            "button",
+            {
+              type: "button",
+              disabled: ja,
+              onclick: () => {
+                adicionar(achado.produto.id, achado.produto.nome);
+                const termo = input.value;
+                atualizarTudoLista();
+                const novo = document.getElementById("semana-busca");
+                if (novo) {
+                  novo.value = termo;
+                  novo.dispatchEvent(new Event("input"));
+                  novo.focus();
+                }
+              },
+            },
+            [
+              el("span", {}, [achado.produto.nome]),
+              el("span", { class: "sug-preco" }, [ja ? "já na lista" : "a partir de " + formatarPreco(achado.menor)]),
+            ],
+          ),
+        ]),
+      );
+    }
+  };
+  input.addEventListener("input", redesenharSugestoes);
+  busca.append(input, sugestoes);
+  caixa.append(busca);
+
+  const acoes = el("div", { class: "semana-acoes" });
+  acoes.append(
+    el(
+      "button",
+      {
+        type: "button",
+        class: "acao-botao",
+        id: "preset-essencial",
+        onclick: () => {
+          const produtos = [...estado.porId.values()].filter((p) => !p.avulso);
+          const escolhidos = montarPreset(produtos);
+          let n = 0;
+          for (const p of escolhidos) {
+            if (!lerLista().some((i) => i.id === p.id)) {
+              adicionar(p.id, p.nome);
+              n += 1;
+            }
+          }
+          atualizarTudoLista();
+          const st = document.getElementById("semana-status");
+          if (st) st.textContent = n + (n === 1 ? " item adicionado" : " itens adicionados") + " da Cesta Essencial (" + escolhidos.length + " encontrados no catálogo).";
+        },
+      },
+      ["Adicionar Cesta Essencial"],
+    ),
+  );
+  if (lerLista().length) {
+    acoes.append(
+      el("button", { type: "button", class: "acao-botao", id: "copiar-lista", onclick: copiarListaSemana }, ["Copiar lista"]),
+      el("button", { type: "button", class: "acao-botao", id: "whatsapp-lista", onclick: enviarListaWhatsApp }, ["Enviar pelo WhatsApp"]),
+    );
+  }
+  caixa.append(acoes, status);
+  return caixa;
+}
+
+function textoListaSemana() {
+  const lista = lerLista();
+  const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
+  const rank = rankingMercadoUnico(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const par = melhorPar(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const linhas = ["Lista da Semana — Cesta Manaus", ""];
+  for (const item of lista) {
+    const p = estado.porId.get(item.id);
+    linhas.push("- " + item.qtd + "x " + (p?.nome || item.nome || "Item fora do catálogo"));
+  }
+  if (rank.melhorCompleto) {
+    linhas.push("", "Mercado único mais barato: " + rank.melhorCompleto.mercado.nome + " — " + formatarPreco(rank.melhorCompleto.total) + " (" + rank.melhorCompleto.encontrados + "/" + lista.length + " itens)");
+  } else if (rank.melhorCobertura) {
+    linhas.push("", "Maior cobertura num só mercado: " + rank.melhorCobertura.mercado.nome + " — " + rank.melhorCobertura.encontrados + "/" + lista.length + " itens, " + formatarPreco(rank.melhorCobertura.total) + " pelos itens com registro");
+  }
+  if (par && par.valeAPena) {
+    linhas.push("Dividindo em 2: " + par.a.nome + " + " + par.b.nome + " — " + formatarPreco(par.total) + ", economia de " + formatarPreco(par.economia) + " (" + pctBr(par.economiaPct) + ")");
+    for (const [m, itens] of [[par.a, par.itensA], [par.b, par.itensB]]) {
+      linhas.push("  " + m.nome + ":");
+      for (const it of itens) linhas.push("  - " + it.qtd + "x " + it.nome + " — " + formatarPreco(it.subtotal));
+    }
+  }
+  linhas.push("", "Preços das coletas do Cesta; confira na loja.");
+  return linhas.join("\n");
+}
+
+async function copiarTexto(texto) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch {
+    /* tenta alternativa */
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = texto;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function copiarListaSemana() {
+  const ok = await copiarTexto(textoListaSemana());
+  const st = document.getElementById("semana-status");
+  if (st) st.textContent = ok ? "Lista copiada. Cole no WhatsApp ou nas notas." : "Não foi possível copiar automaticamente.";
+}
+
+function enviarListaWhatsApp() {
+  const url = "https://wa.me/?text=" + encodeURIComponent(textoListaSemana());
+  window.open(url, "_blank", "noopener");
+}
+
+// Ranking de mercado único e melhor par, com cobertura explícita.
+function painelOtimizador(lista, mercadosLista) {
+  const frag = document.createDocumentFragment();
+  const rank = rankingMercadoUnico(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const semRegistro = itensSemRegistro(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const sec = el("section", { class: "otimizador comparacao", "aria-labelledby": "titulo-ranking" });
+  sec.append(el("h2", { class: "secao", id: "titulo-ranking" }, ["Mercado único: ranking"]));
+  if (semRegistro.length) {
+    sec.append(el("p", { class: "lead" }, ["Sem registro de preço em nenhuma rede: " + semRegistro.join(", ") + "."]));
+  }
+  if (!rank.melhorCompleto) {
+    sec.append(el("p", { class: "lead" }, ["Nenhum mercado sozinho tem registro de todos os itens. O ranking ordena por cobertura e depois pelo total dos itens com registro."]));
+  }
+  const wrap = el("div", { class: "rank-wrap" });
+  const tabela = el("table", { class: "rank-semana" });
+  tabela.append(
+    el("thead", {}, [
+      el("tr", {}, [
+        el("th", { scope: "col" }, ["Mercado"]),
+        el("th", { scope: "col", class: "num" }, ["Itens"]),
+        el("th", { scope: "col", class: "num" }, ["Total"]),
+        el("th", { scope: "col", class: "num" }, ["Economia vs. mais caro"]),
+      ]),
+    ]),
+  );
+  const corpo = el("tbody");
+  const melhorId = rank.melhorCompleto?.mercado.id;
+  const idsPrincipais = new Set((estado.doc?.mercados || []).map((m) => m.id));
+  const ehPrincipal = (m) => idsPrincipais.has(m.id) || Boolean(m.assai);
+  const principais = rank.linhas.filter((l) => ehPrincipal(l.mercado));
+  const outras = rank.linhas.filter((l) => !ehPrincipal(l.mercado));
+  // Sem rede principal com registro, mostra as 5 de maior cobertura.
+  const visiveisRank = principais.length ? principais : rank.linhas.slice(0, 5);
+  const recolhidas = principais.length ? outras : rank.linhas.slice(5);
+  const linhaRank = (linha) => {
+    const tr = el("tr", { class: linha.mercado.id === melhorId ? "melhor" : "" });
+    const nome = el("td", {}, [el("span", { class: "ranking-loja" }, [emblemaMercado(linha.mercado), linha.mercado.nome])]);
+    if (linha.faltando.length) nome.append(el("span", { class: "faltam" }, ["Sem registro: " + linha.faltando.join(", ")]));
+    tr.append(
+      nome,
+      el("td", { class: "num" }, [linha.encontrados + "/" + linha.totalItens + " itens"]),
+      el("td", { class: "num" }, [formatarPreco(linha.total)]),
+      el("td", { class: "num" }, [
+        linha.comparaveis < 2
+          ? "—"
+          : linha.economiaVsMaisCaro > 0
+            ? formatarPreco(linha.economiaVsMaisCaro) + " (" + pctBr(linha.economiaPct) + ")"
+            : "mais caro da mesma cesta",
+      ]),
+    );
+    return tr;
+  };
+  for (const linha of visiveisRank) corpo.append(linhaRank(linha));
+  tabela.append(corpo);
+  wrap.append(tabela);
+  sec.append(wrap);
+  if (recolhidas.length) {
+    const det = el("details", { class: "sobre-dados", id: "ranking-outros" });
+    det.append(el("summary", {}, ["Ver todos os mercados (" + recolhidas.length + " com preço de nota fiscal)"]));
+    const w2 = el("div", { class: "rank-wrap" });
+    const t2 = el("table", { class: "rank-semana" });
+    const c2 = el("tbody");
+    for (const linha of recolhidas) c2.append(linhaRank(linha));
+    t2.append(c2);
+    w2.append(t2);
+    det.append(w2);
+    sec.append(det);
+  }
+  sec.append(el("p", { class: "semana-status" }, ["“Sem registro” significa que a rede não tem preço coletado para o item; nada é estimado. A economia compara só redes com registro dos mesmos itens."]));
+  frag.append(sec);
+
+  const par = melhorPar(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const cardDiv = el("section", { class: "divisao-card", "aria-labelledby": "titulo-par" });
+  cardDiv.append(el("h2", { class: "secao", id: "titulo-par" }, ["Dividir em até 2 mercados"]));
+  if (!par) {
+    cardDiv.append(el("p", { class: "lead" }, ["Não há combinação de 2 mercados que cubra a lista melhor que um mercado só."]));
+  } else {
+    cardDiv.append(el("p", { class: "vencedor-preco" }, [formatarPreco(par.total)]));
+    cardDiv.append(el("p", { class: "semana-status" }, ["Total do par nos " + par.encontrados + "/" + par.totalItens + " itens que ele cobre."]));
+    const refNome = par.referencia.mercado.nome;
+    if (par.valeAPena) {
+      cardDiv.append(
+        el("p", { class: "economia-destaque" }, [
+          "Economia líquida de " + formatarPreco(par.economia) + " (" + pctBr(par.economiaPct) + ") comprando em " + par.a.nome + " e " + par.b.nome + ", em relação a " + refNome + " (" + formatarPreco(par.baseReferencia) + "), comparando os mesmos " + par.itensComparados + " itens.",
+        ]),
+      );
+    } else {
+      cardDiv.append(el("p", { class: "lead" }, ["Dividir entre " + par.a.nome + " e " + par.b.nome + " não sai mais barato que " + refNome + "."]));
+    }
+    if (!par.cobreReferencia) {
+      cardDiv.append(el("p", { class: "lead" }, ["O par não cobre todos os " + par.itensReferencia + " itens de " + refNome + "; a comparação usa só os " + par.itensComparados + " em comum."]));
+    }
+    if (!par.completo) {
+      cardDiv.append(el("p", { class: "lead" }, ["O par cobre " + par.encontrados + "/" + par.totalItens + " itens. Sem registro nos dois: " + par.faltando.join(", ") + "."]));
+    }
+    if (par.itensExtras.length) {
+      cardDiv.append(el("p", { class: "lead" }, ["Fora da comparação, porque " + refNome + " não tem registro: " + par.nomesExtras.join(", ") + "."]));
+    }
+    const cols = el("div", { class: "divisao-cols" });
+    for (const [m, itensM] of [[par.a, par.itensA], [par.b, par.itensB]]) {
+      const sub = itensM.reduce((s, it) => s + it.subtotal, 0);
+      cols.append(
+        el("div", { class: "divisao-col" }, [
+          el("p", { class: "divisao-loja" }, [emblemaMercado(m), el("strong", {}, [m.nome]), el("span", {}, [formatarPreco(sub)])]),
+          el("ul", {}, itensM.map((it) => el("li", {}, [it.qtd + "× " + it.nome + " — " + formatarPreco(it.subtotal)]))),
+        ]),
+      );
+    }
+    cardDiv.append(cols);
+  }
+  frag.append(cardDiv);
+  return frag;
+}
+
 function renderLista() {
   const painel = document.getElementById("painel-lista");
   if (!painel) return;
   painel.replaceChildren();
+  painel.classList.remove("com-itens");
   const lista = lerLista();
   const btnComp = document.getElementById("compartilhar-lista");
   const btnModo = document.getElementById("modo-mercado");
@@ -1502,9 +1789,12 @@ function renderLista() {
           : null,
       ]),
     ]);
+    painel.append(montarPainelSemana());
     painel.append(vazio);
     return;
   }
+  painel.append(montarPainelSemana());
+  painel.classList.add("com-itens");
 
   const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
   const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
@@ -1603,71 +1893,7 @@ function renderLista() {
     hero.append(el("p", { class: "lead" }, ["Nenhum mercado sozinho tem todos os itens desta lista."]));
   }
 
-  // Ranking dos mercados completos
-  if (comp.completos.length > 1) {
-    const ul = el("ul", { class: "ranking-mercados" });
-    for (const linha of comp.completos) {
-      const dif = linha.total - comp.melhorCompleto.total;
-      ul.append(
-        el("li", { class: dif === 0 ? "melhor" : "" }, [
-          el("span", { class: "ranking-loja" }, [emblemaMercado(linha.mercado), linha.mercado.nome]),
-          el("span", { class: "ranking-valor" }, [
-            el("strong", {}, [formatarPreco(linha.total)]),
-            dif > 0 ? el("span", { class: "ranking-dif" }, [`+${formatarPreco(dif)}`]) : el("span", { class: "pill" }, ["mais barato"]),
-          ]),
-        ]),
-      );
-    }
-    hero.append(ul);
-  }
-  resumo.append(hero);
-
-  // Divisão inteligente em até 2 mercados (Onda 3)
-  const div = divisaoInteligente(lista, estado.porId, mercadosLista, estado.semOnline);
-  if (div && div.economiaVsUnico >= 100) {
-    const cardDiv = el("section", { class: "divisao-card" });
-    cardDiv.append(
-      el("p", { class: "kicker" }, ["Divisão inteligente em 2 mercados"]),
-      el("p", { class: "vencedor-preco" }, [formatarPreco(div.total)]),
-      el("p", { class: "economia-destaque" }, [
-        div.melhorUnico
-          ? `Economize mais ${formatarPreco(div.economiaVsUnico)} dividindo entre ${div.a.nome} e ${div.b.nome}`
-          : `Cobre 100% da lista dividindo entre ${div.a.nome} e ${div.b.nome}`,
-      ]),
-    );
-    const cols = el("div", { class: "divisao-cols" });
-    for (const [m, itensM] of [[div.a, div.itensA], [div.b, div.itensB]]) {
-      const sub = itensM.reduce((s, it) => s + it.preco * it.qtd, 0);
-      const col = el("div", { class: "divisao-col" }, [
-        el("p", { class: "divisao-loja" }, [emblemaMercado(m), el("strong", {}, [m.nome]), el("span", {}, [formatarPreco(sub)])]),
-        el("ul", {}, itensM.map((it) => el("li", {}, [`${it.qtd}× ${it.nome} — ${formatarPreco(it.preco * it.qtd)}`]))),
-      ]);
-      cols.append(col);
-    }
-    cardDiv.append(cols);
-    resumo.append(cardDiv);
-  }
-
-  // Mercados parciais
-  if (comp.parciais.length) {
-    const det = el("details", { class: "sobre-dados" }, [
-      el("summary", {}, [`Mercados com parte da lista (${comp.parciais.length})`]),
-    ]);
-    const ul = el("ul", { class: "ranking-mercados" });
-    for (const linha of comp.parciais.slice(0, 8)) {
-      ul.append(
-        el("li", {}, [
-          el("span", { class: "ranking-loja" }, [emblemaMercado(linha.mercado), linha.mercado.nome]),
-          el("span", { class: "ranking-valor" }, [
-            el("strong", {}, [formatarPreco(linha.total)]),
-            el("span", { class: "ranking-dif" }, [`${linha.encontrados}/${lista.length} itens`]),
-          ]),
-        ]),
-      );
-    }
-    det.append(ul);
-    resumo.append(det);
-  }
+  resumo.append(painelOtimizador(lista, mercadosLista));
 
   painel.append(resumo);
 
@@ -1840,6 +2066,7 @@ function renderMercados() {
   });
   painel.append(buscaInput);
 
+  painel.append(painelCobertura());
   const listaContainer = el("div", { class: "mercados-container" });
   painel.append(listaContainer);
   renderMercadosListaFiltrada(listaContainer);
@@ -1975,7 +2202,7 @@ function atualizarBadge() {
 }
 
 function mostrar(tela) {
-  for (const nome of ["busca", "lista", "mercados"]) {
+  for (const nome of ["busca", "lista", "mercados", "radar"]) {
     const sec = document.getElementById(`tela-${nome}`);
     if (sec) sec.hidden = nome !== tela;
   }
@@ -1985,6 +2212,7 @@ function mostrar(tela) {
   });
   if (tela === "lista") renderLista();
   if (tela === "mercados") renderMercados();
+  if (tela === "radar") renderRadar();
   window.scrollTo(0, 0);
 }
 
@@ -2460,3 +2688,190 @@ Promise.allSettled([
     window.__cestaPronto = true;
   }
 });
+
+// ===== Radar de quedas reais =====
+estado.series = null;
+estado.radarSoLista = false;
+estado.radarLimite = 30;
+
+function dataBr(dia) {
+  const m = String(dia || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+}
+
+async function renderRadar() {
+  const painel = document.getElementById("painel-radar");
+  if (!painel) return;
+  if (!estado.series) {
+    painel.replaceChildren(el("p", { class: "vazio" }, ["Carregando o histórico de preços…"]));
+    estado.series = (await carregarSeries()) || { dias: [], series: {} };
+  }
+  painel.replaceChildren();
+  const dias = [...(estado.series.dias || [])].sort();
+  if (!dias.length) {
+    painel.append(el("p", { class: "vazio" }, ["Histórico por mercado indisponível."]));
+    return;
+  }
+  const quedas = calcularQuedas(estado.series, estado.porId);
+  const lista = lerLista();
+  const idsLista = new Set(lista.map((i) => i.id));
+  const nomesLista = lista.map((i) => fold(estado.porId.get(i.id)?.nome || i.nome || "")).filter(Boolean);
+  const daLista = (q) => idsLista.has(q.id) || nomesLista.includes(fold(q.produto.nome || ""));
+  const visiveis = estado.radarSoLista ? quedas.filter(daLista) : quedas;
+
+  painel.append(
+    el("p", { class: "semana-status" }, [
+      "Série real de " + dataBr(dias[0]) + " a " + dataBr(dias[dias.length - 1]) + " (" + dias.length + " coletas diárias). Comparação sempre dentro do mesmo mercado. " + quedas.length + (quedas.length === 1 ? " queda encontrada." : " quedas encontradas."),
+    ]),
+  );
+  const filtros = el("div", { class: "radar-filtros" });
+  filtros.append(
+    el(
+      "button",
+      {
+        type: "button",
+        class: "chip",
+        id: "radar-so-lista",
+        "aria-pressed": estado.radarSoLista ? "true" : "false",
+        onclick: () => {
+          estado.radarSoLista = !estado.radarSoLista;
+          renderRadar();
+        },
+      },
+      ["Só itens da minha Lista da Semana"],
+    ),
+  );
+  filtros.append(el("span", { class: "semana-status" }, [visiveis.length + " em exibição"]));
+  painel.append(filtros);
+
+  if (!visiveis.length) {
+    painel.append(
+      el("p", { class: "vazio" }, [
+        estado.radarSoLista
+          ? lista.length
+            ? "Nenhum item da sua Lista da Semana caiu de preço na última coleta."
+            : "Sua Lista da Semana está vazia. Monte a lista para acompanhar quedas dos seus itens."
+          : "Nenhuma queda real na última coleta.",
+      ]),
+    );
+    return;
+  }
+  const grade = el("div", { class: "radar-lista" });
+  for (const q of visiveis.slice(0, estado.radarLimite)) {
+    const naLista = idsLista.has(q.id);
+    grade.append(
+      el("article", { class: "radar-item" }, [
+        el("p", { class: "radar-nome" }, [q.produto.nome]),
+        el("p", { class: "radar-precos" }, [
+          el("s", {}, [formatarPreco(q.anterior)]),
+          el("strong", {}, [formatarPreco(q.atual)]),
+          el("span", { class: "radar-queda" }, ["-" + pctBr(q.pct)]),
+        ]),
+        el("p", { class: "radar-meta" }, [
+          nomeMercado(q.mercado) + " · " + (q.tipo === "média recente" ? "média recente" : "coleta anterior") + " de " + dataBr(q.diaAnterior) + " → " + dataBr(q.dia) + " · economia de " + formatarPreco(q.queda),
+        ]),
+        el(
+          "button",
+          {
+            type: "button",
+            class: "adicionar",
+            disabled: naLista,
+            onclick: () => {
+              adicionar(q.id, q.produto.nome);
+              atualizarBadge();
+              renderRadar();
+            },
+          },
+          [naLista ? "Na Lista da Semana" : "+ Adicionar à Lista da Semana"],
+        ),
+      ]),
+    );
+  }
+  painel.append(grade);
+  if (visiveis.length > estado.radarLimite) {
+    painel.append(
+      el("button", { type: "button", class: "mais", onclick: () => { estado.radarLimite += 30; renderRadar(); } }, ["Mostrar mais quedas"]),
+    );
+  }
+}
+
+// ===== Cobertura real por rede =====
+function horaManaus(iso) {
+  if (!iso) return "sem data";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Manaus",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d).replace(",", "");
+}
+
+function painelCobertura() {
+  const sec = el("section", { class: "cobertura-secao", "aria-labelledby": "titulo-cobertura" });
+  sec.append(el("h2", { class: "secao", id: "titulo-cobertura" }, ["Cobertura por rede"]));
+  const grade = el("div", { class: "cobertura-redes" });
+  const produtos = [...estado.porId.values()];
+  const conta = (teste) => produtos.filter((p) => (p.ofertas || []).some(teste)).length;
+  for (const m of estado.doc?.mercados || []) {
+    const meta = estado.doc?.fontes?.[m.fonte] || m.coleta || {};
+    const n = conta((o) => o.mercado === m.id);
+    grade.append(
+      el("div", { class: "cobertura-card" }, [
+        el("strong", {}, [m.nome]),
+        el("span", {}, [n.toLocaleString("pt-BR") + " produtos com preço"]),
+        el("span", {}, ["Coleta: " + horaManaus(meta.coletado_em) + " (Manaus, UTC-4)"]),
+      ]),
+    );
+  }
+  const info = estado.doc?.assai;
+  if (info) {
+    const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Manaus" });
+    const vigentes = (estado.assaiItens || []).reduce(
+      (s, item) => s + (item.ofertas || []).filter((o) => (!o.valido_ate || o.valido_ate >= hoje) && (!o.valido_de || o.valido_de <= hoje)).length,
+      0,
+    );
+    for (const [id, nome] of [["assai", "Assaí (Site/Encarte)"], ["assai_app", "Assaí (App Meu Assaí)"]]) {
+      const n = conta((o) => o.mercado === id && ehOfertaAssai(o));
+      if (!n && id === "assai_app") continue;
+      grade.append(
+        el("div", { class: "cobertura-card" }, [
+          el("strong", {}, [nome]),
+          el("span", {}, [n + (n === 1 ? " oferta vigente" : " ofertas vigentes")]),
+          el("span", {}, ["Leitura dos encartes: " + horaManaus(info.gerado_em) + " (Manaus, UTC-4)"]),
+        ]),
+      );
+    }
+    grade.append(
+      el("div", { class: "cobertura-card" }, [
+        el("strong", {}, ["Assaí no comparador"]),
+        el("span", {}, [vigentes + " ofertas vigentes no total"]),
+        el("span", {}, [(estado.assaiCasadas || 0) + " ligadas a produtos do catálogo (casamento rígido)"]),
+      ]),
+    );
+  }
+  if (estado.sefaz?.gerado_em) {
+    const notas = (estado.mercadosNota || []).length;
+    grade.append(
+      el("div", { class: "cobertura-card" }, [
+        el("strong", {}, ["Notas fiscais (SEFAZ-AM)"]),
+        el("span", {}, [notas + " estabelecimentos com preços de nota fiscal"]),
+        el("span", {}, ["Atualizado: " + horaManaus(estado.sefaz.gerado_em) + " (Manaus, UTC-4)"]),
+      ]),
+    );
+  }
+  if (estado.amazon?.gerado_em) {
+    grade.append(
+      el("div", { class: "cobertura-card" }, [
+        el("strong", {}, ["Amazon (online)"]),
+        el("span", {}, [(estado.amazon.itens || []).length + " buscas monitoradas"]),
+        el("span", {}, ["Atualizado: " + horaManaus(estado.amazon.gerado_em) + " (Manaus, UTC-4)"]),
+      ]),
+    );
+  }
+  sec.append(grade);
+  return sec;
+}

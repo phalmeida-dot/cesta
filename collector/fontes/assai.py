@@ -161,7 +161,7 @@ class Assai:
         inicio_t = time.monotonic()
         hoje = self.hoje or datetime.now(FUSO).date()
         sessao = self._sessao()
-        resposta = _baixar(sessao, URL_JSON)
+        resposta = _baixar(sessao, URL_JSON + "?v=" + str(int(time.time())))
         try:
             doc = resposta.json()
         except ValueError as erro:

@@ -18,7 +18,7 @@ async function semEstouro(page) {
 
 test("Assaí: selo do encarte na busca, sem erro de console e sem overflow", async ({ page }) => {
   const erros = await abrir(page);
-  await page.locator("#q").fill("acucar cristal sonora");
+  await page.locator("#q").fill("feijao carioca kaldinho");
   await expect(page.locator("#resultados .card").first()).toBeVisible();
   const selos = page.locator("#resultados .selo-assai");
   await expect(selos.first()).toBeVisible();

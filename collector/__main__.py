@@ -86,6 +86,12 @@ def executar(argv=None) -> int:
     from .historico import registrar as registrar_historico
 
     registrar_historico(documento, caminho.parent / "historico", agora[:10])
+    try:
+        from .quedas import gerar as gerar_quedas
+
+        gerar_quedas(caminho.parent.parent)
+    except Exception as erro:  # o radar nunca derruba a coleta
+        print(f"  [quedas] falhou: {erro}", flush=True)
     from .composicao import atualizar as atualizar_composicao
 
     atualizar_composicao(documento, caminho.parent / "composicao.json")

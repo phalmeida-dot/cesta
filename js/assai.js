@@ -1,7 +1,7 @@
 // Ofertas do Assaí Atacadista em Manaus, lidas dos encartes publicados no site oficial.
 // O coletor grava essas ofertas em data/precos.json (produtos com "assai": true) e o resumo em doc.assai.
 // O casamento com o catálogo usa as mesmas guardas das notas fiscais (js/sefaz.js).
-import { basico, pontuacaoCasamento } from "./sefaz.js";
+import { casarAssai, criarBase } from "./assai_casar.js";
 
 export const MERCADO_ENCARTE = "assai";
 export const MERCADO_APP = "assai_app";
@@ -73,38 +73,17 @@ function nomeLegivel(nome) {
 }
 
 export function anexarAssai(produtos, itensAssai, hoje = hojeManaus()) {
-  const indice = new Map();
-  for (const produto of produtos || []) {
-    const chave = basico(produto.nome || "");
-    if (!chave) continue;
-    if (!indice.has(chave)) indice.set(chave, []);
-    indice.get(chave).push(produto);
-  }
+  const base = criarBase(produtos);
+  const porId = new Map((produtos || []).map((p) => [p.id, p]));
   const avulsos = [];
   let casadas = 0;
   for (const item of itensAssai || []) {
     for (const oferta of item.ofertas || []) {
       if (!ehOfertaAssai(oferta) || !ofertaVigente(oferta, hoje)) continue;
       const nome = item.nome || "";
-      const chave = basico(nome);
       const cents = Number(oferta.preco);
-      let destino = null;
-      if (chave && cents > 0) {
-        let melhorPontos = 0;
-        let empate = false;
-        for (const produto of indice.get(chave) || []) {
-          const pts = pontuacaoCasamento(nome, produto, cents);
-          if (pts <= 0) continue;
-          if (pts > melhorPontos) {
-            destino = produto;
-            melhorPontos = pts;
-            empate = false;
-          } else if (pts === melhorPontos) {
-            empate = true;
-          }
-        }
-        if (empate) destino = null;
-      }
+      const achado = cents > 0 ? casarAssai(item, oferta, base) : null;
+      const destino = achado ? porId.get(achado.id) : null;
       const copia = { ...oferta, assai: true, descricao: nome };
       if (destino) {
         const repetida = destino.ofertas.some((o) => ehOfertaAssai(o) && o.mercado === oferta.mercado && o.preco === cents);

@@ -42,6 +42,7 @@
       <button type="button" data-tela="busca" aria-current="page">Busca</button>
       <button type="button" data-tela="lista">Lista <span id="badge-topo" class="badge" hidden></span></button>
       <button type="button" data-tela="mercados">Mercados</button>
+      <button type="button" data-tela="radar">Radar de quedas</button>
     </nav>
   </header>
 
@@ -99,7 +100,7 @@
     <section id="tela-lista" class="tela" hidden aria-labelledby="titulo-lista">
       <div class="lista-cabecalho">
         <div>
-          <h1 id="titulo-lista">Lista de compras</h1>
+          <h1 id="titulo-lista">Lista da Semana</h1>
           <p class="lead">Compare onde comprar tudo mais barato ou divida em até 2 mercados para economizar mais.</p>
         </div>
         <div class="lista-acoes-topo">
@@ -111,6 +112,12 @@
         </div>
       </div>
       <div id="painel-lista"></div>
+    </section>
+
+    <section id="tela-radar" class="tela" hidden aria-labelledby="titulo-radar">
+      <h1 id="titulo-radar">Radar de quedas reais</h1>
+      <p class="lead">Produtos que ficaram mais baratos no mesmo mercado, comparando as coletas diárias reais do catálogo.</p>
+      <div id="painel-radar"></div>
     </section>
 
     <section id="tela-mercados" class="tela" hidden aria-labelledby="titulo-mercados">
@@ -136,6 +143,10 @@
     <button type="button" data-tela="mercados">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19a1 1 0 0 1-1 1h-5.2v-5.2H10.2V20H5a1 1 0 0 1-1-1v-8.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
       Mercados
+    </button>
+    <button type="button" data-tela="radar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l6 6 4-4 6 6M20 15v-5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Quedas
     </button>
   </nav>
 

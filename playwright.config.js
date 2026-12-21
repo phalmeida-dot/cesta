@@ -22,6 +22,7 @@ module.exports = defineConfig({
     { name: "estreito", use: { viewport: { width: 360, height: 740 } } },
     { name: "mobile", use: { viewport: { width: 390, height: 844 } } },
     { name: "tablet", use: { viewport: { width: 768, height: 1024 } } },
+    { name: "tablet-s12", use: { viewport: { width: 1280, height: 800 } } },
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
   ],
 });
