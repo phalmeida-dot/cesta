@@ -1930,3 +1930,40 @@ main {
   }
   #painel-lista.com-itens > .semana-montar { grid-column: 1 / -1; }
 }
+
+/* Busca v3: cards ocupam toda a largura do main; lista lateral só ao lado do bloco de busca */
+#tela-busca > #inicio-extras,
+#tela-busca > #resultados {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+#tela-busca > #inicio-extras[hidden] { display: none; }
+@media (min-width: 640px) {
+  #tela-busca > #resultados,
+  #tela-busca .grade-destaques {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (min-width: 1024px) {
+  #tela-busca > #resultados,
+  #tela-busca .grade-destaques {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Selo de versão do app (separado da data da coleta de preços) */
+.versao-app {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.2;
+  color: var(--muted, #6b665c);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.topo-meta .versao-app { text-align: right; }
+.rodape .versao-app { margin-top: 4px; }
