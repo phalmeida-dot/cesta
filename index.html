@@ -4,6 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e4636">
+  <script>
+    /* Tema antes da primeira pintura: escolha salva ou preferência do sistema. */
+    (function () {
+      var tema = null;
+      try { tema = localStorage.getItem("cesta.tema.v1"); } catch (e) {}
+      if (tema !== "claro" && tema !== "escuro") {
+        tema = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+      }
+      document.documentElement.setAttribute("data-tema", tema);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", tema === "escuro" ? "#141a17" : "#1e4636");
+    })();
+  </script>
   <meta name="description" content="Compare preços de supermercados de Manaus — Nova Era, Pátio Gourmet, Atacadão, Super Veneza e notas fiscais.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,8 +47,22 @@
       <div class="topo-meta">
         <button type="button" id="atualizado" class="quando" aria-expanded="false" aria-controls="painel-status">Carregando…</button>
         <p id="idade-dados" class="idade-dados" hidden></p>
-        <p class="versao-app" title="Versão do aplicativo e data desta versão">v2.1 · 21/12/2026</p>
-        <button type="button" id="instalar" hidden>Instalar</button>
+        <p class="versao-app" title="Versão do aplicativo e data desta versão">v2.2 · 22/12/2026</p>
+      </div>
+      <div class="topo-acoes" role="group" aria-label="Ações do aplicativo">
+        <a id="compartilhar-whatsapp" class="topo-acao topo-acao-zap" href="https://wa.me/?text=" target="_blank" rel="noopener noreferrer" aria-label="Compartilhar o Cesta no WhatsApp" title="Compartilhar no WhatsApp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2a9.7 9.7 0 0 0-8.3 14.7L2.3 21.8l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.1s.9 2.4 1 2.6a9.1 9.1 0 0 0 3.5 3.1c1.3.6 1.8.6 2.5.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1z"/></svg>
+          <span class="topo-acao-rotulo">WhatsApp</span>
+        </a>
+        <button type="button" id="instalar" class="topo-acao" aria-label="Instalar o Cesta como app" title="Instalar app">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0-4-4m4 4 4-4M5 16.5v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="topo-acao-rotulo">Instalar app</span>
+        </button>
+        <button type="button" id="alternar-tema" class="topo-acao" aria-label="Ativar tema escuro" title="Tema escuro" aria-pressed="false">
+          <svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <span class="topo-acao-rotulo rotulo-tema">Escuro</span>
+        </button>
       </div>
     </div>
     <div id="painel-status" class="painel-status" hidden></div>
@@ -130,7 +157,7 @@
 
   <footer class="rodape">
     <p>Os preços vêm do site de cada mercado ou de notas fiscais recentes e podem variar na gôndola.</p>
-    <p class="versao-app">Versão do app: v2.1 · 21/12/2026</p>
+    <p class="versao-app">Versão do app: v2.2 · 22/12/2026</p>
   </footer>
 
   <nav class="barra" aria-label="Seções no celular">
@@ -151,6 +178,13 @@
       Quedas
     </button>
   </nav>
+
+  <dialog id="dica-instalar" class="cupom dica-instalar" aria-labelledby="titulo-dica-instalar">
+    <h2 id="titulo-dica-instalar">Instalar o Cesta</h2>
+    <p id="texto-dica-instalar">Adicione o Cesta à tela inicial para abrir como aplicativo:</p>
+    <ol id="passos-instalar" class="passos-instalar"></ol>
+    <button type="button" id="fechar-dica-instalar">Entendi</button>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>

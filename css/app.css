@@ -1967,3 +1967,229 @@ main {
 }
 .topo-meta .versao-app { text-align: right; }
 .rodape .versao-app { margin-top: 4px; }
+
+/* ===== v2.2 · 22/12/2026 — ações do topo (WhatsApp, Instalar app, tema) ===== */
+.topo-linha {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 10px;
+}
+.topo-meta { margin-left: auto; }
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.topo-acoes .topo-acao,
+.topo-acoes #instalar { align-self: center; margin: 0; vertical-align: middle; }
+.topo-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.topo-acao[hidden] { display: none; }
+.topo-acao svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.topo-acao:hover { border-color: var(--green); }
+.topo-acao:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.topo-acao-zap { color: #128c4a; }
+.topo-acao-rotulo { display: none; }
+.icone-sol { display: none; }
+:root[data-tema="escuro"] .icone-sol { display: block; }
+:root[data-tema="escuro"] .icone-lua { display: none; }
+
+/* Celular: ações numa linha própria, distribuídas pela largura */
+@media (max-width: 767px) {
+  .topo-acoes {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  .topo-acao { height: 38px; min-width: 38px; }
+}
+@media (max-width: 359px) {
+  .topo-acao { min-width: 36px; height: 36px; padding: 0 7px; }
+}
+@media (min-width: 768px) {
+  .topo-acao { padding: 0 13px; }
+  .topo-acao-rotulo { display: inline; }
+}
+
+.passos-instalar {
+  margin: 10px 0 4px;
+  padding-left: 22px;
+  color: var(--ink);
+  display: grid;
+  gap: 6px;
+}
+.dica-instalar p { color: var(--muted); }
+
+/* Transição suave entre temas */
+body, .topo, .barra, .card, .oferta, .topo-acao {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  body, .topo, .barra, .card, .oferta, .topo-acao { transition: none; }
+}
+
+/* ===== Tema escuro ===== */
+:root[data-tema="escuro"] {
+  --paper: #141a17;
+  --paper-2: #1d2521;
+  --card: #1b2320;
+  --ink: #eef1ec;
+  --muted: #c3ccc5;
+  --faint: #a3aea6;
+  --line: #34413a;
+  --green: #2f6b50;
+  --green-2: #8fd3ae;
+  --mint: #1d3328;
+  --promo: #f0a58c;
+  --promo-bg: #3b251d;
+  --aviso: #e6bb6a;
+  --aviso-bg: #3a3119;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --borda: #34413a;
+  --papel: #1b2320;
+  --tinta: #eef1ec;
+  --mutado: #c3ccc5;
+  color-scheme: dark;
+}
+:root[data-tema="escuro"] .topo { background: rgba(20, 26, 23, 0.94); }
+:root[data-tema="escuro"] .filtros-rolo::before { background: linear-gradient(to right, var(--paper) 10%, rgba(20, 26, 23, 0)); }
+:root[data-tema="escuro"] .filtros-rolo::after { background: linear-gradient(to left, var(--paper) 10%, rgba(20, 26, 23, 0)); }
+:root[data-tema="escuro"] .pular,
+:root[data-tema="escuro"] #q,
+:root[data-tema="escuro"] .sugestoes button,
+:root[data-tema="escuro"] .passo button,
+:root[data-tema="escuro"] #busca-mercado,
+:root[data-tema="escuro"] .botao-mercado,
+:root[data-tema="escuro"] .painel-mercado input,
+:root[data-tema="escuro"] .ranking-mercados li,
+:root[data-tema="escuro"] .divisao-col,
+:root[data-tema="escuro"] .check-item,
+:root[data-tema="escuro"] .item-lista,
+:root[data-tema="escuro"] .qtd-btn,
+:root[data-tema="escuro"] .busca-mercados-tela,
+:root[data-tema="escuro"] .semana-busca input,
+:root[data-tema="escuro"] .semana-sugestoes button {
+  background: #202925;
+  color: var(--ink);
+}
+:root[data-tema="escuro"] input::placeholder { color: #9aa69e; opacity: 1; }
+:root[data-tema="escuro"] .foto { background: #26302b; }
+:root[data-tema="escuro"] .oferta,
+:root[data-tema="escuro"] .loja-item,
+:root[data-tema="escuro"] .sefaz-item,
+:root[data-tema="escuro"] .composicao { background: #222b27; }
+:root[data-tema="escuro"] .oferta.menor { background: var(--mint); }
+:root[data-tema="escuro"] .oferta.pago { background: var(--aviso-bg); }
+:root[data-tema="escuro"] .esqueleto span { background: linear-gradient(90deg, #222b27 0%, #2c3731 50%, #222b27 100%); }
+:root[data-tema="escuro"] .barra,
+:root[data-tema="escuro"] .nav-baixo { background: rgba(24, 31, 28, 0.96); }
+:root[data-tema="escuro"] .vazio { background: rgba(27, 35, 32, 0.6); }
+:root[data-tema="escuro"] .pill.fora { background: #2a332e; color: var(--faint); }
+:root[data-tema="escuro"] .faixa-fonte,
+:root[data-tema="escuro"] .aviso-embalagem,
+:root[data-tema="escuro"] .pill.nota,
+:root[data-tema="escuro"] .selo.nota,
+:root[data-tema="escuro"] .sefaz-aviso { color: #ecc27a; }
+:root[data-tema="escuro"] .alergeno,
+:root[data-tema="escuro"] .ingredientes mark { background: #4a2c20; color: #f6c3ae; }
+:root[data-tema="escuro"] .tabela-nutri th,
+:root[data-tema="escuro"] .tabela-nutri td,
+:root[data-tema="escuro"] .ingredientes-bloco { border-color: var(--line); }
+:root[data-tema="escuro"] .selo-amz.prime { background: #1b2c3d; color: #a9cdf2; }
+:root[data-tema="escuro"] .selo-amz.frete { background: #1c3328; color: #a6dcbb; }
+:root[data-tema="escuro"] .selo-amz.similar { background: #2f2c22; color: #dccfa8; }
+:root[data-tema="escuro"] .gaveta-filtros,
+:root[data-tema="escuro"] .painel-historico-inline,
+:root[data-tema="escuro"] .divisao-card,
+:root[data-tema="escuro"] .sobre-dados,
+:root[data-tema="escuro"] .lateral-card { background: #1b2320; border-color: var(--line); }
+:root[data-tema="escuro"] .aviso-dieta { background: #3a3119; color: #f1d28c; }
+:root[data-tema="escuro"] .alerta-quedas,
+:root[data-tema="escuro"] .economia-destaque { background: #1c3328; border-color: #335a45; color: #c7ecd5; }
+:root[data-tema="escuro"] .destaque-menor,
+:root[data-tema="escuro"] .mercado-progresso,
+:root[data-tema="escuro"] .lateral-destaque { background: #1d3328; border-color: #335a45; }
+:root[data-tema="escuro"] .ranking-mercados li.melhor { background: #1d3328; border-color: #335a45; }
+:root[data-tema="escuro"] .ranking-mercados li { border-color: var(--line); }
+:root[data-tema="escuro"] .divisao-col,
+:root[data-tema="escuro"] .item-lista { border-color: var(--line); }
+:root[data-tema="escuro"] .check-item.marcado { background: #232c28; }
+:root[data-tema="escuro"] .limpar-lista { background: #3a2222; border-color: #6b3a3a; color: #f3b4b4; }
+:root[data-tema="escuro"] .hist-dias li { border-bottom-color: var(--line); }
+:root[data-tema="escuro"] .acao-botao:hover { border-color: #4d5e55; }
+:root[data-tema="escuro"] .acao-botao[aria-pressed="true"],
+:root[data-tema="escuro"] .estrela.ativo { border-color: #3f6b55; }
+
+/* Textos e ícones em verde: clareados para contraste no fundo escuro */
+:root[data-tema="escuro"] a,
+:root[data-tema="escuro"] .adicionar.na-lista,
+:root[data-tema="escuro"] .mais,
+:root[data-tema="escuro"] #fechar-cupom,
+:root[data-tema="escuro"] #salvar-proxy,
+:root[data-tema="escuro"] #ler-link,
+:root[data-tema="escuro"] .pill.ok,
+:root[data-tema="escuro"] .nav-baixo button[aria-current="page"],
+:root[data-tema="escuro"] .nav-topo button[aria-current="page"],
+:root[data-tema="escuro"] .barra button[aria-current="page"],
+:root[data-tema="escuro"] .opcao-mercado[aria-pressed="true"],
+:root[data-tema="escuro"] .acao-botao svg,
+:root[data-tema="escuro"] .acao-botao[aria-pressed="true"],
+:root[data-tema="escuro"] .ingredientes-bloco .seta,
+:root[data-tema="escuro"] .acao-secundaria,
+:root[data-tema="escuro"] .semana-sugestoes .sug-preco,
+:root[data-tema="escuro"] .radar-precos strong,
+:root[data-tema="escuro"] .destaque-rotulo,
+:root[data-tema="escuro"] .hist-resumo,
+:root[data-tema="escuro"] .divisao-loja span:last-child,
+:root[data-tema="escuro"] .sobre-dados summary,
+:root[data-tema="escuro"] #instalar {
+  color: #8fd3ae;
+}
+:root[data-tema="escuro"] .destaque-loja,
+:root[data-tema="escuro"] .destaque-preco,
+:root[data-tema="escuro"] .lateral-preco,
+:root[data-tema="escuro"] .secao-inicio { color: var(--ink); }
+:root[data-tema="escuro"] .destaque-economia,
+:root[data-tema="escuro"] .lateral-economia { color: #9fdcb8; }
+:root[data-tema="escuro"] .destaque-base { color: #b7c9bd; }
+:root[data-tema="escuro"] .hist-max,
+:root[data-tema="escuro"] .hist-mercado,
+:root[data-tema="escuro"] .ranking-dif,
+:root[data-tema="escuro"] .check-sub,
+:root[data-tema="escuro"] .item-preco,
+:root[data-tema="escuro"] .lateral-meta,
+:root[data-tema="escuro"] .rodape { color: var(--muted); }
+:root[data-tema="escuro"] .check-box { border-color: #8fd3ae; }
+:root[data-tema="escuro"] .check-item.marcado .check-box { background: #2f6b50; }
+:root[data-tema="escuro"] .topo-acao-zap { color: #5fd68f; }
+:root[data-tema="escuro"] dialog.cupom::backdrop { background: rgba(0, 0, 0, 0.6); }
+:root[data-tema="escuro"] svg line[stroke="#e3ddd0"] { stroke: #34413a; }
+:root[data-tema="escuro"] svg polyline[stroke="#1e4636"] { stroke: #8fd3ae; }
+:root[data-tema="escuro"] svg circle[fill="#1e4636"] { fill: #8fd3ae; }
+:root[data-tema="escuro"] svg text[fill="#5a554c"] { fill: #c3ccc5; }
+:root[data-tema="escuro"] .cupom-botao { background: #202925; }
+:root[data-tema="escuro"] .foto.sem-foto,
+:root[data-tema="escuro"] .texto,
+:root[data-tema="escuro"] .rota,
+:root[data-tema="escuro"] .estrela,
+:root[data-tema="escuro"] .composicao-botao,
+:root[data-tema="escuro"] .amazon-link,
+:root[data-tema="escuro"] .radar-queda { color: #8fd3ae; }

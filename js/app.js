@@ -1,4 +1,5 @@
 import { buscar, criarIndice, fold, relevancia } from "./busca.js";
+import { ligarAcoesTopo } from "./acoes_topo.js";
 import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
 import { formatarData, formatarDataCurta, formatarPreco, formatarReais, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
 import { adicionar, alterarQtd, alternarComprado, compararCesta, divisaoInteligente, lerLista, limpar, limparComprados, planos, remover } from "./lista.js";
@@ -2622,19 +2623,6 @@ function ligar() {
       campo?.focus();
     }
   });
-  let adiar;
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    adiar = event;
-    const botao = document.getElementById("instalar");
-    if (!botao) return;
-    botao.hidden = false;
-    botao.onclick = async () => {
-      adiar.prompt();
-      await adiar.userChoice;
-      botao.hidden = true;
-    };
-  });
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
@@ -2665,6 +2653,7 @@ function ligar() {
 }
 
 ligar();
+ligarAcoesTopo(estado);
 renderSugestoes();
 
 // Carregamento paralelo sem travar na abertura e sem baixar histórico antecipadamente.
