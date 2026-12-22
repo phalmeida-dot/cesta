@@ -27,6 +27,7 @@ import { itensSemRegistro, melhorPar, precoNoMercado, rankingMercadoUnico } from
 import { decodificarEntidades } from "./formato.js";
 import { aplicarSefazAberto, carregarSefazAberto } from "./sefaz_aberto.js";
 import { deduplicarProdutos } from "./dedup.js";
+import { agruparPorRede, criarIdentidadeLojas, deduplicarFiliais } from "./filiais.js";
 import { criarDicionario, separarPalavrasColadas } from "./palavras_coladas.js";
 import { montarCestaBasicaCompleta } from "./cesta_basica.js";
 import { buscarSemAcento, montarPreset } from "./semana_ui.js";
@@ -510,9 +511,12 @@ function cartao(produto) {
   const cabeca = el("div", { class: "cabeca" });
   const texto = el("div");
   texto.append(el("h2", { class: "nome" }, [produto.nome]));
-  const lojas =
-    produto.ofertas.filter((oferta) => !oferta.pago && origemDa(oferta) !== "online").length +
-    (produto.ofertas.some((oferta) => origemDa(oferta) === "online") ? 1 : 0);
+  const identConta = estado.identidadeLojas;
+  const lojas = new Set(
+    produto.ofertas
+      .filter((oferta) => !oferta.pago)
+      .map((oferta) => (origemDa(oferta) === "online" ? "online:" + oferta.mercado : identConta ? identConta.filial(oferta.mercado) : oferta.mercado)),
+  ).size;
   const detalhes = [produto.marca, rotuloMedida(produto), lojas ? `${lojas} ${lojas === 1 ? "loja" : "lojas"}` : ""]
     .filter(Boolean)
     .join(" · ");
@@ -551,9 +555,45 @@ function cartao(produto) {
   // Lista compacta de ofertas (se só 1 oferta já destacada no hero, ainda mostramos link/rota compacto)
   const lista = el("div", { class: "ofertas" });
   const melhorVisivel = embalagem.absurdo || pagas.length < 2 ? null : pagas[0];
-  for (const oferta of visiveis) {
+  // v2.5: filiais da mesma rede ficam agrupadas numa linha (a mais barata) com
+  // "+N filiais" que abre as demais só quando o usuário clica.
+  const identidade = estado.identidadeLojas || criarIdentidadeLojas(new Map());
+  const gruposRede = agruparPorRede(visiveis, identidade);
+  estado.filiaisAbertas = estado.filiaisAbertas || new Set();
+  for (const grupo of gruposRede) {
+    const oferta = grupo.principal;
     const isDestaque = Boolean(melhorVisivel) && oferta === melhorVisivel;
-    lista.append(linhaOferta(produto, oferta, isDestaque));
+    const linha = linhaOferta(produto, oferta, isDestaque);
+    if (grupo.outras.length) {
+      const chave = produto.id + "|" + grupo.rede;
+      const aberta = estado.filiaisAbertas.has(chave);
+      const n = grupo.outras.length;
+      const botao = el(
+        "button",
+        {
+          type: "button",
+          class: aberta ? "mais-filiais aberta" : "mais-filiais",
+          "aria-expanded": aberta ? "true" : "false",
+          onclick: () => {
+            if (estado.filiaisAbertas.has(chave)) estado.filiaisAbertas.delete(chave);
+            else estado.filiaisAbertas.add(chave);
+            renderResultados();
+          },
+        },
+        [aberta ? "− ocultar filiais" : "+" + n + (n === 1 ? " filial" : " filiais")],
+      );
+      linha.querySelector(".oferta-info")?.append(botao);
+      lista.append(linha);
+      if (aberta) {
+        for (const outra of grupo.outras) {
+          const extra = linhaOferta(produto, outra, Boolean(melhorVisivel) && outra === melhorVisivel);
+          extra.classList.add("filial-extra");
+          lista.append(extra);
+        }
+      }
+    } else {
+      lista.append(linha);
+    }
   }
   if (!visiveis.length) lista.append(el("p", { class: "composicao-vazia" }, ["Nenhuma oferta nesta origem."]));
   if (embalagem.absurdo) {
@@ -2314,9 +2354,14 @@ function aplicarNotas() {
   const aberto = aplicarSefazAberto([...comAmazon, ...assai.avulsos], estado.sefazAberto);
   estado.lojasAbertas = aberto.lojas;
   estado.lojasAbertasPorId = new Map(aberto.lojas.map((loja) => [loja.id, loja]));
+  estado.lojasAbertas = aberto.lojas;
   const dedup = deduplicarProdutos([...comAmazon, ...assai.avulsos, ...aberto.novos]);
   const produtos = dedup.produtos;
   estado.dedup = dedup;
+  // v2.5: a mesma filial (notas da busca diária, dados abertos da SEFAZ e site)
+  // fica uma vez só dentro de cada card.
+  estado.identidadeLojas = montarIdentidadeLojas(estado.doc, preparado.mercados, aberto.lojas);
+  estado.filiais = deduplicarFiliais(produtos, estado.identidadeLojas);
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   estado.indice = criarIndice(produtos);
   const mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
@@ -2326,6 +2371,14 @@ function aplicarNotas() {
   mercados.push(...mercadosAssaiComOferta(estado.assaiItens || []));
   estado.mercados = mercados;
   registrarLojasNota();
+}
+
+function montarIdentidadeLojas(doc, mercadosNota, lojasAbertas) {
+  const lojas = new Map();
+  for (const m of doc?.mercados || []) lojas.set(m.id, { nome: m.nome, grupo: m.id === "patio_gourmet" ? "Pátio Gourmet" : m.grupo || m.nome, endereco: "", fonte: "site" });
+  for (const m of mercadosNota || []) lojas.set(m.id, { ...m, fonte: "nota" });
+  for (const m of lojasAbertas || []) lojas.set(m.id, { ...m, fonte: "aberto" });
+  return criarIdentidadeLojas(lojas, estado.lojasFisicas || []);
 }
 
 function registrarLojasNota() {
@@ -2617,6 +2670,8 @@ async function carregarLojas() {
     if (!resposta.ok) return;
     const doc = await resposta.json();
     estado.lojasPorMercado = agruparPorMercado(doc.lojas || []);
+    estado.lojasFisicas = doc.lojas || [];
+    if (estado.indice) aplicarNotas();
     registrarLojasNota();
   } catch {
     estado.lojasPorMercado = new Map();

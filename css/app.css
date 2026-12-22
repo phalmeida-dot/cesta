@@ -2193,3 +2193,20 @@ body, .topo, .barra, .card, .oferta, .topo-acao {
 :root[data-tema="escuro"] .composicao-botao,
 :root[data-tema="escuro"] .amazon-link,
 :root[data-tema="escuro"] .radar-queda { color: #8fd3ae; }
+
+/* v2.5: filiais da mesma rede agrupadas no card */
+.mais-filiais {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border: 1px solid var(--line, #d8d2c4);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #5b564c);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.mais-filiais:hover, .mais-filiais.aberta { border-color: currentColor; }
+.oferta.filial-extra { margin-left: 14px; opacity: 0.92; }
