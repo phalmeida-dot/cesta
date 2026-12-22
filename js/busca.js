@@ -144,13 +144,18 @@ export function buscar(indice, consulta) {
       placar.set(id, (placar.get(id) || 0) + 1);
     }
   }
-  let candidatos = [...placar.entries()].filter(([, nota]) => nota === partes.length);
-  if (candidatos.length < 5 && partes.length >= 2) {
-    const minimo = partes.length - 1;
-    candidatos = [...placar.entries()].filter(([, nota]) => nota >= minimo);
-  }
-  if (!candidatos.length) {
-    candidatos = [...placar.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
+  // Todas as palavras da busca precisam aparecer (a tolerância a acento vem de
+  // fold() e a de pequenos erros de digitação, de tokensParecidos()).
+  // Antes, com menos de 5 resultados completos, a busca aceitava produtos com
+  // uma palavra a menos e, sem nenhum, mostrava os que tinham só uma palavra:
+  // "frango defumado" trazia 276 frangos comuns, "ovos 30 unidades" trazia
+  // filtro de papel e fralda, "carne patinho" trazia outras carnes.
+  const todos = [...placar.entries()];
+  let candidatos = todos.filter(([, nota]) => nota === partes.length);
+  if (!candidatos.length && partes.length >= 3) {
+    // Busca longa sem resultado completo: aceita faltar uma palavra, desde que
+    // pelo menos duas palavras tenham aparecido.
+    candidatos = todos.filter(([, nota]) => nota >= partes.length - 1 && nota >= 2);
   }
   let produtos = candidatos.map(([id, nota]) => ({ produto: indice.lista[id], nota }));
   if (medida) {

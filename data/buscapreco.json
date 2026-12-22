@@ -2482,6 +2482,363 @@
           "ha": "Há 1 dia(s) 19 hora(s) 41 minuto(s) 18 segundo(s)"
         }
       ]
+    },
+    {
+      "busca": "frango defumado",
+      "fonte_dados": "Dados abertos do Busca Preço AM (SEFAZ-AM), arquivo busca-precos-2026-12-21.zip, notas de 14/12/2026 a 20/12/2026; sem sanduíches de lanchonete",
+      "resultados": [
+        {
+          "descricao": "FRANGO DEFUMADO S GO",
+          "preco": 76.9,
+          "estabelecimento": "CARREFOUR",
+          "endereco": "DJALMA BATISTA, NRO 276, FLORES, MANAUS-AM, CEP 69058-807",
+          "cep": "69058-807",
+          "ha": "Há 1 dia(s) 7 hora(s) 41 minuto(s)",
+          "data_nota": "2026-12-20T23:28:32-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO S GO",
+          "preco": 76.9,
+          "estabelecimento": "CARREFOUR",
+          "endereco": "JORNALISTA HUMBERTO CALDERARO FILHO, NRO 203, ADRIANOPOLIS, MANAUS-AM, CEP 69057-015",
+          "cep": "69057-015",
+          "ha": "Há 1 dia(s) 8 hora(s) 35 minuto(s)",
+          "data_nota": "2026-12-20T22:35:01-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO S GO",
+          "preco": 76.9,
+          "estabelecimento": "CARREFOUR",
+          "endereco": "PEDRO TEIXEIRA, NRO 241, DOM PEDRO I, MANAUS-AM, CEP 69040-000",
+          "cep": "69040-000",
+          "ha": "Há 1 dia(s) 8 hora(s) 58 minuto(s)",
+          "data_nota": "2026-12-20T22:12:15-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO S GO",
+          "preco": 76.9,
+          "estabelecimento": "CARREFOUR",
+          "endereco": "DJALMA BATISTA, NRO 482, PARQUE 10 DE NOVEMBRO, LOJA B, MANAUS-AM, CEP 69050-902",
+          "cep": "69050-902",
+          "ha": "Há 1 dia(s) 9 hora(s) 37 minuto(s)",
+          "data_nota": "2026-12-20T21:32:42-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 49.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "TORQUATO TAPAJOS, NRO 9250, COLONIA TERRA NOVA, LOTE  01, MANAUS-AM, CEP 69093-415",
+          "cep": "69093-415",
+          "ha": "Há 1 dia(s) 10 hora(s) 1 minuto(s)",
+          "data_nota": "2026-12-20T21:08:35-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "RODRIGO OTAVIO, NRO 5211, JAPIIM, LOTE 2 B, MANAUS-AM, CEP 69077-000",
+          "cep": "69077-000",
+          "ha": "Há 1 dia(s) 10 hora(s) 16 minuto(s)",
+          "data_nota": "2026-12-20T20:53:18-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "DOM PEDRO I, NRO 1650, ALVORADA, MANAUS-AM, CEP 69042-015",
+          "cep": "69042-015",
+          "ha": "Há 1 dia(s) 11 hora(s) 32 minuto(s)",
+          "data_nota": "2026-12-20T19:37:39-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "GOVERNADOR JOSE LINDOSO, PARQUE 10 DE NOVEMBRO, AREA COMERCIAL 02 L, MANAUS-AM, CEP 69058-175",
+          "cep": "69058-175",
+          "ha": "Há 1 dia(s) 11 hora(s) 58 minuto(s)",
+          "data_nota": "2026-12-20T19:11:56-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "GOVERNADOR JOSE LINDOSO, PARQUE 10 DE NOVEMBRO, AREA COMERCIAL 02 L, MANAUS-AM, CEP 69058-175",
+          "cep": "69058-175",
+          "ha": "Há 1 dia(s) 13 hora(s) 48 minuto(s)",
+          "data_nota": "2026-12-20T17:21:18-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO KG",
+          "preco": 52.48,
+          "estabelecimento": "SUPER NOVA MOSAICO",
+          "endereco": "DESEMBARGADOR JOAO MACHADO, NRO 1620, PLANALTO, MANAUS-AM, CEP 69044-235",
+          "cep": "69044-235",
+          "ha": "Há 1 dia(s) 14 hora(s) 17 minuto(s)",
+          "data_nota": "2026-12-20T16:52:39-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 49.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "AUTAZ MIRIM, NRO 9360, JORGE TEIXEIRA, LOJA 01, MANAUS-AM, CEP 69088-245",
+          "cep": "69088-245",
+          "ha": "Há 1 dia(s) 15 hora(s) 8 minuto(s)",
+          "data_nota": "2026-12-20T16:01:23-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "TORQUATO TAPAJOS, NRO 1852, FLORES, BLOCO I, MANAUS-AM, CEP 69058-830",
+          "cep": "69058-830",
+          "ha": "Há 1 dia(s) 18 hora(s) 39 minuto(s)",
+          "data_nota": "2026-12-20T12:30:20-04:00"
+        },
+        {
+          "descricao": "PEITO DE FRANGO DEFUMADO SADIA/PERDIGAO",
+          "preco": 15.0,
+          "estabelecimento": "EMPORIO DAS FRUTAS",
+          "endereco": "EDWARD COSTA, NRO 1, ADRIANOPOLIS, QD F, MANAUS-AM, CEP 69057-075",
+          "cep": "69057-075",
+          "ha": "Há 1 dia(s) 18 hora(s) 42 minuto(s)",
+          "data_nota": "2026-12-20T12:27:26-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA",
+          "preco": 99.9,
+          "estabelecimento": "CASA DA CARNE",
+          "endereco": "PEDRO TEIXEIRA, NRO 1726, D PEDRO I, MANAUS-AM, CEP 69040-000",
+          "cep": "69040-000",
+          "ha": "Há 1 dia(s) 18 hora(s) 51 minuto(s)",
+          "data_nota": "2026-12-20T12:18:35-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA KG",
+          "preco": 54.99,
+          "estabelecimento": "CASA DE CARNE OTAVIO LTDA",
+          "endereco": "IBIRAIARAS, NRO 686, CIDADE NOVA, QD 0170 LTS 4/A 6/A TERREO FRANCISCA MENDES, MANAUS-AM, CEP 69095-503",
+          "cep": "69095-503",
+          "ha": "Há 1 dia(s) 19 hora(s) 22 minuto(s)",
+          "data_nota": "2026-12-20T11:47:21-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "TANCREDO NEVES, NRO 1760, PARQUE 10, MANAUS-AM, CEP 69054-749",
+          "cep": "69054-749",
+          "ha": "Há 1 dia(s) 19 hora(s) 53 minuto(s)",
+          "data_nota": "2026-12-20T11:17:00-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA GOURMET KG",
+          "preco": 98.95,
+          "estabelecimento": "SUPERMERCADO YROYAK PONTA NEGRA",
+          "endereco": "CORONEL TEIXEIRA, NRO 5006, PONTA NEGRA, LOJA 01 A ESPACO COMERCIAL COND RIO NEGRO MALL, MANAUS-AM, CEP 69037-000",
+          "cep": "69037-000",
+          "ha": "Há 1 dia(s) 20 hora(s) 56 minuto(s)",
+          "data_nota": "2026-12-20T10:13:38-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA GOURMET KG",
+          "preco": 98.95,
+          "estabelecimento": "SUPERMERCADO YROYAK VIEIRALVES",
+          "endereco": "JOAO VALERIO, NRO 664, NOSSA SENHORA DAS GRACAS, LETRA A QUADRA63 COND VIEIRALVES, MANAUS-AM, CEP 69053-140",
+          "cep": "69053-140",
+          "ha": "Há 1 dia(s) 21 hora(s) 10 minuto(s)",
+          "data_nota": "2026-12-20T09:59:37-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "TANCREDO NEVES, NRO 1760, PARQUE 10, MANAUS-AM, CEP 69054-749",
+          "cep": "69054-749",
+          "ha": "Há 1 dia(s) 21 hora(s) 22 minuto(s)",
+          "data_nota": "2026-12-20T09:47:43-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO KG",
+          "preco": 52.48,
+          "estabelecimento": "SUPER NOVA OSWALDO FROTA",
+          "endereco": "IRITAMA, NRO 128, CIDADE NOVA, FRANCISCA MENDES II, MANAUS-AM, CEP 69097-750",
+          "cep": "69097-750",
+          "ha": "Há 1 dia(s) 21 hora(s) 31 minuto(s)",
+          "data_nota": "2026-12-20T09:38:49-04:00"
+        },
+        {
+          "descricao": "PEITO DE FRANGO BEM LEVE DEFUMADO AURORA 200G",
+          "preco": 12.5,
+          "estabelecimento": "TORRES EXPRESS",
+          "endereco": "MISUSHIRO, PARQUE 10 DE NOVEMBRO, QUADRA 2, MANAUS-AM, CEP 69054-672",
+          "cep": "69054-672",
+          "ha": "Há 1 dia(s) 22 hora(s) 6 minuto(s)",
+          "data_nota": "2026-12-20T09:03:41-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "BARATAO DA CARNE",
+          "endereco": "DOS ACAIZEIROS, NRO 1490, GILBERTO MESTRINHO, MANAUS-AM, CEP 69086-666",
+          "cep": "69086-666",
+          "ha": "Há 2 dia(s) 11 hora(s) 19 minuto(s)",
+          "data_nota": "2026-12-19T19:50:28-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO PERDIGAO/S",
+          "preco": 75.6,
+          "estabelecimento": "EMPORIO DAS FRUTAS",
+          "endereco": "EDWARD COSTA, NRO 1, ADRIANOPOLIS, QD F, MANAUS-AM, CEP 69057-075",
+          "cep": "69057-075",
+          "ha": "Há 2 dia(s) 11 hora(s) 33 minuto(s)",
+          "data_nota": "2026-12-19T19:37:12-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA GOURMET KG",
+          "preco": 98.95,
+          "estabelecimento": "SUPERMERCADO YROYAK ADRIANOPOLIS",
+          "endereco": "MARIO YPIRANGA, NRO 1600, ADRIANOPOLIS, MANAUS-AM, CEP 69057-002",
+          "cep": "69057-002",
+          "ha": "Há 2 dia(s) 13 hora(s) 10 minuto(s)",
+          "data_nota": "2026-12-19T18:00:09-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO GOURMET SEARA - KG",
+          "preco": 54.99,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "ADALBERTO VALE, NRO 649, BETANIA, MANAUS-AM, CEP 69073-040",
+          "cep": "69073-040",
+          "ha": "Há 2 dia(s) 17 hora(s) 30 minuto(s)",
+          "data_nota": "2026-12-19T13:40:08-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA KG",
+          "preco": 54.99,
+          "estabelecimento": "CASA DE CARNE OTAVIO LTDA - EPP",
+          "endereco": "TANCREDO NEVES, NRO 909, PARQUE 10 DE NOVEMBRO, MANAUS-AM, CEP 69054-700",
+          "cep": "69054-700",
+          "ha": "Há 3 dia(s) 16 hora(s) 15 minuto(s)",
+          "data_nota": "2026-12-18T14:54:55-04:00"
+        },
+        {
+          "descricao": "PEITO DE FRANGO DEFUMADO MISTER PIG - 1X1KG",
+          "preco": 24.58,
+          "estabelecimento": "BOUTIQUE JK PREMIUM",
+          "endereco": "CORONEL TEIXEIRA, NRO 9555, PONTA NEGRA, LOJA 11, MANAUS-AM, CEP 69037-000",
+          "cep": "69037-000",
+          "ha": "Há 3 dia(s) 17 hora(s) 46 minuto(s)",
+          "data_nota": "2026-12-18T13:24:04-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO KG",
+          "preco": 52.5,
+          "estabelecimento": "SUPERMERCADO NOVA CIDADE",
+          "endereco": "FRANCISCO QUEIROZ, NRO 37, CIDADE NOVA, MANAUS-AM, CEP 69092-741",
+          "cep": "69092-741",
+          "ha": "Há 3 dia(s) 19 hora(s) 3 minuto(s)",
+          "data_nota": "2026-12-18T12:07:15-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO PERD",
+          "preco": 67.9,
+          "estabelecimento": "SUPER GAUCHO",
+          "endereco": "IRITAMA, NRO 2, CIDADE NOVA, CONJ AMERICO MEDEIROS, MANAUS-AM, CEP 69097-760",
+          "cep": "69097-760",
+          "ha": "Há 4 dia(s) 15 hora(s) 5 minuto(s)",
+          "data_nota": "2026-12-17T16:04:35-04:00"
+        },
+        {
+          "descricao": "PEITO DE FRANGO DEFUMADO FATIAD CERATTI 100G",
+          "preco": 13.9,
+          "estabelecimento": "PANIFICADORA E CONFEITARIA SERPAN",
+          "endereco": "CORONEL MONTEIRO TAPAJOS, NRO 34, CIDADE NOVA, BOX C9, MANAUS-AM, CEP 69094-260",
+          "cep": "69094-260",
+          "ha": "Há 5 dia(s) 9 hora(s) 53 minuto(s)",
+          "data_nota": "2026-12-16T21:16:36-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO SEARA KG",
+          "preco": 54.99,
+          "estabelecimento": "CASA DA CARNE OTAVIO",
+          "endereco": "DONA OTILIA, NRO 392, TARUMA, LOTE PARQUE RIO SOLIMOES, MANAUS-AM, CEP 69021-005",
+          "cep": "69021-005",
+          "ha": "Há 5 dia(s) 13 hora(s) 38 minuto(s)",
+          "data_nota": "2026-12-16T17:31:26-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO KG - 1X1KG",
+          "preco": 64.99,
+          "estabelecimento": "MERCADO JUNIOR",
+          "endereco": "ARMANDO MENDES, NRO 26, ARMANDO MENDES, MANAUS-AM, CEP 69089-321",
+          "cep": "69089-321",
+          "ha": "Há 5 dia(s) 17 hora(s) 16 minuto(s)",
+          "data_nota": "2026-12-16T13:53:18-04:00"
+        },
+        {
+          "descricao": "FRANGO PERD DEFUMADO KG",
+          "preco": 52.48,
+          "estabelecimento": "SUPERMERCADOS DB LTDA",
+          "endereco": "TORQUATO TAPAJOS, NRO 5050, FLORES, MANAUS-AM, CEP 69058-830",
+          "cep": "69058-830",
+          "ha": "Há 5 dia(s) 17 hora(s) 33 minuto(s)",
+          "data_nota": "2026-12-16T13:37:07-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO KG",
+          "preco": 52.48,
+          "estabelecimento": "FRANCISCO ARAUJO DA SILVA - SUPERMERCADO - EIRELI",
+          "endereco": "COSME FERREIRA, NRO 5702, ZUMBI DOS PALMARES, MANAUS-AM, CEP 69084-425",
+          "cep": "69084-425",
+          "ha": "Há 6 dia(s) 14 hora(s) 49 minuto(s)",
+          "data_nota": "2026-12-15T16:21:00-04:00"
+        },
+        {
+          "descricao": "PEITO DE FRANGO DEFUMADO AURORA 180G",
+          "preco": 11.0,
+          "estabelecimento": "EMPORIO DAS FRUTAS",
+          "endereco": "EDWARD COSTA, NRO 1, ADRIANOPOLIS, QD F, MANAUS-AM, CEP 69057-075",
+          "cep": "69057-075",
+          "ha": "Há 6 dia(s) 19 hora(s) 39 minuto(s)",
+          "data_nota": "2026-12-15T11:30:28-04:00"
+        },
+        {
+          "descricao": "FRANGO PERD DEFUMADO KG",
+          "preco": 52.48,
+          "estabelecimento": "SUPERMERCADOS DB LTDA",
+          "endereco": "PEDRO TEIXEIRA, NRO 79, D PEDRO, A, MANAUS-AM, CEP 69040-000",
+          "cep": "69040-000",
+          "ha": "Há 7 dia(s) 10 hora(s) 50 minuto(s)",
+          "data_nota": "2026-12-14T20:19:56-04:00"
+        },
+        {
+          "descricao": "PEITO DE FRANGO DEFUMADO PERDIGAO - KG",
+          "preco": 52.0,
+          "estabelecimento": "CASAS DO OLEO",
+          "endereco": "RIO MADEIRA, NRO 534, NOSSA SENHORA DAS GRACAS, CONJ ISAIS VIEIRALVES, MANAUS-AM, CEP 69053-030",
+          "cep": "69053-030",
+          "ha": "Há 7 dia(s) 14 hora(s) 4 minuto(s)",
+          "data_nota": "2026-12-14T17:05:50-04:00"
+        },
+        {
+          "descricao": "PEITO FRANGO DEFUM.SEARA - KG",
+          "preco": 60.0,
+          "estabelecimento": "SUPERMERCADO BARATAO DA CARNE",
+          "endereco": "RODRIGO OTAVIO, NRO 5211, JAPIIM, LOTE 2 B, MANAUS-AM, CEP 69077-000",
+          "cep": "69077-000",
+          "ha": "Há 7 dia(s) 14 hora(s) 49 minuto(s)",
+          "data_nota": "2026-12-14T16:20:25-04:00"
+        },
+        {
+          "descricao": "FRANGO DEFUMADO PERDIGAO",
+          "preco": 107.0,
+          "estabelecimento": "VAREJAO DOM PEDRO",
+          "endereco": "PEDRO TEXEIRA, NRO 102, D PEDRO I, KISSIA, MANAUS-AM, CEP 69040-000",
+          "cep": "69040-000",
+          "ha": "Há 7 dia(s) 16 hora(s) 27 minuto(s)",
+          "data_nota": "2026-12-14T14:42:36-04:00"
+        }
+      ]
     }
   ]
 }

@@ -75,3 +75,22 @@ export function rotuloBase(valor, unidade) {
   const sufixo = unidade === "kg" ? "kg" : "L";
   return `${formatarReais(valor)}/${sufixo}`;
 }
+
+const ENTIDADES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+
+// Alguns nomes vêm do site da loja com entidade HTML ("Sul de Minas &amp; Espírito Santo").
+export function decodificarEntidades(texto) {
+  if (typeof texto !== "string" || !texto.includes("&")) return texto;
+  return texto.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (todo, corpo) => {
+    if (corpo[0] === "#") {
+      const codigo = corpo[1].toLowerCase() === "x" ? parseInt(corpo.slice(2), 16) : parseInt(corpo.slice(1), 10);
+      try {
+        return codigo > 0 && codigo <= 0x10ffff ? String.fromCodePoint(codigo) : todo;
+      } catch {
+        return todo;
+      }
+    }
+    const valor = ENTIDADES[corpo.toLowerCase()];
+    return valor === undefined ? todo : valor;
+  });
+}

@@ -265,6 +265,26 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
         novo = coletor.coletar()
         if not novo["ofertas"] and novo["encartes"] and _vigente(anterior, hoje):
             raise RuntimeError("Nenhum preço seguro foi lido nos encartes vigentes.")
+        erros_pagina = int((novo.get("descartes") or {}).get("paginas_com_erro") or 0)
+        if (
+            erros_pagina > 0
+            and anterior
+            and _vigente(anterior, hoje)
+            and len(anterior.get("ofertas") or []) > len(novo.get("ofertas") or [])
+        ):
+            # Leitura parcial (ex.: HTTP 403 em páginas do encarte): não troca uma
+            # coleta anterior ainda vigente e mais completa por uma menor.
+            mantido = dict(anterior)
+            mantido["status"] = "parcial"
+            mantido["mantido"] = True
+            mantido["erro"] = (
+                f"Coleta parcial: {erros_pagina} página(s) de encarte com erro e "
+                f"{len(novo.get('ofertas') or [])} ofertas lidas; mantida a coleta anterior com "
+                f"{len(anterior.get('ofertas') or [])} ofertas."
+            )
+            print(f"  [assai] {mantido['erro']}", flush=True)
+            caminho.write_text(json.dumps(mantido, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            return mantido
         novo["status"] = "ok"
         novo["mantido"] = False
         caminho.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

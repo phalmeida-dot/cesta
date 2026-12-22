@@ -24,6 +24,8 @@ import { NOVA, apresentar, carregarComposicao, ehSeguroParaDieta, fichaDoEan, te
 import { marcaDoMercado } from "./emblema.js";
 import { frescorDaFonte, horasDaNotaAgora, textoIdade } from "./frescor.js";
 import { itensSemRegistro, melhorPar, precoNoMercado, rankingMercadoUnico } from "./otimizador.js";
+import { decodificarEntidades } from "./formato.js";
+import { aplicarSefazAberto, carregarSefazAberto } from "./sefaz_aberto.js";
 import { buscarSemAcento, montarPreset } from "./semana_ui.js";
 import { calcularQuedas, carregarSeries } from "./radar.js";
 
@@ -100,11 +102,20 @@ function el(tag, attrs = {}, children = []) {
 }
 
 function nomeMercado(id) {
-  return estado.mercados?.find((mercado) => mercado.id === id)?.nome || estado.doc?.mercados?.find((mercado) => mercado.id === id)?.nome || id;
+  return (
+    estado.mercados?.find((mercado) => mercado.id === id)?.nome ||
+    estado.doc?.mercados?.find((mercado) => mercado.id === id)?.nome ||
+    estado.lojasAbertasPorId?.get(id)?.nome ||
+    id
+  );
 }
 
 function mercadoPorId(id) {
-  return mercadosAtivos().find((mercado) => mercado.id === id) || estado.doc?.mercados?.find((mercado) => mercado.id === id) || { id, nome: nomeMercado(id) };
+  return (
+    mercadosAtivos().find((mercado) => mercado.id === id) ||
+    estado.doc?.mercados?.find((mercado) => mercado.id === id) ||
+    estado.lojasAbertasPorId?.get(id) || { id, nome: nomeMercado(id) }
+  );
 }
 
 function emblemaMercado(mercado) {
@@ -2264,6 +2275,10 @@ async function carregar() {
     doc.total_produtos = produtos.length;
   }
   doc.produtos = doc.produtos || [];
+  for (const produto of doc.produtos) {
+    if (produto && typeof produto.nome === "string") produto.nome = decodificarEntidades(produto.nome);
+    if (produto && typeof produto.marca === "string") produto.marca = decodificarEntidades(produto.marca);
+  }
   const separado = separarAssai(doc.produtos);
   doc.produtos = separado.catalogo;
   estado.assaiItens = separado.assai;
@@ -2291,7 +2306,10 @@ function aplicarNotas() {
   const comAmazon = [...comNotas, ...amazon];
   const assai = anexarAssai(comAmazon, estado.assaiItens || []);
   estado.assaiCasadas = assai.casadas;
-  const produtos = [...comAmazon, ...assai.avulsos];
+  const aberto = aplicarSefazAberto([...comAmazon, ...assai.avulsos], estado.sefazAberto);
+  estado.lojasAbertas = aberto.lojas;
+  estado.lojasAbertasPorId = new Map(aberto.lojas.map((loja) => [loja.id, loja]));
+  const produtos = [...comAmazon, ...assai.avulsos, ...aberto.novos];
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   estado.indice = criarIndice(produtos);
   const mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
@@ -2304,7 +2322,7 @@ function aplicarNotas() {
 }
 
 function registrarLojasNota() {
-  for (const mercado of estado.mercadosNota || []) {
+  for (const mercado of [...(estado.mercadosNota || []), ...(estado.lojasAbertas || [])]) {
     if (!mercado.endereco || estado.lojasPorMercado.has(mercado.id)) continue;
     estado.lojasPorMercado.set(mercado.id, [
       { mercado: mercado.id, nome: mercado.nome, endereco: [mercado.endereco, mercado.cep].filter(Boolean).join(" · ") },
@@ -2663,7 +2681,9 @@ Promise.allSettled([
   carregarSefaz(),
   carregarAmazon(),
   carregarComposicao(),
-]).then(([resCat, , resSefaz, resAmz, resComp]) => {
+  carregarSefazAberto(),
+]).then(([resCat, , resSefaz, resAmz, resComp, resAberto]) => {
+  if (resAberto?.status === "fulfilled") estado.sefazAberto = resAberto.value;
   if (resSefaz.status === "fulfilled") estado.sefaz = resSefaz.value;
   if (resAmz.status === "fulfilled") estado.amazon = amazonDisponivel(resAmz.value) ? resAmz.value : null;
   if (resComp.status === "fulfilled") estado.composicao = resComp.value;

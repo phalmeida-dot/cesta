@@ -5,6 +5,7 @@ Os textos de exemplo nos testes não são o catálogo do app.
 
 from __future__ import annotations
 
+import html
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -221,4 +222,5 @@ def quantidade_json(valor) -> float | None:
 
 
 def limpar_nome(nome: str | None) -> str:
-    return re.sub(r"\s+", " ", (nome or "")).strip()
+    # Decodifica entidades HTML que alguns sites deixam no nome ("&amp;" -> "&").
+    return re.sub(r"\s+", " ", html.unescape(nome or "")).strip()
