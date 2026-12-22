@@ -26,6 +26,9 @@ import { frescorDaFonte, horasDaNotaAgora, textoIdade } from "./frescor.js";
 import { itensSemRegistro, melhorPar, precoNoMercado, rankingMercadoUnico } from "./otimizador.js";
 import { decodificarEntidades } from "./formato.js";
 import { aplicarSefazAberto, carregarSefazAberto } from "./sefaz_aberto.js";
+import { deduplicarProdutos } from "./dedup.js";
+import { criarDicionario, separarPalavrasColadas } from "./palavras_coladas.js";
+import { montarCestaBasicaCompleta } from "./cesta_basica.js";
 import { buscarSemAcento, montarPreset } from "./semana_ui.js";
 import { calcularQuedas, carregarSeries } from "./radar.js";
 
@@ -1293,14 +1296,12 @@ function destaquesDoDia() {
 }
 
 function montarCestaBasica() {
-  const termos = ["arroz 5kg", "feijão 1kg", "óleo de soja 900ml", "leite integral 1l", "café 500g"];
+  // v2.4: cesta básica completa (13 itens do DIEESE + essenciais do carrinho),
+  // cada item casado por regras próprias em js/cesta_basica.js.
   let adicionados = 0;
-  for (const termo of termos) {
-    const res = ordenar(buscar(estado.indice, termo)).filter((p) => (p.ofertas || []).filter((o) => !o.sefaz && !o.amazon).length >= 2);
-    if (res[0]) {
-      adicionar(res[0].id, res[0].nome);
-      adicionados += 1;
-    }
+  for (const { produto } of montarCestaBasicaCompleta([...(estado.porId?.values() || [])])) {
+    adicionar(produto.id, produto.nome);
+    adicionados += 1;
   }
   if (adicionados) {
     atualizarBadge();
@@ -1356,8 +1357,9 @@ function renderResultados() {
     return;
   }
   if (consulta.length < 2) {
-    resumo.textContent = estado.doc?.total_produtos
-      ? `${estado.doc.total_produtos.toLocaleString("pt-BR")} produtos em Manaus. Digite para comparar preços.`
+    const totalBusca = estado.porId?.size || estado.doc?.total_produtos;
+    resumo.textContent = totalBusca
+      ? `${totalBusca.toLocaleString("pt-BR")} produtos em Manaus. Digite para comparar preços.`
       : "";
     renderInicioExtras();
     renderResumoLateral();
@@ -2281,7 +2283,10 @@ async function carregar() {
   }
   const separado = separarAssai(doc.produtos);
   doc.produtos = separado.catalogo;
-  estado.assaiItens = separado.assai;
+  // Palavras grudadas do OCR do encarte do Assaí ("CHESTERCONGELADO") são
+  // separadas antes de casar com o catálogo e de entrar na busca.
+  const dicionario = criarDicionario(separado.catalogo.map((produto) => produto.nome));
+  estado.assaiItens = separado.assai.map((item) => ({ ...item, nome: separarPalavrasColadas(item.nome, dicionario) }));
   return doc;
 }
 
@@ -2309,7 +2314,9 @@ function aplicarNotas() {
   const aberto = aplicarSefazAberto([...comAmazon, ...assai.avulsos], estado.sefazAberto);
   estado.lojasAbertas = aberto.lojas;
   estado.lojasAbertasPorId = new Map(aberto.lojas.map((loja) => [loja.id, loja]));
-  const produtos = [...comAmazon, ...assai.avulsos, ...aberto.novos];
+  const dedup = deduplicarProdutos([...comAmazon, ...assai.avulsos, ...aberto.novos]);
+  const produtos = dedup.produtos;
+  estado.dedup = dedup;
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   estado.indice = criarIndice(produtos);
   const mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
