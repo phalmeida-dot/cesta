@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-23T07:08:23-04:00",
+  "gerado_em": "2026-12-23T07:24:28-04:00",
   "fonte": "Amazon Brasil",
   "url": "https://www.amazon.com.br/",
   "itens": [
@@ -150,12 +150,12 @@
           "similar": false
         },
         {
-          "titulo": "CAFE PILAO CAFETERIA ESPECIALIDADES ESPRESSO POUCH 500G",
-          "preco": 35.49,
-          "url": "https://www.amazon.com.br/dp/B0H2FGZM6S",
+          "titulo": "3 Corações café estrada real Torrado e Moído Premium 500g vácuo kit com 03 unidades",
+          "preco": 121.5,
+          "url": "https://www.amazon.com.br/dp/B0GVXPZ6CC",
           "prime": false,
           "frete_gratis": true,
-          "similar": false
+          "similar": true
         },
         {
           "titulo": "Café Pilão Torrado e Moído Tradicional Abre e Fecha 500g",
@@ -365,7 +365,16 @@
     },
     {
       "busca": "ovos 30 unidades",
-      "resultados": []
+      "resultados": [
+        {
+          "titulo": "Classificadora Separadora de Ovos para 30 Ovos em MDF com 4 Diferentes Tamanhos",
+          "preco": 142.5,
+          "url": "https://www.amazon.com.br/dp/B0FNYC28QF",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        }
+      ]
     },
     {
       "busca": "frango congelado",
@@ -657,9 +666,9 @@
           "similar": false
         },
         {
-          "titulo": "Kit 12 Papel Higiênico Interfolhado Elite Excellence Folha Dupla",
-          "preco": 111.14,
-          "url": "https://www.amazon.com.br/dp/B0F24RW8V2",
+          "titulo": "Kit c/2 Pacotes Papel Higiênico Supra 24 Rolos com Folhas Tripla",
+          "preco": 185.15,
+          "url": "https://www.amazon.com.br/dp/B0GYKC7XYC",
           "prime": false,
           "frete_gratis": false,
           "similar": true
