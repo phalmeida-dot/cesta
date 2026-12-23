@@ -365,16 +365,7 @@
     },
     {
       "busca": "ovos 30 unidades",
-      "resultados": [
-        {
-          "titulo": "Classificadora Separadora de Ovos para 30 Ovos em MDF com 4 Diferentes Tamanhos",
-          "preco": 142.5,
-          "url": "https://www.amazon.com.br/dp/B0FNYC28QF",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        }
-      ]
+      "resultados": []
     },
     {
       "busca": "frango congelado",
