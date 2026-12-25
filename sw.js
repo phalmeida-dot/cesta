@@ -1,114 +1,39 @@
-const CACHE = "cesta-v22";
-const SHELL = [
-  "./",
-  "./index.html",
-  "./css/app.css",
-  "./css/fonts/source-sans-3-400.woff2",
-  "./css/fonts/source-sans-3-600.woff2",
-  "./css/fonts/source-sans-3-700.woff2",
-  "./css/fonts/source-serif-4-600.woff2",
-  "./css/fonts/source-serif-4-700.woff2",
-  "./js/app.js",
-  "./js/acoes_topo.js",
-  "./js/busca.js",
-  "./js/formato.js",
-  "./js/lista.js",
-  "./js/lojas.js",
-  "./js/sefaz.js",
-  "./js/amazon.js",
-  "./js/nfce.js",
-  "./js/cupons.js",
-  "./js/favoritos.js",
-  "./js/historico.js",
-  "./js/composicao.js",
-  "./js/emblema.js",
-  "./js/frescor.js",
-  "./js/assai.js",
-  "./js/assai_casar.js",
-  "./js/otimizador.js",
-  "./js/radar.js",
-  "./js/semana_ui.js",
-  "./js/sefaz_aberto.js",
-  "./js/dedup.js",
-  "./js/palavras_coladas.js",
-  "./js/cesta_basica.js",
-  "./js/filiais.js",
-  "./vendor/fuse.min.js",
-  "./manifest.webmanifest",
-  "./icons/favicon-32.png",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png",
-  "./data/lojas.json",
-];
+// Service worker do Cesta v3.
+// Página e dados: rede primeiro (preço sempre o mais novo), cache só se estiver offline/lento.
+// Código e ícones: cache primeiro com atualização em segundo plano.
+const CACHE = "cesta-v3.0-2026-12-25";
+const SHELL = ["./", "./index.html", "./css/v3.css", "./js/v3/app.js", "./js/v3/nucleo.js", "./js/v3/worker.js", "./manifest.webmanifest", "./icons/favicon-32.png", "./icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      Promise.all(
-        SHELL.map((url) =>
-          fetch(new Request(url, { cache: "reload" }))
-            .then((res) => (res.ok ? cache.put(url, res) : null))
-            .catch(() => null),
-        ),
-      ),
-    ),
-  );
+  event.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => (r.ok ? c.put(u, r) : null)).catch(() => null)))));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((chaves) => Promise.all(chaves.filter((chave) => chave !== CACHE).map((chave) => caches.delete(chave)))),
-  );
-  self.clients.claim();
+  event.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-function fetchComTimeout(request, ms = 5000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+function redePrimeiro(req, limiteMs) {
+  return new Promise((resolve) => {
+    let feito = false;
+    const doCache = () => caches.match(req).then((r) => r || caches.match("./index.html"));
+    const timer = limiteMs ? setTimeout(() => doCache().then((r) => { if (r && !feito) { feito = true; resolve(r); } }), limiteMs) : 0;
+    fetch(req).then((res) => {
+      if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); }
+      if (!feito) { feito = true; clearTimeout(timer); resolve(res); }
+    }).catch(() => doCache().then((r) => { if (!feito) { feito = true; clearTimeout(timer); resolve(r || Response.error()); } }));
+  });
 }
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-
-  // Network-first com timeout para dados e shell (HTML/JS/CSS): nunca prende o usuário em versão antiga
-  // e nunca grava resposta 404/5xx por cima de uma cópia boa.
-  if (
-    url.pathname.includes("/data/") ||
-    event.request.mode === "navigate" ||
-    /\.(html|js|css)$/.test(url.pathname)
-  ) {
-    event.respondWith(
-      fetchComTimeout(event.request, 5000)
-        .then((resposta) => {
-          if (resposta && resposta.ok) {
-            const copia = resposta.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copia));
-          }
-          return resposta;
-        })
-        .catch(() => caches.match(event.request)),
-    );
-    return;
-  }
-
-  // Fontes e ícones: stale-while-revalidate
-  event.respondWith(
-    caches.match(event.request).then((emCache) => {
-      const atualizacao = fetch(event.request)
-        .then((resposta) => {
-          if (resposta && resposta.ok) {
-            const copia = resposta.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copia));
-          }
-          return resposta;
-        })
-        .catch(() => emCache);
-      return emCache || atualizacao;
-    }),
-  );
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  if (req.mode === "navigate" || url.pathname.endsWith(".html")) { event.respondWith(redePrimeiro(req, 2500)); return; }
+  if (url.pathname.includes("/data/")) { event.respondWith(redePrimeiro(req, url.pathname.includes("/data/v3/") ? 4000 : 0)); return; }
+  event.respondWith(caches.match(req).then((hit) => {
+    const rede = fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then((k) => k.put(req, c)); } return res; }).catch(() => hit);
+    return hit || rede;
+  }));
 });

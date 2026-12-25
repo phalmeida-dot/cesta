@@ -107,11 +107,11 @@ jobs:
             done
             test "$ok" = 1
           fi
-      - name: Montar o site
-        run: |
-          mkdir -p _site
-          cp index.html sw.js manifest.webmanifest _site/
-          cp -r css js vendor icons data _site/
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Montar o site (v3 com índice pré-calculado)
+        run: bash scripts/montar_site.sh
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

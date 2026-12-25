@@ -6,7 +6,7 @@ async function abrir(page) {
   page.on("console", (m) => {
     if (m.type() === "error") erros.push(m.text());
   });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/classico.html", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__cestaPronto === true, { timeout: 25000 });
   return erros;
 }
