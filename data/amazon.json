@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-25T06:58:28-04:00",
+  "gerado_em": "2026-12-25T07:07:17-04:00",
   "fonte": "Amazon Brasil",
   "url": "https://www.amazon.com.br/",
   "itens": [
@@ -195,20 +195,20 @@
           "similar": true
         },
         {
-          "titulo": "ÓLEO DE SOJA VITALIV 900ML PET",
-          "preco": 15.39,
-          "url": "https://www.amazon.com.br/dp/B07QDNRQTL",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        },
-        {
           "titulo": "Óleo De Soja Liza Pet 900ml Kit com 3 Unidades",
           "preco": 39.9,
           "url": "https://www.amazon.com.br/dp/B0HWTN3CZL",
           "prime": false,
           "frete_gratis": false,
           "similar": true
+        },
+        {
+          "titulo": "ÓLEO DE SOJA VITALIV 900ML PET",
+          "preco": 15.39,
+          "url": "https://www.amazon.com.br/dp/B07QDNRQTL",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
         },
         {
           "titulo": "Óleo de Soja Soya, 900ml Kit com 3 Unidades",
@@ -219,12 +219,12 @@
           "similar": true
         },
         {
-          "titulo": "OLEO DE SOJA 900ML - COAMO",
-          "preco": 18.77,
-          "url": "https://www.amazon.com.br/dp/B0FBCDG4NH",
+          "titulo": "ÓLEO DE SOJA LIZA 900ML - KIT COM 6 UNIDADES",
+          "preco": 68.9,
+          "url": "https://www.amazon.com.br/dp/B0HN2HLQBN",
           "prime": false,
-          "frete_gratis": true,
-          "similar": false
+          "frete_gratis": false,
+          "similar": true
         }
       ]
     },
@@ -377,7 +377,16 @@
     },
     {
       "busca": "picanha kg",
-      "resultados": []
+      "resultados": [
+        {
+          "titulo": "NISSIN LAMEN - SABOR PICANHA",
+          "preco": 9.69,
+          "url": "https://www.amazon.com.br/dp/B08BTKFSD9",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        }
+      ]
     },
     {
       "busca": "bacalhau",
@@ -434,6 +443,38 @@
           "prime": false,
           "frete_gratis": false,
           "similar": true
+        },
+        {
+          "titulo": "NS Salg Camarão Hot Nongshin Sabor CAMARÃO APIMENTADO 75g",
+          "preco": 19.1,
+          "url": "https://www.amazon.com.br/dp/B00D4JF3HO",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Petisco Sheba Cremoso Sabores Atum e Atum & Camarão Gatos Adultos 4 Uni",
+          "preco": 18.9,
+          "url": "https://www.amazon.com.br/dp/B0DTZW3XNV",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Camarão Gigante da Malásia. Um Bom Negócio. Reprodução, Criação, Recria e Engorda, Comercialização",
+          "preco": 15.0,
+          "url": "https://www.amazon.com.br/dp/8586307157",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Colher para Almôndegas em Aço Inox para Carne Peixe Camarão e Legumes",
+          "preco": 31.0,
+          "url": "https://www.amazon.com.br/dp/B0HLGWLZDF",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
         }
       ]
     },
@@ -560,6 +601,14 @@
           "url": "https://www.amazon.com.br/dp/B0DGGN1ZS5",
           "prime": false,
           "frete_gratis": false,
+          "similar": true
+        },
+        {
+          "titulo": "Kit C/100 Saco Liso Microperfurado Pão Francês + 100 Fechos 8cm",
+          "preco": 51.2,
+          "url": "https://www.amazon.com.br/dp/B0F6VWGS34",
+          "prime": false,
+          "frete_gratis": true,
           "similar": true
         }
       ]
@@ -731,20 +780,20 @@
           "similar": true
         },
         {
-          "titulo": "Br Spices Sal Marinho Integral Fino Br Spices Pouch 1Kg (Embalagem com 3)",
-          "preco": 28.92,
-          "url": "https://www.amazon.com.br/dp/B0HK24YN84",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
           "titulo": "Natu's, Sal Marinho, 1 Kilo",
           "preco": 6.22,
           "url": "https://www.amazon.com.br/dp/B0D9JB5VG7",
           "prime": false,
           "frete_gratis": true,
           "similar": false
+        },
+        {
+          "titulo": "Br Spices Sal Marinho Integral Fino Br Spices Pouch 1Kg (Embalagem com 3)",
+          "preco": 28.92,
+          "url": "https://www.amazon.com.br/dp/B0HK24YN84",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
         },
         {
           "titulo": "Sal Marinho de Mossoró Smart, Fino, 1kg",
