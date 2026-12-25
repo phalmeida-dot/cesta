@@ -1,7 +1,7 @@
 // Service worker do Cesta v3.
 // Página e dados: rede primeiro (preço sempre o mais novo), cache só se estiver offline/lento.
 // Código e ícones: cache primeiro com atualização em segundo plano.
-const CACHE = "cesta-v3.0-2026-12-25";
+const CACHE = "cesta-v3.1-2026-12-25";
 const SHELL = ["./", "./index.html", "./css/v3.css", "./js/v3/app.js", "./js/v3/nucleo.js", "./js/v3/worker.js", "./manifest.webmanifest", "./icons/favicon-32.png", "./icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {

@@ -58,3 +58,60 @@ main{max-width:1100px;margin:0 auto;padding:14px 12px}
  .grade,.resultados{grid-template-columns:1fr}
 }
 @media (min-width:720px){body{padding-bottom:0}.aviso{bottom:24px}}
+/* v3.1 — filtro por supermercado, ranking e comparativo */
+.filtro-loja{max-width:1100px;margin:8px auto 0;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.chip-loja{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;flex:0 1 auto;background:#ffffff1f;border:1px solid #ffffff33;border-radius:999px;padding:6px 12px;font-size:13px;color:#f4efe4;cursor:pointer;min-height:34px}
+.chip-loja svg{width:16px;height:16px;flex:none}.chip-loja span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-loja.ativo{background:#f4c84a;color:#1b1f1d;border-color:#f4c84a;font-weight:700}
+.chip-loja:disabled{opacity:.6;cursor:default}
+.chip-loja .seta{font-size:11px;opacity:.8}
+.limpar-loja{flex:none;display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid #ffffff55;border-radius:999px;padding:6px 12px;font-size:13px;color:#f4efe4;cursor:pointer;min-height:34px;white-space:nowrap}
+.limpar-loja[hidden]{display:none}
+.folha-lojas{max-width:620px}
+.busca-loja{width:100%;height:44px;border:1px solid var(--linha);border-radius:12px;padding:0 14px;font-size:16px;background:var(--fundo);color:var(--txt);margin-bottom:10px}
+.modos{display:inline-flex;gap:4px;background:var(--fundo);border:1px solid var(--linha);border-radius:12px;padding:3px;margin:0 0 10px}
+.modos button{border:0;background:none;border-radius:9px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;color:var(--sub)}
+.modos button[aria-pressed="true"]{background:var(--card);color:var(--verde2);box-shadow:0 1px 3px #0002}
+.lojas-opcoes{display:grid;gap:6px;max-height:52vh;overflow:auto;padding-right:2px}
+.opcao-loja{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--linha);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer}
+.opcao-loja .sub{margin:0;font-size:12px}
+.opcao-loja.sel{border-color:var(--verde2);background:var(--destaque)}
+.folha-acoes{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.folha-acoes .btn-sec{margin:0}
+.rotulo-aqui{margin:4px 0 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--sub)}
+.dif-menor{margin:4px 0 0;font-size:14px;color:var(--alerta)}.dif-menor b{font-variant-numeric:tabular-nums}
+.dif-igual{margin:4px 0 0;font-size:14px;color:var(--verde2);font-weight:600}
+.rank-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rank-btn{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--linha);background:var(--card);border-radius:12px;padding:9px 12px;cursor:pointer}
+.rank-linha.escolhida .rank-btn{border-color:var(--verde2);background:var(--destaque)}
+.rank-pos{flex:none;width:26px;height:26px;border-radius:50%;background:var(--fundo);display:grid;place-items:center;font-weight:700;font-size:13px}
+.rank-corpo{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rank-nome{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.rank-det{font-size:12.5px;color:var(--sub)}
+.rank-total{flex:none;text-align:right;display:flex;flex-direction:column}.rank-total b{font-size:17px;color:var(--verde2);font-variant-numeric:tabular-nums}.rank-total small{font-size:11px;color:var(--sub)}
+.selo{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.selo-media{background:#1e4636;color:#fff}.selo-cob{background:#f4c84a;color:#1b1f1d}.selo-sel{background:var(--verde2);color:var(--card)}
+@media (prefers-color-scheme:dark){.selo-media{background:#2f6b52}}
+.seletores{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:6px 0}
+.campo-sel{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--sub)}
+.seletor{width:100%;min-height:44px;border:1px solid var(--linha);border-radius:10px;padding:8px 10px;font-size:15px;background:var(--card);color:var(--txt)}
+.cmp-lados{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:6px 0}
+.cmp-lado{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.cmp-lado .preco{font-size:22px}.cmp-lado .sub{margin:0;font-size:13px}
+.lado-a{background:var(--destaque);border-color:var(--verde2)}
+.cmp-rot{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--sub)}
+.aviso-falta{margin:4px 0 0;font-size:12.5px;color:var(--alerta)}
+.frase{margin:6px 0 0;font-size:15px}.frase.economia{font-size:16px}.frase.economia b{color:var(--verde2)}.frase.economia.ruim b{color:var(--alerta)}
+.tab-wrap{overflow-x:auto;margin-top:8px}
+.cmp-tab{width:100%;border-collapse:collapse;font-size:13.5px}
+.cmp-tab th,.cmp-tab td{padding:7px 6px;border-top:1px solid var(--linha);text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}
+.cmp-tab th{font-size:12px;color:var(--sub);font-weight:700;border-top:0}
+.cmp-tab th:first-child,.cmp-tab td:first-child{text-align:left}
+.cmp-tab td.vence{color:var(--verde2);font-weight:800;background:var(--destaque)}
+.cmp-tab td.menor small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.cmp-tab .sem{color:var(--sub);font-size:12px}
+.legenda{margin-top:6px;font-size:12px}
+#comparativo{scroll-margin-top:170px}
+@media (max-width:480px){.cmp-tab{font-size:12.5px}.cmp-tab th,.cmp-tab td{padding:6px 4px}.rank-total b{font-size:15px}}
+
+/* v3.1 — no celular o filtro e o "limpar" ficam numa linha só; nomes longos ganham reticências */
+@media (max-width:560px){.limpar-loja{width:34px;padding:0;justify-content:center}.limpar-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

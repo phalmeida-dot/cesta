@@ -34,6 +34,14 @@
     <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="Buscar produto: arroz 5kg, leite, café…" aria-label="Buscar produto">
     <button type="button" id="limpar" class="limpar" aria-label="Limpar busca" hidden>×</button>
   </form>
+  <div class="filtro-loja" id="barra-filtro">
+    <button type="button" id="abrir-lojas" class="chip-loja" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M5.5 12v8h13v-8M10 20v-4.5h4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span id="rotulo-filtro">Supermercado: todos</span>
+      <span class="seta" aria-hidden="true">▾</span>
+    </button>
+    <button type="button" id="limpar-loja" class="limpar-loja" aria-label="Todos os supermercados" hidden><span aria-hidden="true">✕</span><span class="limpar-txt">Todos os supermercados</span></button>
+  </div>
 </header>
 <main id="principal">
   <section id="v-inicio" class="vista">
@@ -57,13 +65,25 @@
   </section>
 </main>
 <footer class="rodape">
-  <p><span id="versao" class="versao" title="Versão do aplicativo e data desta versão">v3.0 · 25/12/2026</span> · <button type="button" id="abrir-fontes" class="link">Fontes e datas</button> · <a href="classico.html">versão clássica</a></p>
+  <p><span id="versao" class="versao" title="Versão do aplicativo e data desta versão">v3.1 · 25/12/2026</span> · <button type="button" id="abrir-fontes" class="link">Fontes e datas</button> · <a href="classico.html">versão clássica</a></p>
 </footer>
 <dialog id="fontes" class="folha" aria-labelledby="fontes-titulo">
   <div class="folha-in">
     <h2 id="fontes-titulo">Fontes e datas</h2>
     <div id="fontes-lista"></div>
     <form method="dialog"><button class="btn">Fechar</button></form>
+  </div>
+</dialog>
+<dialog id="dlg-lojas" class="folha folha-lojas" aria-labelledby="lojas-titulo">
+  <div class="folha-in">
+    <h2 id="lojas-titulo">Filtrar por supermercado</h2>
+    <input id="busca-loja" type="search" class="busca-loja" placeholder="Digite a rede, a loja ou o bairro…" aria-label="Buscar supermercado" autocomplete="off">
+    <div class="modos" role="tablist" aria-label="Tipo de filtro">
+      <button type="button" data-modo="rede" aria-pressed="true">Redes</button>
+      <button type="button" data-modo="loja" aria-pressed="false">Lojas (unidades)</button>
+    </div>
+    <div id="lojas-opcoes" class="lojas-opcoes"></div>
+    <form method="dialog" class="folha-acoes"><button class="btn-sec" value="todos">Todos os supermercados</button><button class="btn">Fechar</button></form>
   </div>
 </dialog>
 <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
