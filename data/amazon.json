@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-25T07:07:17-04:00",
+  "gerado_em": "2026-12-26T07:04:45-04:00",
   "fonte": "Amazon Brasil",
   "url": "https://www.amazon.com.br/",
   "itens": [
@@ -23,14 +23,6 @@
           "similar": false
         },
         {
-          "titulo": "Meu Biju Arroz Branco 5Kg",
-          "preco": 27.49,
-          "url": "https://www.amazon.com.br/dp/B09XJKFWKF",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
           "titulo": "Tio João Arroz Parboilizado - 5Kg",
           "preco": 40.15,
           "url": "https://www.amazon.com.br/dp/B09XJN6H92",
@@ -45,12 +37,28 @@
           "prime": false,
           "frete_gratis": false,
           "similar": false
+        },
+        {
+          "titulo": "Broto Legal Arroz Branco 5kg",
+          "preco": 41.43,
+          "url": "https://www.amazon.com.br/dp/B0C7Z18D9Y",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
         }
       ]
     },
     {
       "busca": "feijão carioca 1kg",
       "resultados": [
+        {
+          "titulo": "Feijão Carioca Urbano 1kg",
+          "preco": 8.23,
+          "url": "https://www.amazon.com.br/dp/B0BS1S6Q8V",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
         {
           "titulo": "Broto Legal Feijão Carioca 1kg | Tradição na Mesa dos Brasileiros | Qualidade e Sabor para Todas as Refeições (Embalagem com 3)",
           "preco": 38.94,
@@ -68,14 +76,6 @@
           "similar": false
         },
         {
-          "titulo": "3 Feijão Carioca Tipo 1 Camil Pct 1kg",
-          "preco": 39.8,
-          "url": "https://www.amazon.com.br/dp/B0HPPT2458",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
           "titulo": "Kicaldo Feijão Carioca Sem Glúten Fardo com 3 Unidades 1kg",
           "preco": 42.73,
           "url": "https://www.amazon.com.br/dp/B0HSLGPMYJ",
@@ -84,11 +84,11 @@
           "similar": true
         },
         {
-          "titulo": "Feijão Carioca Namorado Tipo 1-1kg - Fardo com 3 Unidades",
-          "preco": 39.9,
-          "url": "https://www.amazon.com.br/dp/B0HWMVZJ37",
+          "titulo": "3 Feijão Carioca Tipo 1 Camil Pct 1kg",
+          "preco": 39.8,
+          "url": "https://www.amazon.com.br/dp/B0HPPT2458",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
         }
       ]
@@ -142,17 +142,9 @@
       "busca": "café 500g",
       "resultados": [
         {
-          "titulo": "CAFE PILAO CAFETERIA ESPECIALIDADES ESPRESSO POUCH 500G",
-          "preco": 35.49,
-          "url": "https://www.amazon.com.br/dp/B0H2FGZM6S",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "3 Corações Café Torrado e Moído Gourmet Dark Roast, 500g",
-          "preco": 63.23,
-          "url": "https://www.amazon.com.br/dp/B0CZPJ3RWB",
+          "titulo": "Café Tradicional Rei do Café 500g – Arábica Especial da Alta Mogiana, Torra Escura, Sabor Rico e Encorpado, Moído Fresco",
+          "preco": 45.49,
+          "url": "https://www.amazon.com.br/dp/B0DD1SFXP3",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -161,6 +153,14 @@
           "titulo": "Café Pilão Torrado e Moído 252 Graus Abre e Fecha 500g",
           "preco": 33.99,
           "url": "https://www.amazon.com.br/dp/B07Y4X1GSZ",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Café Pilão Torrado e Moído Tradicional Abre e Fecha 500g",
+          "preco": 33.99,
+          "url": "https://www.amazon.com.br/dp/B07Y4XP8HQ",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -175,7 +175,7 @@
         },
         {
           "titulo": "CAFÉ MELITTA SABOR DA FAZENDA VÁCUO 500g",
-          "preco": 26.99,
+          "preco": 27.19,
           "url": "https://www.amazon.com.br/dp/B07YCQ64HM",
           "prime": false,
           "frete_gratis": true,
@@ -293,17 +293,17 @@
           "similar": false
         },
         {
-          "titulo": "Farinha de Mandioca Fina Crua 1Kg Mani",
-          "preco": 9.0,
-          "url": "https://www.amazon.com.br/dp/B0FBCF924N",
+          "titulo": "FARINHA MANDIOCA FINA CALDO NOBRE 1KG",
+          "preco": 8.44,
+          "url": "https://www.amazon.com.br/dp/B0HLM5L4V6",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "FARINHA MANDIOCA FINA CALDO NOBRE 1KG",
-          "preco": 8.44,
-          "url": "https://www.amazon.com.br/dp/B0HLM5L4V6",
+          "titulo": "Farinha de Mandioca Fina Crua 1Kg Mani",
+          "preco": 9.0,
+          "url": "https://www.amazon.com.br/dp/B0FBCF924N",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -330,17 +330,17 @@
           "similar": false
         },
         {
-          "titulo": "Macarrão Espaguete Com Ovos Germani 500G, Massa Espaguete De Sêmola Com Ovos Pasta Spaghetti All Uovo, Vermelho, O Melhor Sabor Da Massa Mais Tradicional, Receita Caseira Desde 1892",
-          "preco": 12.99,
-          "url": "https://www.amazon.com.br/dp/B09PJ53CWM",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
           "titulo": "Macarrão Espaguete Integral Levit 500G, Massa Espaguete De Sêmola Integral Pasta Spaghetti Integrali, Laranja, Sem Colesterol, Vegano, Fonte de Proteínas E Fibra, Grãos Integrais Selecionados",
           "preco": 12.1,
           "url": "https://www.amazon.com.br/dp/B09PFSR674",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Macarrão Espaguete Sem Glúten 500g - Kit com 2 unidades Renata",
+          "preco": 23.97,
+          "url": "https://www.amazon.com.br/dp/B0GY17Z7M1",
           "prime": false,
           "frete_gratis": true,
           "similar": true
@@ -377,7 +377,16 @@
     },
     {
       "busca": "picanha kg",
-      "resultados": []
+      "resultados": [
+        {
+          "titulo": "NISSIN LAMEN - SABOR PICANHA",
+          "preco": 9.69,
+          "url": "https://www.amazon.com.br/dp/B08BTKFSD9",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        }
+      ]
     },
     {
       "busca": "bacalhau",
@@ -434,6 +443,22 @@
           "prime": false,
           "frete_gratis": false,
           "similar": true
+        },
+        {
+          "titulo": "NS Salg Camarão Hot Nongshin Sabor CAMARÃO APIMENTADO 75g",
+          "preco": 19.1,
+          "url": "https://www.amazon.com.br/dp/B00D4JF3HO",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Camarão Gigante da Malásia. Um Bom Negócio. Reprodução, Criação, Recria e Engorda, Comercialização",
+          "preco": 15.0,
+          "url": "https://www.amazon.com.br/dp/8586307157",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
         }
       ]
     },
@@ -547,6 +572,14 @@
           "similar": true
         },
         {
+          "titulo": "UKQRRTC Tábua de virar pão francês para transferência de pão, bandeja de servir pão de madeira de faia para pães franceses (38 cm)",
+          "preco": 74.16,
+          "url": "https://www.amazon.com.br/dp/B0D3DRWT8P",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
           "titulo": "Pão Francês Sem Glúten Sem Lactose Schar - 10 pacotes de 100g",
           "preco": 157.69,
           "url": "https://www.amazon.com.br/dp/B0DM4DC8KX",
@@ -555,11 +588,11 @@
           "similar": true
         },
         {
-          "titulo": "Pão Francês Sem Glúten Sem Lactose Schär - 10 pacotes de 100g",
-          "preco": 155.68,
-          "url": "https://www.amazon.com.br/dp/B0DGGN1ZS5",
+          "titulo": "Kit C/100 Saco Liso Microperfurado Pão Francês + 100 Fechos 8cm",
+          "preco": 51.2,
+          "url": "https://www.amazon.com.br/dp/B0F6VWGS34",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
         }
       ]
@@ -612,9 +645,9 @@
           "similar": false
         },
         {
-          "titulo": "Farinha de Trigo Integral de 1 Kg, Famiglia Venturelli.",
-          "preco": 22.0,
-          "url": "https://www.amazon.com.br/dp/B0BJSG1JY8",
+          "titulo": "Farinha de Trigo de 1 Kg, Tipo 1, Globo Superiore W300.",
+          "preco": 5.49,
+          "url": "https://www.amazon.com.br/dp/B0BLP86QT3",
           "prime": false,
           "frete_gratis": false,
           "similar": false
@@ -631,6 +664,14 @@
           "prime": false,
           "frete_gratis": true,
           "similar": false
+        },
+        {
+          "titulo": "Neve Papel Higiênico Toque de Seda, 30m, Leve 16 Pague 15 Rolos",
+          "preco": 42.75,
+          "url": "https://www.amazon.com.br/dp/B07FNGB4VX",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
         },
         {
           "titulo": "Papel Higiênico Cotton Deluxe Folha Dupla 30m Pacote com 24 Rolos",
@@ -655,14 +696,6 @@
           "prime": false,
           "frete_gratis": true,
           "similar": true
-        },
-        {
-          "titulo": "Papel Higiênico Neve Folha Tripla Leve 32 Pague 28 20 Metros",
-          "preco": 79.9,
-          "url": "https://www.amazon.com.br/dp/B08DZ8WLZ7",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": true
         }
       ]
     },
@@ -670,19 +703,19 @@
       "busca": "detergente",
       "resultados": [
         {
-          "titulo": "Ypê Pack Detergente Neutro 500ml (6 unidades)",
-          "preco": 20.97,
-          "url": "https://www.amazon.com.br/dp/B096ZVGWYB",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": true
-        },
-        {
           "titulo": "Ypê Pack Detergente Clear 500ml (6 unidades)",
           "preco": 27.8,
           "url": "https://www.amazon.com.br/dp/B096ZV6PM1",
           "prime": false,
           "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Ypê Pack Detergente Neutro 500ml (6 unidades)",
+          "preco": 20.97,
+          "url": "https://www.amazon.com.br/dp/B096ZVGWYB",
+          "prime": false,
+          "frete_gratis": false,
           "similar": true
         },
         {
