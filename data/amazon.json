@@ -377,16 +377,7 @@
     },
     {
       "busca": "picanha kg",
-      "resultados": [
-        {
-          "titulo": "NISSIN LAMEN - SABOR PICANHA",
-          "preco": 9.69,
-          "url": "https://www.amazon.com.br/dp/B08BTKFSD9",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        }
-      ]
+      "resultados": []
     },
     {
       "busca": "bacalhau",
@@ -443,22 +434,6 @@
           "prime": false,
           "frete_gratis": false,
           "similar": true
-        },
-        {
-          "titulo": "NS Salg Camarão Hot Nongshin Sabor CAMARÃO APIMENTADO 75g",
-          "preco": 19.1,
-          "url": "https://www.amazon.com.br/dp/B00D4JF3HO",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        },
-        {
-          "titulo": "Camarão Gigante da Malásia. Um Bom Negócio. Reprodução, Criação, Recria e Engorda, Comercialização",
-          "preco": 15.0,
-          "url": "https://www.amazon.com.br/dp/8586307157",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
         }
       ]
     },
@@ -585,14 +560,6 @@
           "url": "https://www.amazon.com.br/dp/B0DM4DC8KX",
           "prime": false,
           "frete_gratis": false,
-          "similar": true
-        },
-        {
-          "titulo": "Kit C/100 Saco Liso Microperfurado Pão Francês + 100 Fechos 8cm",
-          "preco": 51.2,
-          "url": "https://www.amazon.com.br/dp/B0F6VWGS34",
-          "prime": false,
-          "frete_gratis": true,
           "similar": true
         }
       ]
