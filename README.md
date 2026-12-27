@@ -1,45 +1,61 @@
 # Cesta
 
-Comparador de preços de supermercados de Manaus, feito para o celular. Não tem login: é para o dono, a família e os amigos. Os preços vêm só das APIs que responderam de verdade. Mercado sem fonte aparece na tela Mercados, sem número inventado.
+Comparador de preços de supermercados de Manaus, feito para o celular. Não tem login. Todo preço vem de uma fonte real, com loja, origem e data. Mercado sem fonte não ganha número.
 
-## O que está coberto
+Versão atual: **v3.2 · 27/12/2026** (aparece no rodapé e em "Fontes e datas").
 
-| Mercado | Como o preço entra |
+## O que o app faz
+
+| Recurso | Captura |
 |---|---|
-| Super Nova Era | API VTEX de [supernovaera.com.br](https://www.supernovaera.com.br). O grupo comprou o Atack e a bandeira foi incorporada, então o Atack entra por aqui. |
-| Pátio Gourmet | Mesmo grupo, bandeira premium, API própria em [patiogourmet.com.br](https://www.patiogourmet.com.br). |
-| Atacadão Japiim e Atacadão Cidade Nova | Sessão com o CEP 69090-002 e simulação de checkout nos sellers `atacadaobr286` e `atacadaobr149`. |
-| Super Veneza | API pública WooCommerce em [superveneza.com](https://superveneza.com), sem login e sem EAN. Itens a R$ 0, sem estoque e promoções sazonais vencidas (ovo de Páscoa fora da época) ficam de fora. O casamento com os outros mercados é pelo nome e pela gramatura. |
+| Início: menor preço de cada item básico, com loja, bairro e data | [390](capturas/inicio-390.png) · [1440](capturas/inicio-1440.png) |
+| Busca por nome ou por código de barras digitado | [390](capturas/busca-390.png) · [1440](capturas/busca-1440.png) |
+| Filtro por rede ou por unidade | [390](capturas/filtro-390.png) · [1440](capturas/filtro-1440.png) |
+| Lista: cada item onde é mais barato, com a soma, a data de cada preço e envio pelo WhatsApp | [390](capturas/lista-390.png) · [1440](capturas/lista-1440.png) · vazia: [390](capturas/lista-vazia-390.png) · [1440](capturas/lista-vazia-1440.png) |
+| Ranking: quem tem mais itens da lista e quem é mais barato na média | [390](capturas/ranking-390.png) · [1440](capturas/ranking-1440.png) |
+| Comparativo entre dois supermercados e a cesta mista | [390](capturas/comparativo-390.png) · [1440](capturas/comparativo-1440.png) |
+| Fontes e datas | [390](capturas/fontes-390.png) · [1440](capturas/fontes-1440.png) |
+| Aviso claro quando os preços não abrem | [390](capturas/erro-390.png) · [1440](capturas/erro-1440.png) |
+| Tema escuro, conforme o aparelho | [390](capturas/escuro-390.png) · [1440](capturas/escuro-1440.png) |
+| Versão clássica (`classico.html`), com composição, favoritos, quedas de preço e distância até a loja | [390](capturas/classica-390.png) · [1440](capturas/classica-1440.png) |
 
-Ainda sem fonte coletável: Carrefour, Assaí, DB Supermercados, Coema, Baratão da Carne e iFood. O motivo de cada um está no app.
+É um PWA: o celular oferece instalar. Depois da primeira visita completa com internet, a última coleta continua disponível sem rede.
 
-Ofertas de encarte (Ofertas Manaus) têm módulo em `collector/fontes/ofertas_manaus.py`, com validade separada do preço de catálogo. A flag `COLETAR` está `False`: os termos do site proíbem exibir o material sem autorização, então o coletor não chama essa fonte e nada dela entra no JSON.
+Na clássica, os filtros "Rótulo não cita glúten" e "Rótulo não cita leite" só dizem que a palavra não aparece no rótulo cadastrado no Open Food Facts. **Não são garantia**: confira sempre a embalagem.
 
-## Cupom (NFC-e)
+## Regras dos preços
 
-O botão **Escanear cupom** lê o QR com a câmera (html5-qrcode) ou aceita o link colado. Só vale a consulta `https://sistemas.sefaz.am.gov.br/nfceweb/consultarNFCe.jsp?p=…`. A consulta manual com captcha não é usada. Os itens ficam no aparelho, na busca, com o texto “preço pago em &lt;mercado&gt; em &lt;data&gt;”.
+- **Idade máxima de 10 dias.** Preço mais velho, sem data ou de encarte vencido não entra em total, ranking nem comparativo. Na Lista ele aparece como "preço antigo". O limite fica num lugar só: `js/comum/regras.js`, lido também pelo coletor.
+- **Item que sumiu da coleta** fica com a data em que foi visto até o limite, e não entra no histórico como observação do dia.
+- **Selo "Mais barato na média"** exige pelo menos 80% dos itens que a loja mais completa tem e preço abaixo da mediana. Se ninguém cumprir, não há selo.
+- **Mesmo produto** exige a mesma medida e nenhuma palavra que mude o produto (integral, zero, sabor, linha) em só um dos nomes. Caixa e unidade são itens separados.
+- Preço abaixo da metade ou acima de 2,5 vezes a mediana do produto é descartado como erro de nota ou de embalagem.
 
-Se o navegador bloquear a página da SEFAZ por CORS, publique o worker gratuito que está em `workers/nfce-proxy.js` (ele não foi implantado) e grave a URL no campo de proxy:
+## De onde vêm
 
-```bash
-npx wrangler deploy workers/nfce-proxy.js --name cesta-nfce
-```
+| Fonte | Como o preço entra |
+|---|---|
+| Super Nova Era e Pátio Gourmet | API de catálogo dos sites |
+| Atacadão Japiim e Cidade Nova | Sessão com CEP de Manaus e simulação de compra em cada loja |
+| Super Veneza | API pública da loja virtual |
+| Assaí | Encartes do site oficial, com validade |
+| Notas fiscais (SEFAZ-AM) | Busca Preço AM e dados abertos semanais, com a data da nota |
+| Amazon Brasil | Só referência online, fora da soma das lojas físicas |
 
-O worker só encaminha esse domínio e esse caminho. Ainda não há cupom real de teste: o parser usa fixtures marcadas como exemplo em `tests/fixtures/`.
+Carrefour, DB e outras redes aparecem quando há nota fiscal na SEFAZ. O motivo de não haver coleta direta está em `collector/mercados.py`.
 
-Na tela Mercados, **Conferir no Busca Preço AM (SEFAZ)** abre o site da SEFAZ. A busca de lá tem captcha e não entra na coleta.
+O módulo `collector/fontes/ofertas_manaus.py` está desligado: os termos do site não permitem exibir o material sem autorização.
 
 ## Abrir no computador
 
 ```bash
-python3 -m http.server 4173 --bind 127.0.0.1
+bash scripts/montar_site.sh
+python3 -m http.server 4173 --bind 127.0.0.1 -d _site
 ```
 
-Abra `http://127.0.0.1:4173`. No celular, o Chrome e o Safari oferecem instalar (é um PWA). Depois da primeira abertura online, a última coleta fica disponível sem rede.
+Abra `http://127.0.0.1:4173`.
 
 ## Coleta
-
-O coletor varre departamentos de alimento, bebida, limpeza, higiene e afins pela API de catálogo da VTEX. Não abre a página HTML `/busca/`, que o robots.txt proíbe. Entre uma chamada e outra há uma pausa, com retentativa, timeout e o user-agent `CestaManaus/1.0`.
 
 ```bash
 python3 -m venv .venv
@@ -47,53 +63,41 @@ python3 -m venv .venv
 .venv/bin/python -m collector
 ```
 
-O resultado fica em `data/precos.json` (ou em `data/partes/`, se o arquivo passar de 7 MB). Se uma fonte falhar, o arquivo anterior dela é mantido e marcado com a data antiga. Uma coleta vazia não zera o catálogo.
+O resultado fica em `data/precos.json` (ou em `data/partes/`, se passar de 7 MB). Se uma fonte falhar ou vier incompleta, ela é marcada e os preços anteriores mantêm a própria data. Uma coleta vazia não zera o catálogo.
 
-Para testar uma fonte sem varrer tudo:
+Para testar uma fonte sem tocar no catálogo, informe uma saída temporária (o comando recusa o arquivo real):
 
 ```bash
-.venv/bin/python -m collector --fonte nova_era --max-itens 40
+.venv/bin/python -m collector --fonte nova_era --max-itens 40 --saida /tmp/teste/precos.json
 ```
 
 ### Todo dia, no GitHub Actions
 
-O workflow `.github/workflows/coleta.yml` roda às 10:00 UTC (06:00 em Manaus), e também quando alguém dispara `workflow_dispatch`. Ele coleta, commita o JSON e publica o site no GitHub Pages.
+`.github/workflows/coleta.yml` roda às 09:17 UTC (05:17 em Manaus) ou por disparo manual. A ordem é coletar, montar, testar, gravar e publicar. Se a montagem ou um teste falhar, nada é gravado nem publicado, o site anterior continua no ar e o catálogo recusado fica anexado à execução. Cada fonte com problema tem um alerta só (issue), atualizado a cada dia e fechado quando ela volta.
 
-Antes da primeira publicação, no repositório do dono: Settings → Pages → Build and deployment → Source: GitHub Actions.
+`.github/workflows/pages.yml` testa e publica a cada envio para a `main`.
 
-Este repositório foi entregue sem publicar em lugar nenhum.
-
-### Se o Actions for bloqueado por IP de fora
-
-Os runners da GitHub ficam nos Estados Unidos. Se alguma loja passar a recusar esse IP, rode a coleta numa máquina com saída no Brasil e envie o JSON:
-
-```bash
-./scripts/coletar_e_enviar.sh
-```
-
-O script só commita `data/precos.json` e `data/partes/`, e faz push do branch atual.
-
-## Acrescentar um mercado
-
-Cada fonte é um módulo em `collector/fontes/`. Para incluir outra loja quando houver API testada:
-
-1. Crie o módulo devolvendo uma `Coleta` com itens reais (nome, marca, EAN, preço, lista, link, imagem, medida).
-2. Registre a classe em `fontes_padrao()`.
-3. Tire o mercado de `SEM_COLETA` em `collector/mercados.py` e descreva a loja em `MERCADOS`.
-
-Enquanto a fonte não existir, o mercado continua na lista “Ainda sem fonte”.
+Se alguma loja recusar o endereço dos servidores do GitHub, rode `./scripts/coletar_e_enviar.sh` numa máquina no Brasil: ele coleta, confere, grava o catálogo e faz `git push`.
 
 ## Testes
 
 ```bash
-.venv/bin/python -m pytest -q
-node --test tests/nfce.test.mjs
-npm install
-npx playwright test
+npm ci
+npm run test:unit
+npm run test:e2e
 ```
 
-Os testes de unidade usam exemplos marcados no próprio arquivo. Esses exemplos não entram no app. O Playwright exercita a busca em 390, 768 e 1440 px.
+O `test:unit` precisa de `pytest` no Python em uso. Os testes de navegador montam o site com um recorte fixo de um dia real (`tests/fixtures/catalogo`), então não mudam com os preços do dia. Só `e2e/dados-atuais.spec.js` usa os dados atuais. Com o Chrome da máquina: `PW_CHANNEL=chrome npm run test:e2e`.
+
+## Onde está cada coisa
+
+- `index.html`, `js/v3/`, `css/v3.css`: versão principal.
+- `classico.html`, `js/*.js`, `css/app.css`: versão clássica.
+- `js/comum/`: regras usadas pelas duas versões e pela montagem.
+- `scripts/`: montagem do site, alertas, ícones e capturas.
+- `collector/`: coletor. Para incluir um mercado, crie o módulo em `collector/fontes/`, registre em `fontes_padrao()` e descreva a loja em `collector/mercados.py`.
+- `arquivo/`: material guardado, sem uso e fora do site.
 
 ## Aviso
 
-Os preços são os do site de cada mercado, na data da coleta. Podem ser diferentes do que está na gôndola, e um item pode estar sem estoque na loja física.
+Os preços podem ser diferentes dos da gôndola, e um item pode estar sem estoque. Confirme na loja antes de comprar.

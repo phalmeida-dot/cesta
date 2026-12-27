@@ -5,8 +5,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-VERDE = (30, 70, 54, 255)
-CREME = (244, 239, 228, 255)
+VERDE = (15, 122, 69, 255)
+BRANCO = (255, 255, 255, 255)
 
 
 def desenhar_cesta(draw, cx, cy, s, cor, peso):
@@ -50,7 +50,7 @@ def icone(tamanho, raio, escala):
         tamanho / 2,
         tamanho * 0.56,
         tamanho * escala,
-        CREME,
+        BRANCO,
         tamanho * (0.045 if tamanho > 48 else 0.07),
     )
     return imagem
