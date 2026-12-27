@@ -2,7 +2,7 @@
 
 Comparador de preços de supermercados de Manaus, feito para o celular. Não tem login. Todo preço vem de uma fonte real, com loja, origem e data. Mercado sem fonte não ganha número.
 
-Versão atual: **v3.2 · 27/12/2026** (aparece no rodapé e em "Fontes e datas").
+Versão atual: **v3.2.1 · 27/12/2026** (aparece no rodapé e em "Fontes e datas").
 
 ## O que o app faz
 
@@ -26,6 +26,7 @@ Na clássica, os filtros "Rótulo não cita glúten" e "Rótulo não cita leite"
 ## Regras dos preços
 
 - **Idade máxima de 10 dias.** Preço mais velho, sem data ou de encarte vencido não entra em total, ranking nem comparativo. Na Lista ele aparece como "preço antigo". O limite fica num lugar só: `js/comum/regras.js`, lido também pelo coletor.
+- **Dados abertos da SEFAZ: até 21 dias.** Esse arquivo sai uma vez por semana e já chega com notas de até 7 dias. Por isso as notas dele valem até 21 dias depois da data da nota, que é sempre a data mostrada. Todas as outras fontes seguem com 10 dias.
 - **Item que sumiu da coleta** fica com a data em que foi visto até o limite, e não entra no histórico como observação do dia.
 - **Selo "Mais barato na média"** exige pelo menos 80% dos itens que a loja mais completa tem e preço abaixo da mediana. Se ninguém cumprir, não há selo.
 - **Mesmo produto** exige a mesma medida e nenhuma palavra que mude o produto (integral, zero, sabor, linha) em só um dos nomes. Caixa e unidade são itens separados.
@@ -74,6 +75,8 @@ Para testar uma fonte sem tocar no catálogo, informe uma saída temporária (o 
 ### Todo dia, no GitHub Actions
 
 `.github/workflows/coleta.yml` roda às 09:17 UTC (05:17 em Manaus) ou por disparo manual. A ordem é coletar, montar, testar, gravar e publicar. Se a montagem ou um teste falhar, nada é gravado nem publicado, o site anterior continua no ar e o catálogo recusado fica anexado à execução. Cada fonte com problema tem um alerta só (issue), atualizado a cada dia e fechado quando ela volta.
+
+Antes da coleta, `scripts/atualizar_sefaz_aberto.py` procura uma semana nova na [página de dados abertos da SEFAZ-AM](https://buscapreco.sefaz.am.gov.br/dados-abertos). Só baixa se houver arquivo mais novo que o gravado, confere o zip, a quantidade de produtos e lojas e as datas, e então troca `data/sefaz_aberto.json`. Se algo falhar, o arquivo anterior continua e o motivo vai para o alerta `sefaz_aberto`. O mesmo alerta abre quando a nota mais nova passa de 14 dias.
 
 `.github/workflows/pages.yml` testa e publica a cada envio para a `main`.
 

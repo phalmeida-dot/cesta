@@ -140,9 +140,9 @@ test("catálogo em partes dá o mesmo índice; parte ausente derruba a montagem"
 
 // ---------- arquivos do app ----------
 test("a versão é a mesma em todos os arquivos", () => {
-  const versao = "v3.2 · 27/12/2026";
+  const versao = "v3.2.1 · 27/12/2026";
   for (const f of ["index.html", "classico.html", "js/v3/app.js"]) assert.ok(ler(f).includes(versao), f);
-  assert.match(ler("sw.js"), /"cesta-v3\.2-2026-12-27-"/);
+  assert.match(ler("sw.js"), /"cesta-v3\.2\.1-2026-12-27-"/);
 });
 
 test("nenhuma letra menor que 14 px nas duas versões", () => {

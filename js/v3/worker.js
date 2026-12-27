@@ -11,6 +11,7 @@ let mapas = null;
 let chaveRede = null; // li -> chave da rede
 let catalogo = null;
 let vocab = null;
+let daSemana = new Set(); // posições de indice.dias que são dos dados abertos da SEFAZ
 const chaveRedeDe = (li) => chaveRede[li];
 
 // Produtos só com preços dentro do limite de idade, por dia e por limite.
@@ -19,7 +20,7 @@ function validos(hoje, limite = IDADE_MAXIMA_DIAS) {
   const chave = hoje + "|" + limite;
   if (!visoes.has(chave)) {
     if (visoes.size > 3) visoes.clear();
-    visoes.set(chave, soPrecosValidos(indice.p, { dias: indice.dias, hoje, x: indice.x, limite }));
+    visoes.set(chave, soPrecosValidos(indice.p, { dias: indice.dias, semanais: indice.semanais, hoje, x: indice.x, limite }));
   }
   return visoes.get(chave);
 }
@@ -34,7 +35,7 @@ function ofertas(i, hoje) {
   for (let k = 0; k < f.length; k += 3) {
     const extra = indice.x[i + ":" + f[k]] || ["", ""];
     if (extra[1] && extra[1] < hoje) continue; // encarte vencido não aparece
-    out.push([f[k], f[k + 1], indice.dias[f[k + 2]] || "", extra[0], extra[1], bons.has(f[k]) ? 0 : 1]);
+    out.push([f[k], f[k + 1], indice.dias[f[k + 2]] || "", extra[0], extra[1], bons.has(f[k]) ? 0 : 1, daSemana.has(f[k + 2])]);
   }
   return out.sort((a, b) => a[5] - b[5] || a[1] - b[1]);
 }
@@ -64,6 +65,7 @@ async function carregar() {
   const doc = await r.json();
   if (doc.v !== VERSAO_INDICE) throw new Error("versao");
   indice = doc;
+  daSemana = new Set(indice.semanais);
   textos = criarBusca(indice.p);
   mapas = mapasDeChave(indice.p);
   chaveRede = indice.l.map((l) => redeDaLoja(l[0]).chave);
@@ -77,12 +79,12 @@ function buscar(m) {
   const { hoje, filtro = null } = m;
   const lista = validos(hoje);
   let consulta = m.q;
-  let r = buscarComFiltro(indice.p, textos, consulta, indice.l, filtro, chaveRedeDe, { limite: m.limite || 30, dias: indice.dias, hoje, precos: lista });
+  let r = buscarComFiltro(indice.p, textos, consulta, indice.l, filtro, chaveRedeDe, { limite: m.limite || 30, dias: indice.dias, semanais: indice.semanais, hoje, precos: lista });
   let sugestao = "";
   if (!r.total && String(consulta || "").trim()) {
     vocab = vocab || vocabulario(textos);
     sugestao = voceQuisDizer(consulta, vocab);
-    if (sugestao && !buscarComFiltro(indice.p, textos, sugestao, indice.l, filtro, chaveRedeDe, { limite: 1, dias: indice.dias, hoje, precos: lista }).total) sugestao = "";
+    if (sugestao && !buscarComFiltro(indice.p, textos, sugestao, indice.l, filtro, chaveRedeDe, { limite: 1, dias: indice.dias, semanais: indice.semanais, hoje, precos: lista }).total) sugestao = "";
   }
   const pagina = r.idxs.map((i) => {
     const p = produto(i, hoje);
@@ -144,7 +146,7 @@ function calcularLista(m) {
     const res = it.res;
     if (l) {
       const p = indice.p[l.pi];
-      res.usado = { loja: l.loja, preco: l.preco, dia: naConta(l.dia), nome: p[0], outro: l.pi !== it.idx, ate: (indice.x[l.pi + ":" + l.loja] || ["", ""])[1], antigo: !validosTem(hoje, l) };
+      res.usado = { loja: l.loja, preco: l.preco, dia: naConta(l.dia), nome: p[0], outro: l.pi !== it.idx, ate: (indice.x[l.pi + ":" + l.loja] || ["", ""])[1], antigo: !validosTem(hoje, l), semanal: daSemana.has(l.dia) };
       ls.add(l.loja);
       const par = parecidoMaisBarato(produtos, textos, indice.l, it.idx, it.idxs, l.preco);
       if (par) { res.parecido = { k: chaveDaLinha(indice.p[par.idx]), nome: indice.p[par.idx][0], preco: par.preco, loja: par.loja, dia: indice.dias[par.dia] || "" }; ls.add(par.loja); }
@@ -189,7 +191,7 @@ function calcularLista(m) {
   });
   return {
     t: "lista", id: m.id, itens: resolvidos, separado: r.separado, semPreco: r.semPreco, total: resolvidos.length, calculados: itens.length, de, ate,
-    par: r.par ? { ...r.par, nomeA: nomeRede.get(r.par.a), nomeB: nomeRede.get(r.par.b), divisao: r.par.divisao.map((d) => ({ ...d, k: idxParaK.get(d.idx), nome: d.pi == null ? "" : indice.p[d.pi][0], dia: indice.dias[d.dia] || "" })) } : null,
+    par: r.par ? { ...r.par, nomeA: nomeRede.get(r.par.a), nomeB: nomeRede.get(r.par.b), divisao: r.par.divisao.map((d) => ({ ...d, k: idxParaK.get(d.idx), nome: d.pi == null ? "" : indice.p[d.pi][0], dia: indice.dias[d.dia] || "", semanal: daSemana.has(d.dia) })) } : null,
     lojas: lojasUsadas(ls),
     v31: {
       rkRede: rkRede.slice(0, 40).map(enxuta), rkLoja: rkLoja.slice(0, 40).map(enxuta), nRede: rkRede.length, nLoja: rkLoja.length, a, b, cmp,

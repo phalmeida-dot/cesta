@@ -2,6 +2,7 @@
 // O bloco abaixo é JSON puro: o Python lê este mesmo arquivo. Não use comentário nem vírgula sobrando.
 export const REGRAS = {
   "idade_maxima_dias": 10,
+  "idade_maxima_semanal_dias": 21,
   "ean_interno_prefixos": ["79000000"],
   "expressoes": [
     ["\\b(?:zero|sem|s) lactose\\b", "semlactose"],
@@ -55,6 +56,14 @@ export const REGRAS = {
 
 /** Idade máxima, em dias, para um preço entrar em qualquer conta (início, Lista e ranking). */
 export const IDADE_MAXIMA_DIAS = REGRAS.idade_maxima_dias;
+/**
+ * Só para os dados abertos da SEFAZ (data/sefaz_aberto.json): saem uma vez por semana e já chegam com
+ * até 7 dias. O prazo conta da data da nota, a mesma que aparece na tela.
+ */
+export const IDADE_MAXIMA_SEMANAL_DIAS = REGRAS.idade_maxima_semanal_dias;
+export const limiteDeIdade = (semanal) => (semanal ? IDADE_MAXIMA_SEMANAL_DIAS : IDADE_MAXIMA_DIAS);
+/** Os dois prazos por extenso, para nenhuma tela dizer só "10 dias". */
+export const TEXTO_PRAZO = IDADE_MAXIMA_DIAS + " dias (" + IDADE_MAXIMA_SEMANAL_DIAS + " nas notas semanais da SEFAZ)";
 
 const EXPRESSOES = REGRAS.expressoes.map(([re, troca]) => [new RegExp(re, "g"), " " + troca + " "]);
 const MUDAM = new Set(REGRAS.mudam_produto);

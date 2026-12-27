@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Um alerta aberto por fonte com problema: cria, atualiza ou fecha a issue daquela fonte.
 
-Uso no GitHub Actions: python3 scripts/alertas_coleta.py [--falhou "nome da etapa"]
+Uso no GitHub Actions: python3 scripts/alertas_coleta.py [--falhou "nome da etapa"] [--sefaz-aberto "problema"]
 Sem GH_TOKEN, só mostra o que faria.
 """
 
@@ -10,13 +10,20 @@ import datetime as dt
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+from collector.regras import IDADE_MAXIMA_SEMANAL_DIAS  # noqa: E402
+
 PREFIXO = "Coleta do Cesta: "
 MANAUS = dt.timezone(dt.timedelta(hours=-4))
 # Dias sem atualização até virar alerta. Estes arquivos vêm de outras rotinas.
-IDADE_MAXIMA = {"amazon": 3, "buscapreco": 3, "sefaz_aberto": 8}
+IDADE_MAXIMA = {"amazon": 3, "buscapreco": 3}
+# Dados abertos da SEFAZ: conta da nota mais nova, não de quando o arquivo foi gerado. O normal é ir até 8 dias;
+# passar de 14 quer dizer que uma semana não chegou, e ainda faltam 7 dias para as últimas notas saírem das contas.
+IDADE_ALERTA_SEMANAL = IDADE_MAXIMA_SEMANAL_DIAS - 7
 
 
 def _ler(pasta, nome):
@@ -50,7 +57,25 @@ def situacao(pasta, agora):
             saida[fonte] = "arquivo ausente, quebrado ou sem data"
         else:
             saida[fonte] = f"sem atualização há {dias} dias (limite {limite})" if dias > limite else ""
+    saida["sefaz_aberto"] = _situacao_semanal(_ler(pasta, "sefaz_aberto.json"), agora)
     return saida
+
+
+def _situacao_semanal(doc, agora):
+    try:
+        nova = max(oferta[2] for produto in doc["p"] for oferta in produto[2])
+        dias = (agora.date() - dt.date.fromisoformat(nova)).days
+    except (TypeError, KeyError, IndexError, ValueError):
+        return "arquivo ausente, quebrado ou sem data"
+    if dias <= IDADE_ALERTA_SEMANAL:
+        return ""
+    return f"a nota mais nova tem {dias} dias (alerta com mais de {IDADE_ALERTA_SEMANAL}; saem das contas com mais de {IDADE_MAXIMA_SEMANAL_DIAS})"
+
+
+def somar(estado, fonte, problema):
+    """Junta um problema da execução de hoje ao que já se sabe da fonte."""
+    if problema:
+        estado[fonte] = "; ".join(p for p in (problema, estado.get(fonte)) if p)
 
 
 def planejar(estado, abertas):
@@ -74,9 +99,11 @@ def _gh(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--falhou", default="", help="Etapa que impediu a publicação, se houve.")
+    parser.add_argument("--sefaz-aberto", default="", help="Problema ao atualizar os dados abertos da SEFAZ, se houve.")
     args = parser.parse_args()
     agora = dt.datetime.now(MANAUS)
     estado = situacao(RAIZ / "data", agora)
+    somar(estado, "sefaz_aberto", args.sefaz_aberto)
     estado["publicacao"] = f"os preços de hoje não foram publicados: {args.falhou}. O site segue com a coleta anterior." if args.falhou else ""
     abertas = {}
     com_gh = bool(os.environ.get("GH_TOKEN"))

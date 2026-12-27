@@ -1,7 +1,7 @@
 // Cesta v3 — montagem dos dados compactos (roda no build, em Node; é puro e testável).
 import { ITENS_CESTA_BASICA, escolherItemCesta } from "../comum/cesta_basica.js";
 import { medidaDaConsulta } from "../comum/busca.js";
-import { eanValido, IDADE_MAXIMA_DIAS } from "../comum/regras.js";
+import { eanValido, limiteDeIdade } from "../comum/regras.js";
 import { fold, normalizarMedida, chaveLoja, diaMenos, chaveDaLinha, sufixoMedida, VERSAO_INDICE } from "./nucleo.js";
 
 // Bairros de Manaus com a grafia oficial (os dados da SEFAZ vêm sem acento e em caixa alta).
@@ -164,12 +164,19 @@ export function definirChaves(p, sufixos = []) {
   return p;
 }
 
+/** Ordem entre duas ofertas da mesma filial: no prazo, mais nova, nota semanal (vale por mais dias), mais barata. */
+function melhorRepetida(a, b, dias) {
+  return b.vale - a.vale || (dias[b[2]] || "").localeCompare(dias[a[2]] || "") || b.semanal - a.semanal || a[1] - b[1];
+}
+
 /**
  * fusao: saída de scripts/fundir.mjs. Devolve { indice, inicio }.
  * Índice compacto: l = lojas [nome, bairro, tipo, endereço, obs];
  * p = produtos [nome, marca, qtd, un, ean, ofertas achatadas [loja, centavos, dia, ...], chave?];
  * a chave só é gravada quando difere da padrão ("ean:<código>" ou "nome:<nome>");
  * x["produto:loja"] = [link da Amazon, validade do encarte]. Dia -1 = data não informada.
+ * semanais = posições de dias usadas só por notas dos dados abertos da SEFAZ, que têm prazo próprio.
+ * O mesmo dia pode aparecer duas vezes em dias: uma para elas, outra para as demais fontes.
  */
 export function montarDados(fusao, agora = Date.now()) {
   const { doc, produtos, mercadosNota = [], lojasAbertas = [], sefaz, amazon, aberto, lojasFisicas = [] } = fusao;
@@ -198,10 +205,16 @@ export function montarDados(fusao, agora = Date.now()) {
   const tSefaz = Date.parse(sefaz?.gerado_em || "");
   const dias = [];
   const idxDia = new Map();
-  const dia = (d) => {
+  const semanais = [];
+  const dia = (d, semanal) => {
     if (!d) return -1;
-    if (!idxDia.has(d)) { idxDia.set(d, dias.length); dias.push(d); }
-    return idxDia.get(d);
+    const chave = d + (semanal ? "|semanal" : "");
+    if (!idxDia.has(chave)) {
+      if (semanal) semanais.push(dias.length);
+      idxDia.set(chave, dias.length);
+      dias.push(d);
+    }
+    return idxDia.get(chave);
   };
   const lojas = [];
   const idxLoja = new Map();
@@ -233,18 +246,21 @@ export function montarDados(fusao, agora = Date.now()) {
       if (o.data_nota) d = diaDe(o.data_nota);
       else if (o.sefaz && Number.isFinite(o.horas) && Number.isFinite(tSefaz)) d = diaDe(new Date(tSefaz - o.horas * 3600000).toISOString());
       else if (o.sefaz) d = null; // nota sem a idade informada: data desconhecida
-      const linha = [li, Math.round(o.preco), dia(d)];
+      const semanal = Boolean(o.aberto);
+      const linha = [li, Math.round(o.preco), dia(d, semanal)];
+      linha.semanal = semanal;
+      linha.vale = Boolean(d) && d >= diaMenos(hoje, limiteDeIdade(semanal));
       // Extras só onde fazem diferença: link da Amazon e validade do encarte.
       if (o.amazon && o.url && /^https:\/\//.test(o.url)) linha.url = o.url;
       if (o.valido_ate) linha.ate = o.valido_ate;
       ofertas.push(linha);
     }
-    // Mesma filial repetida (fontes diferentes): fica a de data mais recente.
+    // Mesma filial repetida (fontes diferentes): fica a que está no prazo e, entre elas, a mais recente.
     const unicas = new Map();
     for (const o of ofertas) {
       const k = o[0];
       const atual = unicas.get(k);
-      if (!atual || (dias[o[2]] || "") > (dias[atual[2]] || "") || (dias[o[2]] === dias[atual[2]] && o[1] < atual[1])) unicas.set(k, o);
+      if (!atual || melhorRepetida(o, atual, dias) < 0) unicas.set(k, o);
     }
     let lista = [...unicas.values()];
     // Trava de precisão: preço abaixo da metade ou acima de 2,5x da referência do
@@ -270,7 +286,7 @@ export function montarDados(fusao, agora = Date.now()) {
   }
   definirChaves(p, sufixos);
 
-  const indice = { v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dias, l: lojas, p, x };
+  const indice = { v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dias, semanais, l: lojas, p, x };
   const inicio = montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora });
   return { indice, inicio, stats };
 }
@@ -323,7 +339,7 @@ export function montarFontes({ doc, sefaz, amazon, aberto }) {
   if (aberto?.gerado_em) {
     let novo = "";
     for (const prod of aberto.p || []) for (const o of prod[2] || []) if (o[2] > novo) novo = o[2];
-    fontes.push({ nome: "SEFAZ-AM · dados abertos" + (aberto.periodo ? " (" + aberto.periodo + ")" : ""), tipo: "nota", quando: aberto.gerado_em, dia: diaDe(novo), status: "ok" });
+    fontes.push({ nome: "SEFAZ-AM · dados abertos" + (aberto.periodo ? " (" + aberto.periodo + ")" : ""), tipo: "nota", quando: aberto.gerado_em, dia: diaDe(novo), status: "ok", semanal: true });
   }
   if (amazon?.gerado_em) fontes.push({ nome: "Amazon Brasil", tipo: "online", quando: amazon.gerado_em, dia: diaDe(amazon.gerado_em), status: "ok" });
   if (doc.assai) {
@@ -334,11 +350,12 @@ export function montarFontes({ doc, sefaz, amazon, aberto }) {
 }
 
 function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora }) {
-  const { dias, l, p, x } = indice;
+  const { dias, semanais, l, p, x } = indice;
   const recente = [...dias].sort().pop() || "";
   const hoje = diaDe(new Date(agora).toISOString());
   // Conta a partir de hoje em Manaus, não do dado mais novo.
-  const limite = diaMenos(hoje, IDADE_MAXIMA_DIAS);
+  const daSemana = new Set(semanais);
+  const limites = dias.map((_, i) => diaMenos(hoje, limiteDeIdade(daSemana.has(i))));
   const itens = [];
   for (const item of ITENS_CESTA_BASICA) {
     const cand = [];
@@ -352,7 +369,7 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
       for (const o of ofertasDe(linha)) {
         const tipo = l[o[0]][2];
         const d = dias[o[2]] || "";
-        if (!d || d < limite) continue; // sem data não entra em ranking
+        if (!d || d < limites[o[2]]) continue; // sem data não entra em ranking
         const cmp = precoComparavel(item, linha, o, tipo);
         if (!cmp) continue;
         const reg = { idx: pi, k: chaveDaLinha(linha), nome: linha[0], qtd: linha[2], un: linha[3], loja: o[0], preco: o[1], dia: o[2], url: (x[pi + ":" + o[0]] || [""])[0], ate: (x[pi + ":" + o[0]] || ["", ""])[1], cmp: cmp.valor, base: cmp.base };
@@ -386,7 +403,7 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
   }
   const fontes = montarFontes({ doc, sefaz, amazon, aberto });
   return {
-    v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias,
+    v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias, semanais,
     lojas: Object.fromEntries([...new Set(itens.flatMap((i) => [...i.top, i.amazon].filter(Boolean).map((c) => c.loja)))].map((i) => [i, l[i]])),
     itens, fontes, totais: { produtos: stats.produtos, ofertas: stats.ofertas, lojas: l.length, outliers: stats.outliers },
   };

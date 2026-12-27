@@ -1,7 +1,7 @@
 // Cesta v3 — funções puras compartilhadas entre o app e o build (busca, medidas, lista).
-import { IDADE_MAXIMA_DIAS, eanValido, palavrasDistintivas, palavrasDoNome, versoes } from "../comum/regras.js";
+import { IDADE_MAXIMA_DIAS, IDADE_MAXIMA_SEMANAL_DIAS, limiteDeIdade, TEXTO_PRAZO, eanValido, palavrasDistintivas, palavrasDoNome, versoes } from "../comum/regras.js";
 
-export { IDADE_MAXIMA_DIAS };
+export { IDADE_MAXIMA_DIAS, limiteDeIdade, TEXTO_PRAZO };
 /** Formato do índice. O worker recusa outra versão em vez de ler errado. */
 export const VERSAO_INDICE = 4;
 
@@ -92,10 +92,13 @@ export function idadeTexto(dia, hoje) {
 /**
  * Cópia dos produtos só com os preços que podem entrar em conta: com data, dentro do
  * limite de idade e com encarte ainda válido. x = extras do índice ("produto:loja" -> [link, validade]).
+ * semanais = posições de dias que são de notas dos dados abertos da SEFAZ, com prazo próprio.
  */
-export function soPrecosValidos(produtos, { dias, hoje, x = {}, limite = IDADE_MAXIMA_DIAS } = {}) {
+export function soPrecosValidos(produtos, { dias, semanais = [], hoje, x = {}, limite = IDADE_MAXIMA_DIAS } = {}) {
   const corte = diaMenos(hoje, limite);
-  const bom = dias.map((d) => Boolean(d) && d >= corte);
+  const corteSemanal = diaMenos(hoje, Math.max(limite, IDADE_MAXIMA_SEMANAL_DIAS));
+  const daSemana = new Set(semanais);
+  const bom = dias.map((d, i) => Boolean(d) && d >= (daSemana.has(i) ? corteSemanal : corte));
   return produtos.map((p, pi) => {
     const f = p[5];
     let igual = true;
@@ -141,7 +144,7 @@ function variantes(t) {
  * Busca: cada palavra da consulta precisa começar alguma palavra do produto
  * (com tolerância a plural). Ordena por: palavra inicial, nº de lojas, frescor, preço.
  */
-export function buscar(produtos, textos, consulta, { limite = 200, dias = [], hoje = "" } = {}) {
+export function buscar(produtos, textos, consulta, { limite = 200, dias = [], semanais = [], hoje = "" } = {}) {
   const ean = eanValido(consulta);
   if (ean && /^[\d\s.-]+$/.test(String(consulta).trim())) {
     const achados = [];
@@ -151,6 +154,8 @@ export function buscar(produtos, textos, consulta, { limite = 200, dias = [], ho
   const q = tokens(consulta);
   if (!q.length) return [];
   const pads = q.map((t) => variantes(t).map((v) => " " + v));
+  const daSemana = new Set(semanais);
+  const noPrazo = dias.map((d, i) => (idadeDias(d, hoje) ?? 99) <= limiteDeIdade(daSemana.has(i)));
   const saida = [];
   for (let i = 0; i < textos.length; i += 1) {
     const txt = textos[i];
@@ -166,14 +171,11 @@ export function buscar(produtos, textos, consulta, { limite = 200, dias = [], ho
     for (let k = 1; k < f.length; k += 3) if (f[k] < menor) menor = f[k];
     const primeira = txt.startsWith(pads[0][0]) || pads[0].some((v) => txt.startsWith(v)) ? 1 : 0;
     const exata = q.every((t) => txt.includes(" " + t + " ")) ? 1 : 0;
-    let recente = 0;
-    if (dias.length && hoje) {
-      recente = 99;
-      for (let k = 2; k < f.length; k += 3) recente = Math.min(recente, idadeDias(dias[f[k]], hoje) ?? 99);
-    }
+    let recente = !(dias.length && hoje);
+    for (let k = 2; k < f.length && !recente; k += 3) recente = noPrazo[f[k]] === true;
     // Relevância primeiro (palavra inicial, palavras inteiras, preço recente),
     // depois o mais barato por kg/L/unidade; produto achado em 1 loja só fica atrás.
-    const relev = primeira * 2 + exata + (recente <= 10 ? 1 : 0) + (f.length >= 6 ? 1 : 0);
+    const relev = primeira * 2 + exata + (recente ? 1 : 0) + (f.length >= 6 ? 1 : 0);
     saida.push([relev, menor / qtd, i]);
   }
   saida.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
@@ -471,10 +473,10 @@ function ofertasDaLinha(p) {
  * no supermercado (mais presentes em Manaus primeiro). `precos` ordena só pelos preços válidos. Cada item traz:
  * ofertas (todas), noFiltro (a mais barata no filtro), menorFora (a menor fora do filtro, física).
  */
-export function buscarComFiltro(produtos, textos, consulta, lojas, filtro, chaveRedeDe, { limite = 400, dias = [], hoje = "", precos = produtos } = {}) {
+export function buscarComFiltro(produtos, textos, consulta, lojas, filtro, chaveRedeDe, { limite = 400, dias = [], semanais = [], hoje = "", precos = produtos } = {}) {
   const q = String(consulta || "").trim();
   let idxs;
-  if (q) idxs = buscar(precos, textos, q, { limite: 20000, dias, hoje });
+  if (q) idxs = buscar(precos, textos, q, { limite: 20000, dias, semanais, hoje });
   else {
     idxs = produtos.map((_, i) => i);
     idxs.sort((a, b) => precos[b][5].length - precos[a][5].length || a - b);

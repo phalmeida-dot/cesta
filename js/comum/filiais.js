@@ -4,6 +4,7 @@
 // Atacadão usa "atacadao_japiim". Assim a mesma loja aparecia duas vezes no card.
 // Aqui cada oferta recebe a identidade real da filial (rede + endereço) e fica só uma.
 import { fold } from "./busca.js";
+import { limiteDeIdade } from "./regras.js";
 
 function limpo(texto) {
   return fold(texto || "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -82,8 +83,24 @@ function idade(oferta) {
   return oferta?.horas ?? Infinity;
 }
 
+const diaManaus = (agora) => new Date(agora - 4 * 3600000).toISOString().slice(0, 10);
+
+/**
+ * Notas da mesma loja vindas de fontes diferentes da SEFAZ (busca diária e dados abertos): fica a que está
+ * no prazo da própria fonte; depois a mais nova; no mesmo dia, a dos dados abertos, que vale por mais tempo.
+ * Devolve null quando as duas são da mesma fonte ou falta a data.
+ */
+export function melhorEntreFontes(a, b, agora = Date.now()) {
+  if (Boolean(a.aberto) === Boolean(b.aberto) || !a.data_nota || !b.data_nota) return null;
+  const hoje = Date.parse(diaManaus(agora));
+  const vale = (o) => (hoje - Date.parse(o.data_nota)) / 86400000 <= limiteDeIdade(o.aberto);
+  if (vale(a) !== vale(b)) return vale(a) ? a : b;
+  if (a.data_nota !== b.data_nota) return a.data_nota > b.data_nota ? a : b;
+  return a.aberto ? a : b;
+}
+
 /** Escolhe qual das duas ofertas da mesma filial fica. */
-export function melhorDaFilial(a, b) {
+export function melhorDaFilial(a, b, agora = Date.now()) {
   const notaA = ehNota(a);
   const notaB = ehNota(b);
   if (notaA !== notaB) {
@@ -94,6 +111,8 @@ export function melhorDaFilial(a, b) {
     return nota;
   }
   if (notaA && notaB) {
+    const escolhida = melhorEntreFontes(a, b, agora);
+    if (escolhida) return escolhida;
     if (idade(a) !== idade(b)) return idade(a) < idade(b) ? a : b;
     return a.preco <= b.preco ? a : b;
   }
@@ -101,7 +120,7 @@ export function melhorDaFilial(a, b) {
 }
 
 /** Remove ofertas repetidas da mesma filial dentro de cada produto. */
-export function deduplicarFiliais(produtos, identidade) {
+export function deduplicarFiliais(produtos, identidade, agora = Date.now()) {
   let removidas = 0;
   let cards = 0;
   for (const produto of produtos || []) {
@@ -122,7 +141,7 @@ export function deduplicarFiliais(produtos, identidade) {
         continue;
       }
       const i = porFilial.get(chave);
-      saida[i] = melhorDaFilial(saida[i], oferta);
+      saida[i] = melhorDaFilial(saida[i], oferta, agora);
       tirou += 1;
     }
     if (tirou) {

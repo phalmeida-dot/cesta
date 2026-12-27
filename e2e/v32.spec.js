@@ -28,7 +28,7 @@ test("lista: a soma das linhas é o total nos dois modos e o WhatsApp leva loja 
 });
 
 test("lista: preço além do limite fica fora do total, à vista como preço antigo", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2027-01-10T16:00:00Z"));
+  await page.clock.setFixedTime(new Date("2027-01-12T16:00:00Z")); // além dos 21 dias das notas semanais
   await page.addInitScript((k) => localStorage.setItem(k, JSON.stringify([{ k: "nome:x", nome: "Quiabo 1kg", qtd: 1 }])), LISTA);
   await abrir(page);
   await page.locator("#q").fill("arroz 5kg");
@@ -36,7 +36,39 @@ test("lista: preço além do limite fica fora do total, à vista como preço ant
   await irLista(page);
   await expect(page.locator("#lista")).toContainText("Preço antigo, fora do total");
   await expect(page.locator("#total-lista")).toHaveText(/0,00/);
-  await expect(page.locator("#lista")).toContainText("Nenhum item com preço dos últimos 10 dias");
+  await expect(page.locator("#lista")).toContainText("Nenhum item com preço dos últimos 10 dias (21 nas notas semanais da SEFAZ)");
+});
+
+test("depois de 10 dias só as notas semanais da SEFAZ seguem nas contas, com a data real", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-04T16:00:00Z"));
+  const erros = await abrir(page);
+  await expect(page.locator("#sub-inicio")).toContainText("10 dias (21 nas notas semanais da SEFAZ)");
+  const cartoes = page.locator("#essenciais .essencial .preco");
+  // A página foi montada em 21/12 e guarda 3 preços por item: só sobram os que tinham nota semanal entre eles.
+  expect(await cartoes.count()).toBeGreaterThan(0);
+  await expect(page.locator("#essenciais .origem.o-site")).toHaveCount(0);
+  await expect(page.locator("#essenciais .quando").first()).toContainText(/nota fiscal (1[4-9]|20)\/12/);
+  await expect(page.locator("#essenciais")).not.toContainText("preço antigo");
+
+  for (const q of ["leite", "cafe"]) {
+    await page.locator("#q").fill(q);
+    const atuais = page.locator("#resultados .produto-card").filter({ has: page.locator(".preco:not(.antigo)") });
+    await expect(atuais.first().locator(".loja .o-nota")).toBeVisible();
+    await expect(atuais.first().locator(".loja .velho")).toHaveCount(0);
+    for (const n of [0, 1]) await atuais.nth(n).locator("[data-add]").click();
+  }
+
+  await irLista(page);
+  await expect(page.locator("#ranking-lojas .rank-linha").first()).toBeVisible();
+  await expect(page.locator("#comparativo")).toBeVisible();
+  const contas = page.locator("#lista .item:has(.item-conta) .item-loja, #dois-mercados .onde");
+  expect(await contas.count()).toBeGreaterThanOrEqual(4);
+  for (const t of await contas.allInnerTexts()) expect(t).toMatch(/nota fiscal (1[4-9]|20)\/12$/);
+  const texto = new URL(await page.locator("#enviar-whatsapp").getAttribute("href")).searchParams.get("text");
+  expect(texto).toMatch(/ — R\$.+ · (1[4-9]|20)\/12/);
+  expect(texto).toMatch(/Preços de (1[4-9]|20)\/12/);
+  await semEstouro(page);
+  expect(erros).toEqual([]);
 });
 
 test("lista só com teclado: o foco continua no botão e Desfazer devolve o item", async ({ page }) => {
@@ -107,10 +139,10 @@ test("alvos de toque com 44 px e nenhum texto abaixo de 14 px", async ({ page })
 test("versão legível no rodapé e em Fontes e datas", async ({ page }) => {
   await abrir(page);
   const selo = page.locator("#versao");
-  await expect(selo).toHaveText("v3.2 · 27/12/2026");
+  await expect(selo).toHaveText("v3.2.1 · 27/12/2026");
   expect(await selo.evaluate((n) => { const c = getComputedStyle(n); return [parseFloat(c.fontSize) >= 14, c.opacity]; })).toEqual([true, "1"]);
   await page.locator("#abrir-fontes").click();
-  await expect(page.locator("#fontes")).toContainText("App v3.2 · 27/12/2026");
+  await expect(page.locator("#fontes")).toContainText("App v3.2.1 · 27/12/2026");
 });
 
 test("índice com erro 500: Tentar de novo na busca e na Lista, e a segunda tentativa abre", async ({ page }) => {
@@ -203,7 +235,7 @@ test("Twix: caixa e unidade entram como dois itens, cada um com o próprio preç
 
 test("clássica: rótulo, aviso em cada cartão e localização permitida, apagada e negada", async ({ page, context }) => {
   const erros = await abrir(page, "/classico.html");
-  await expect(page.locator("body")).toContainText("v3.2 · 27/12/2026");
+  await expect(page.locator("body")).toContainText("v3.2.1 · 27/12/2026");
   await page.locator("#abrir-filtros").click();
   await page.getByRole("button", { name: "Rótulo não cita leite" }).click();
   await expect(page.locator("#aviso-dieta")).toBeVisible();

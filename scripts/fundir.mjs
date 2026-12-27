@@ -67,6 +67,6 @@ export function fundir(dir, agora = Date.now(), { estrito = false } = {}) {
   for (const m of prep.mercados || []) lojas.set(m.id, { ...m, fonte: "nota" });
   for (const m of ab.lojas || []) lojas.set(m.id, { ...m, fonte: "aberto" });
   const identidade = criarIdentidadeLojas(lojas, lojasFisicas);
-  deduplicarFiliais(dedup.produtos, identidade);
+  deduplicarFiliais(dedup.produtos, identidade, agora);
   return { doc, produtos: dedup.produtos, mercadosNota: prep.mercados, lojasAbertas: ab.lojas, assaiItens, assaiMercados: mercadosAssaiComOferta(assaiItens), sefaz, amazon, aberto, lojasFisicas, identidade };
 }

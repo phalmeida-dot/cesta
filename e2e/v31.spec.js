@@ -12,7 +12,7 @@ async function abrir(page) {
 
 test("v3.1: filtro por supermercado (rede e unidade) e volta para todos", async ({ page }) => {
   const erros = await abrir(page);
-  await expect(page.locator("#versao")).toHaveText("v3.2 · 27/12/2026");
+  await expect(page.locator("#versao")).toHaveText("v3.2.1 · 27/12/2026");
   await page.locator("#abrir-lojas").click();
   await expect(page.locator("#dlg-lojas .opcao-loja").first()).toBeVisible();
   await page.locator("#busca-loja").fill("db");

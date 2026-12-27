@@ -1,6 +1,8 @@
 name: Coleta diária
 
 # 09:17 UTC = 05:17 em Manaus (UTC−4), fora da hora cheia para reduzir atraso do cron.
+# Os dados abertos da SEFAZ saem uma vez por semana: a etapa própria só baixa quando há arquivo novo e,
+# se falhar, mantém o anterior, avisa no alerta da fonte e não impede o resto.
 # Ordem: coletar, montar, testar, gravar, publicar. Se a montagem ou um teste falhar, nada é
 # gravado nem publicado e o catálogo recusado fica anexado à execução para exame.
 # Cada fonte com problema tem um alerta só, atualizado a cada dia e fechado quando ela volta.
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     permissions:
       contents: write
       issues: write
@@ -30,6 +32,11 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependências
         run: pip install -r requirements.txt
+      - name: Atualizar os dados abertos da SEFAZ (semanal)
+        id: sefaz
+        continue-on-error: true
+        timeout-minutes: 45
+        run: python3 scripts/atualizar_sefaz_aberto.py
       - name: Coletar catálogo
         run: python -m collector
       - uses: actions/setup-node@v5
@@ -54,6 +61,7 @@ jobs:
             data/precos.json
             data/partes
             data/assai.json
+            data/sefaz_aberto.json
             data/historico/series_mercados.json
           retention-days: 7
       - name: Gravar o catálogo
@@ -63,7 +71,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # amazon.json e buscapreco.json são de outra rotina. Não entram neste commit.
           git checkout -- data/amazon.json data/buscapreco.json 2>/dev/null || true
-          git add data/precos.json data/assai.json data/historico data/composicao.json
+          # sefaz_aberto.json só muda quando há semana nova. Se a outra rotina gravou a mesma semana antes, vale a dela.
+          git add data/precos.json data/assai.json data/historico data/composicao.json data/sefaz_aberto.json
           if [ -d data/partes ]; then git add -A data/partes; fi
           if git diff --cached --quiet; then
             echo "Catálogo idêntico ao que já está no repositório."
@@ -111,8 +120,9 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEFAZ: ${{ steps.sefaz.outcome != 'success' && steps.sefaz.outcome != 'skipped' && (steps.sefaz.outputs.problema || 'a atualização parou antes do fim. O arquivo anterior foi mantido.') || '' }}
           ETAPA: ${{ job.status != 'success' && (steps.montar.outcome == 'failure' && 'a montagem recusou o catálogo' || steps.testar.outcome == 'failure' && 'um teste falhou' || steps.gravar.outcome == 'failure' && 'não foi possível gravar' || 'a execução parou antes do fim') || '' }}
-        run: python3 scripts/alertas_coleta.py --falhou "$ETAPA"
+        run: python3 scripts/alertas_coleta.py --falhou "$ETAPA" --sefaz-aberto "$SEFAZ"
 
   publicar:
     needs: coletar

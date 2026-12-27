@@ -20,6 +20,8 @@ def _ler() -> dict:
 
 REGRAS = _ler()
 IDADE_MAXIMA_DIAS: int = REGRAS["idade_maxima_dias"]
+# Só para data/sefaz_aberto.json, que sai uma vez por semana.
+IDADE_MAXIMA_SEMANAL_DIAS: int = REGRAS["idade_maxima_semanal_dias"]
 _EXPRESSOES = [(re.compile(padrao), f" {troca} ") for padrao, troca in REGRAS["expressoes"]]
 _MUDAM = frozenset(REGRAS["mudam_produto"])
 _NUMERO_UNIDADE = re.compile(

@@ -1,11 +1,11 @@
 // Cesta v3 — app enxuto: abre na hora com o início já embutido na página e
 // carrega o catálogo completo em segundo plano (trabalhador), sem travar a tela.
-import { IDADE_MAXIMA_DIAS, formatarPreco, rotuloMedida, precoPorBase, dataCurta, textoQuando, idadeDias, idadeTexto, fold, redeDaLoja } from "./nucleo.js";
+import { limiteDeIdade, TEXTO_PRAZO, formatarPreco, rotuloMedida, precoPorBase, dataCurta, textoQuando, idadeDias, idadeTexto, fold, redeDaLoja } from "./nucleo.js";
 import { marcaDoMercado } from "../comum/emblema.js";
 import { eanValido } from "../comum/regras.js";
 import { el, pintar, iconeGrupo, semMovimento } from "./tela.js";
 
-const VERSAO = "v3.2 · 27/12/2026";
+const VERSAO = "v3.2.1 · 27/12/2026";
 const CHAVE_LISTA = "cesta.v3.lista";
 const CHAVE_IMPORTADOS = "cesta.v3.importados";
 const $ = (id) => document.getElementById(id);
@@ -113,25 +113,26 @@ function linhaLoja(loja) {
   if (!loja) return "";
   return loja[1] ? loja[0] + " · " + loja[1] : loja[0];
 }
-function velho(dia) {
+/** semanal: nota dos dados abertos da SEFAZ, que tem prazo próprio. */
+function velho(dia, semanal = false) {
   const d = dia ? idadeDias(dia, hoje) : null;
-  return d == null || d > IDADE_MAXIMA_DIAS;
+  return d == null || d > limiteDeIdade(semanal);
 }
 /** Origem com a cor da função e a data: "nota fiscal · 20/12". Sem data ou fora do prazo, em alerta. */
-function origem(loja, dia, ate) {
+function origem(loja, dia, ate, semanal) {
   const tipo = loja?.[2] || "";
   const nome = siteDaRede(loja) ? "site da rede" : TIPO[tipo] || "";
-  const quando = !dia ? "data não informada" : (velho(dia) ? "preço antigo, " + dataCurta(dia) : textoQuando(dia, hoje));
+  const quando = !dia ? "data não informada" : (velho(dia, semanal) ? "preço antigo, " + dataCurta(dia) : textoQuando(dia, hoje));
   return el("span", { class: "quando" }, [" ", el("span", { class: "origem o-" + tipo }, nome), " ",
-    el("span", { class: velho(dia) ? "velho" : "" }, quando), tipo === "encarte" && ate ? " · vale até " + dataCurta(ate) : ""]);
+    el("span", { class: velho(dia, semanal) ? "velho" : "" }, quando), tipo === "encarte" && ate ? " · vale até " + dataCurta(ate) : ""]);
 }
 function emblema(loja) {
   const rede = redeDaLoja(loja?.[0] || "");
   const m = marcaDoMercado({ id: loja?.[2] === "online" ? "amazon" : rede.chave === "n:patio gourmet" || rede.chave.startsWith("r:") ? rede.chave.slice(2).replace(/ /g, "_") : "", nome: rede.nome });
   return el("span", { class: "emblema", "aria-hidden": "true", style: "--cor:" + m.cor }, m.letras);
 }
-function lojaComOrigem(loja, dia, ate) {
-  return [emblema(loja), el("span", { class: "loja-txt" }, [el("strong", {}, linhaLoja(loja)), origem(loja, dia, ate)])];
+function lojaComOrigem(loja, dia, ate, semanal) {
+  return [emblema(loja), el("span", { class: "loja-txt" }, [el("strong", {}, linhaLoja(loja)), origem(loja, dia, ate, semanal)])];
 }
 function linkMapa(loja) {
   const q = [loja[0], loja[3], loja[1], "Manaus - AM"].filter(Boolean).join(", ");
@@ -185,8 +186,9 @@ async function buscarInicio() {
 }
 
 /** Preço do início ainda dentro do prazo hoje (a página pode ter sido montada há dias). */
+const ehSemanal = (o, ini) => (ini.semanais || []).includes(o.dia);
 function topoValido(o, ini) {
-  return Boolean(o) && !velho(ini.dias[o.dia]) && !(o.ate && o.ate < hoje);
+  return Boolean(o) && !velho(ini.dias[o.dia], ehSemanal(o, ini)) && !(o.ate && o.ate < hoje);
 }
 
 function cartaoEssencial(item, ini) {
@@ -194,21 +196,21 @@ function cartaoEssencial(item, ini) {
   const verTodos = el("button", { type: "button", class: "ver", onclick: () => buscarAgora(item.nome.replace(/\(.*?\)/g, "").trim()) }, "Ver todos os preços");
   const titulo = el("div", { class: "titulo-card" }, [iconeGrupo(item.grupo), el("div", {}, [el("h2", {}, item.nome), el("p", { class: "meta" }, item.grupo.replace(" (DIEESE)", ""))])]);
   const m = top[0];
-  if (!m) return el("article", { class: "card essencial", "data-k": item.nome }, [el("header", {}, titulo), el("p", { class: "produto" }, "Sem preço dos últimos " + IDADE_MAXIMA_DIAS + " dias."), verTodos]);
+  if (!m) return el("article", { class: "card essencial", "data-k": item.nome }, [el("header", {}, titulo), el("p", { class: "produto" }, "Sem preço dos últimos " + TEXTO_PRAZO + "."), verTodos]);
   const loja = ini.lojas[m.loja];
   // modo: kg = granel (preço já é por kg); un / embalagem-un = por unidade; medida = por kg/L; embalagem = mesmo tamanho
   const modo = item.modo || "embalagem";
   const unid = modo === "kg" ? "/kg" : "";
   const sufixo = modo === "kg" ? "/kg" : (modo === "un" || modo === "embalagem-un") ? "/un" : modo === "medida" ? (item.base === "l" ? "/L" : "/kg") : "";
   const porBase = modo === "un" || modo === "embalagem-un" ? formatarPreco(Math.round(m.cmp)) + "/un" : modo === "medida" ? precoPorBase(m.preco, m.qtd, m.un) : "";
-  const outros = top.slice(1).map((o) => el("li", {}, [el("b", {}, formatarPreco(o.preco)), emblema(ini.lojas[o.loja]), el("span", { class: "onde" }, [linhaLoja(ini.lojas[o.loja]), origem(ini.lojas[o.loja], ini.dias[o.dia], o.ate)])]));
+  const outros = top.slice(1).map((o) => el("li", {}, [el("b", {}, formatarPreco(o.preco)), emblema(ini.lojas[o.loja]), el("span", { class: "onde" }, [linhaLoja(ini.lojas[o.loja]), origem(ini.lojas[o.loja], ini.dias[o.dia], o.ate, ehSemanal(o, ini))])]));
   const amz = topoValido(item.amazon, ini) ? item.amazon : null;
   const dif = amz ? Math.round((amz.cmp / m.cmp - 1) * 100) : null;
   return el("article", { class: "card essencial", "data-k": item.nome }, [
     el("header", {}, [titulo, botaoAdicionar(chaveDoTop(m), m.nome)]),
     el("p", { class: "preco" }, [formatarPreco(m.preco), el("small", {}, unid)]),
     el("p", { class: "produto" }, [m.nome, porBase ? el("span", { class: "base" }, " · " + porBase) : null]),
-    el("p", { class: "loja" }, lojaComOrigem(loja, ini.dias[m.dia], m.ate)),
+    el("p", { class: "loja" }, lojaComOrigem(loja, ini.dias[m.dia], m.ate, ehSemanal(m, ini))),
     outros.length ? el("ul", { class: "ofertas" }, outros) : null,
     el("p", { class: "rodape-card" }, [
       amz ? el("a", { href: amz.url || "https://www.amazon.com.br/", target: "_blank", rel: "noopener" }, "Amazon " + formatarPreco(amz.preco) + (dif != null ? " (" + (dif > 0 ? "+" : "") + dif + "%)" : "")) : el("span", {}, "Amazon: sem item equivalente"),
@@ -219,9 +221,8 @@ function cartaoEssencial(item, ini) {
 }
 function chaveDoTop(m) { return m.k || "nome:" + fold(m.nome); }
 
-function classeIdade(dia) {
-  const d = dia ? idadeDias(dia, hoje) : null;
-  return d == null || d > IDADE_MAXIMA_DIAS ? "f-velho" : d <= 3 ? "f-novo" : "f-medio";
+function classeIdade(dia, semanal) {
+  return velho(dia, semanal) ? "f-velho" : idadeDias(dia, hoje) <= 3 ? "f-novo" : "f-medio";
 }
 
 function renderInicio() {
@@ -234,11 +235,12 @@ function renderInicio() {
   const itens = ini.itens.filter((i) => i.top && i.top.length);
   pintar(box, itens.map((i) => cartaoEssencial(i, ini)));
   const t = ini.totais || {};
-  $("sub-inicio").textContent = "Menor preço de cada item básico nos últimos " + IDADE_MAXIMA_DIAS + " dias, com loja, bairro e data. Base: " + (t.produtos || 0).toLocaleString("pt-BR") + " produtos em " + (t.lojas || 0).toLocaleString("pt-BR") + " lojas de Manaus.";
+  $("sub-inicio").textContent = "Menor preço de cada item básico nos últimos " + TEXTO_PRAZO + ", com loja, bairro e data. Base: " + (t.produtos || 0).toLocaleString("pt-BR") + " produtos em " + (t.lojas || 0).toLocaleString("pt-BR") + " lojas de Manaus.";
   const datas = itens.flatMap((i) => i.top.filter((o) => topoValido(o, ini)).map((o) => ini.dias[o.dia])).sort();
-  pintar($("frescor"), [el("span", { class: "ponto " + classeIdade(datas[datas.length - 1]), "aria-hidden": "true" }), datas.length ? periodo(datas[0], datas[datas.length - 1]) : "Preços desatualizados"]);
+  pintar($("frescor"), [el("span", { class: "ponto " + classeIdade(datas[datas.length - 1], true), "aria-hidden": "true" }), datas.length ? periodo(datas[0], datas[datas.length - 1]) : "Preços desatualizados"]);
+  // As datas acima já passaram pelo prazo de cada fonte.
   // Só a fonte mais atrasada, e só quando passa do limite.
-  const atrasada = (ini.fontes || []).filter((f) => f.dia && idadeDias(f.dia, hoje) > IDADE_MAXIMA_DIAS).sort((a, b) => a.dia.localeCompare(b.dia))[0];
+  const atrasada = (ini.fontes || []).filter((f) => f.dia && velho(f.dia, f.semanal)).sort((a, b) => a.dia.localeCompare(b.dia))[0];
   $("fonte-atrasada").hidden = !atrasada;
   if (atrasada) $("fonte-atrasada").textContent = "Fonte atrasada: " + atrasada.nome + ", " + idadeTexto(atrasada.dia, hoje) + ". Os preços dela não entram nas contas.";
 }
@@ -248,7 +250,7 @@ function renderFontes() {
   const fmt = (iso) => iso ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Manaus", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(",", "") : "sem registro";
   const situacao = { parcial: "coleta parcial", falhou: "última coleta falhou" };
   const lista = el("ul", { class: "fontes" }, (ini?.fontes || []).map((f) => el("li", {}, [
-    el("span", { class: "ponto " + classeIdade(f.dia), "aria-hidden": "true" }),
+    el("span", { class: "ponto " + classeIdade(f.dia, f.semanal), "aria-hidden": "true" }),
     el("div", {}, [
       el("strong", {}, f.nome), " ", el("span", { class: "origem o-" + f.tipo }, TIPO[f.tipo] || f.tipo),
       el("p", { class: "meta" }, "Preços mais novos: " + idadeTexto(f.dia, hoje) + " · lido em " + fmt(f.quando) + (f.itens ? " · " + f.itens.toLocaleString("pt-BR") + " itens" : "") + (situacao[f.status] ? " · " + situacao[f.status] : "")),
@@ -257,7 +259,7 @@ function renderFontes() {
   ])));
   pintar($("fontes-lista"), [
     ini ? lista : el("p", {}, "As datas das fontes não abriram. Confira a internet e tente de novo."),
-    el("p", { class: "sub" }, "Horários de Manaus. \"Nota fiscal\" é preço pago em compra registrada na SEFAZ-AM, com a data da nota. \"Site\" é o preço anunciado no site do mercado no dia da coleta. \"Encarte\" vale até a data impressa. Preços abaixo da metade ou acima de 2,5 vezes a mediana do mesmo produto são descartados como erro de nota ou de embalagem (" + (ini?.totais?.outliers || 0) + " nesta coleta). Preços com mais de " + IDADE_MAXIMA_DIAS + " dias ou sem data não entram nas contas. Nenhum preço é estimado."),
+    el("p", { class: "sub" }, "Horários de Manaus. \"Nota fiscal\" é preço pago em compra registrada na SEFAZ-AM, com a data da nota. \"Site\" é o preço anunciado no site do mercado no dia da coleta. \"Encarte\" vale até a data impressa. Preços abaixo da metade ou acima de 2,5 vezes a mediana do mesmo produto são descartados como erro de nota ou de embalagem (" + (ini?.totais?.outliers || 0) + " nesta coleta). Preços com mais de " + TEXTO_PRAZO + " ou sem data não entram nas contas. Nenhum preço é estimado."),
     el("p", { class: "versao" }, "App " + VERSAO),
   ]);
 }
@@ -370,7 +372,7 @@ function linhaOferta(o, lojas, destaque) {
   return el("li", { class: destaque ? "melhor" : "" }, [
     el("b", {}, formatarPreco(o[1])),
     emblema(loja),
-    el("span", { class: "onde" }, [linhaLoja(loja), origem(loja, o[2], o[4])]),
+    el("span", { class: "onde" }, [linhaLoja(loja), origem(loja, o[2], o[4], o[6])]),
     acao,
   ]);
 }
@@ -400,7 +402,7 @@ function cartaoProduto(p, lojas) {
   return el("article", { class: "card produto-card", "data-k": p.k }, [
     cabecaProduto(p),
     el("p", { class: "preco" + (melhor[5] ? " antigo" : "") }, [formatarPreco(melhor[1]), base ? el("small", {}, " " + base) : null]),
-    el("p", { class: "loja" }, lojaComOrigem(lojas[melhor[0]], melhor[2], melhor[4])),
+    el("p", { class: "loja" }, lojaComOrigem(lojas[melhor[0]], melhor[2], melhor[4], melhor[6])),
     amz && amz !== melhor && !amz[5] ? el("p", { class: "amz" }, ["Amazon: ", el("a", { href: amz[3] || "https://www.amazon.com.br/", target: "_blank", rel: "noopener" }, formatarPreco(amz[1])), " (" + Math.round((amz[1] / melhor[1] - 1) * 100) + "% vs. loja física)"]) : null,
     visiveis.length ? el("ul", { class: "ofertas" }, visiveis.map((o) => linhaOferta(o, lojas, false))) : null,
     resto.length > 2 ? botaoVerPrecos(p, aberto, "Ver os " + ofertas.length + " preços (até " + formatarPreco(maior) + ")") : null,
@@ -428,7 +430,7 @@ function cartaoProdutoFiltrado(p, lojas) {
     cabecaProduto(p),
     el("p", { class: "rotulo-aqui" }, doSite ? "Preço do site da rede" : "Preço em " + f.rotulo),
     el("p", { class: "preco" + (aqui[5] ? " antigo" : "") }, [formatarPreco(aqui[1]), base ? el("small", {}, " " + base) : null]),
-    el("p", { class: "loja" }, lojaComOrigem(loja, aqui[2], aqui[4])),
+    el("p", { class: "loja" }, lojaComOrigem(loja, aqui[2], aqui[4], aqui[6])),
     doSite ? el("p", { class: "confirme" }, "Confirme na unidade" + (f.tipo === "loja" ? ": " + f.rotulo : "") + ".") : null,
     aviso,
     visiveis.length ? el("ul", { class: "ofertas" }, visiveis.map((o) => linhaOferta(o, lojas, menorGeral && o[0] === menorGeral[0] && o[1] === menorGeral[1]))) : null,
@@ -507,7 +509,7 @@ function linhaItem(it, L) {
   const det = [];
   if (it.usado) {
     const u = it.usado;
-    det.push(el("span", { class: "item-loja" }, [emblema(L[u.loja]), el("span", { class: "loja-txt" }, [linhaLoja(L[u.loja]), origem(L[u.loja], u.dia, u.ate)])]));
+    det.push(el("span", { class: "item-loja" }, [emblema(L[u.loja]), el("span", { class: "loja-txt" }, [linhaLoja(L[u.loja]), origem(L[u.loja], u.dia, u.ate, u.semanal)])]));
     det.push(el("span", { class: "item-conta", "data-total": String(u.preco * it.qtd) }, it.qtd > 1 ? [it.qtd + " × " + formatarPreco(u.preco) + " = ", el("b", {}, formatarPreco(u.preco * it.qtd))] : el("b", {}, formatarPreco(u.preco))));
     if (u.outro) det.push(el("span", { class: "meta" }, "Na conta como: " + u.nome));
   } else if (it.velho) {
@@ -574,9 +576,9 @@ async function renderLista({ emSequencia = false } = {}) {
   const partes = [ul, el("div", { class: "card resumo destaque", "data-k": "total" }, [
     el("h2", {}, "Cada item onde é mais barato (cesta mista)"),
     el("p", { class: "preco", id: "total-lista", "data-anima": "total" }, formatarPreco(r.separado)),
-    el("p", { class: "periodo" }, comPreco ? periodo(r.de, r.ate) : "Nenhum item com preço dos últimos " + IDADE_MAXIMA_DIAS + " dias."),
+    el("p", { class: "periodo" }, comPreco ? periodo(r.de, r.ate) : "Nenhum item com preço dos últimos " + TEXTO_PRAZO + "."),
     el("p", { class: "sub" }, comPreco + " de " + r.total + (r.total === 1 ? " item" : " itens") + " com preço em lojas físicas. A soma das linhas acima fecha com este total."),
-    el("label", { class: "opcao" }, [el("input", { type: "checkbox", id: "incluir-antigos", checked: estado.antigos, onchange: (e) => { estado.antigos = e.target.checked; renderLista(); } }), "Incluir preços com mais de " + IDADE_MAXIMA_DIAS + " dias"]),
+    el("label", { class: "opcao" }, [el("input", { type: "checkbox", id: "incluir-antigos", checked: estado.antigos, onchange: (e) => { estado.antigos = e.target.checked; renderLista(); } }), "Incluir preços com mais de " + TEXTO_PRAZO]),
   ])];
   const v = r.v31;
   if (v && v.a) partes.push(cartaoRanking(r), cartaoComparativo(r));
@@ -589,7 +591,7 @@ async function renderLista({ emSequencia = false } = {}) {
       el("p", {}, [el("strong", {}, p.nomeA), " (" + itensTxt(p.a) + ") + ", el("strong", {}, p.nomeB), " (" + itensTxt(p.b) + ") · " + p.cobertos + " de " + r.total + " itens"]),
       el("ul", { class: "ofertas" }, p.divisao.filter((d) => d.grupo != null).map((d) => el("li", { "data-total": String(d.preco * d.qtd) }, [
         el("b", {}, formatarPreco(d.preco * d.qtd)), emblema(L[d.filial]),
-        el("span", { class: "onde" }, [(d.qtd > 1 ? d.qtd + "× " : "") + d.nome + " → " + linhaLoja(L[d.filial]), origem(L[d.filial], d.dia)]),
+        el("span", { class: "onde" }, [(d.qtd > 1 ? d.qtd + "× " : "") + d.nome + " → " + linhaLoja(L[d.filial]), origem(L[d.filial], d.dia, "", d.semanal)]),
       ]))),
     ]));
   }

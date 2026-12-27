@@ -7,7 +7,7 @@ import pytest
 
 from collector.casar import agrupar
 from collector.normalizar import normalizar_ean
-from collector.regras import IDADE_MAXIMA_DIAS, mesma_versao
+from collector.regras import IDADE_MAXIMA_DIAS, IDADE_MAXIMA_SEMANAL_DIAS, mesma_versao
 
 CASOS = json.loads((Path(__file__).parent / "fixtures" / "casos_regras.json").read_text(encoding="utf-8"))
 
@@ -38,6 +38,7 @@ def test_codigos(caso):
 
 def test_limite_de_idade_e_versoes():
     assert IDADE_MAXIMA_DIAS == 10
+    assert IDADE_MAXIMA_SEMANAL_DIAS == 21
     assert mesma_versao("Café Pilão Tradicional", "Café Pilão")
     assert not mesma_versao("Leite Integral", "Leite Zero Lactose")
 

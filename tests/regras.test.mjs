@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { deduplicarProdutos } from "../js/comum/dedup.js";
-import { IDADE_MAXIMA_DIAS, eanValido } from "../js/comum/regras.js";
+import { IDADE_MAXIMA_DIAS, IDADE_MAXIMA_SEMANAL_DIAS, eanValido } from "../js/comum/regras.js";
 
 const casos = JSON.parse(readFileSync(new URL("./fixtures/casos_regras.json", import.meta.url), "utf8"));
 
@@ -24,4 +24,4 @@ test("código de barras: dígito verificador e códigos internos de loja", () =>
   for (const c of casos.codigos) assert.equal(Boolean(eanValido(c.ean)), c.vale, c.ean);
 });
 
-test("limite de idade numa constante só", () => assert.equal(IDADE_MAXIMA_DIAS, 10));
+test("limites de idade num lugar só", () => assert.deepEqual([IDADE_MAXIMA_DIAS, IDADE_MAXIMA_SEMANAL_DIAS], [10, 21]));

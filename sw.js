@@ -5,7 +5,7 @@
 //   nunca recebe HTML.
 // __BUILD__ é trocado pelo resumo do código em scripts/build_app.mjs.
 const BUILD = "__BUILD__";
-const CACHE = "cesta-v3.2-2026-12-27-" + BUILD;
+const CACHE = "cesta-v3.2.1-2026-12-27-" + BUILD;
 const DADOS = "cesta-dados";
 const ESSENCIAIS = [
   "./index.html", "./css/v3.css", "./js/v3/app.js", "./js/v3/nucleo.js", "./js/v3/tela.js", "./js/v3/worker.js",

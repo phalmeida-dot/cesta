@@ -1,5 +1,5 @@
-// Idade de cada preço na versão clássica. O limite é o mesmo da versão principal (js/comum/regras.js).
-import { IDADE_MAXIMA_DIAS } from "./comum/regras.js";
+// Idade de cada preço na versão clássica. Os limites são os mesmos da versão principal (js/comum/regras.js).
+import { limiteDeIdade } from "./comum/regras.js";
 
 const FUSO = 4 * 3600000;
 function diaDe(valor) {
@@ -25,12 +25,13 @@ export function dataDaOferta(oferta, { fontes, sefaz, amazon, assai } = {}) {
   return fonte?.status === "parcial" ? "" : diaDe(fonte?.coletado_em);
 }
 
-/** Cópia dos produtos só com preços datados, dentro do limite e com encarte vigente. */
-export function produtosParaConta(porId, contexto, hoje, limite = IDADE_MAXIMA_DIAS) {
-  const corte = new Date(Date.parse(hoje + "T12:00:00Z") - limite * 86400000).toISOString().slice(0, 10);
+/** Cópia dos produtos só com preços datados, dentro do limite da fonte e com encarte vigente. */
+export function produtosParaConta(porId, contexto, hoje) {
+  const corteDe = (semanal) => new Date(Date.parse(hoje + "T12:00:00Z") - limiteDeIdade(semanal) * 86400000).toISOString().slice(0, 10);
+  const corte = corteDe(false), corteSemanal = corteDe(true);
   const saida = new Map();
   for (const [id, produto] of porId) {
-    const ofertas = produto.ofertas.filter((o) => !o.pago && dataDaOferta(o, contexto) >= corte && !(o.valido_ate && o.valido_ate < hoje));
+    const ofertas = produto.ofertas.filter((o) => !o.pago && dataDaOferta(o, contexto) >= (o.aberto ? corteSemanal : corte) && !(o.valido_ate && o.valido_ate < hoje));
     saida.set(id, ofertas.length === produto.ofertas.length ? produto : { ...produto, ofertas });
   }
   return saida;

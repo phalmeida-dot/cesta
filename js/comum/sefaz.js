@@ -57,6 +57,12 @@ export function horasDaNota(ha) {
   return total > 0 ? total : null;
 }
 
+/** Dia da nota em Manaus: a idade informada conta da hora em que o arquivo foi gerado. */
+function diaDaNota(geradoEm, horas) {
+  const t = Date.parse(geradoEm || "");
+  return Number.isFinite(t) && Number.isFinite(horas) ? new Date(t - (horas + 4) * 3600000).toISOString().slice(0, 10) : "";
+}
+
 function mediana(valores) {
   const lista = [...valores].sort((a, b) => a - b);
   const meio = Math.floor(lista.length / 2);
@@ -403,6 +409,7 @@ export function prepararNotas(doc) {
         descricao: resultado.descricao || "",
         preco: Number(resultado.preco),
         horas: resultado.horas,
+        data_nota: diaDaNota(doc.gerado_em, resultado.horas),
         confiavel,
         exibir,
         antiga,
@@ -454,6 +461,7 @@ export function avulsosDasNotas(mercados) {
         origem: "nota",
         descricao: nota.descricao,
         horas: nota.horas,
+        data_nota: nota.data_nota,
         antiga: Boolean(nota.antiga),
       });
     }
@@ -500,6 +508,7 @@ export function anexarOfertas(produtos, mercados) {
         origem: "nota",
         descricao: nota.descricao,
         horas: nota.horas,
+        data_nota: nota.data_nota,
         antiga: Boolean(nota.antiga),
       });
       nota.casada = true;

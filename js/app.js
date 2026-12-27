@@ -21,7 +21,7 @@ import { anexarAssai, ehOfertaAssai, mercadosAssaiComOferta, rotuloOrigemAssai, 
 import { NOVA, apresentar, carregarComposicao, rotuloNaoCita, fichaDoEan } from "./composicao.js";
 import { marcaDoMercado } from "./comum/emblema.js";
 import { produtosParaConta, dataDaOferta } from "./idade_preco.js";
-import { IDADE_MAXIMA_DIAS } from "./comum/regras.js";
+import { TEXTO_PRAZO } from "./comum/regras.js";
 import { frescorDaFonte, textoIdade } from "./frescor.js";
 import { itensSemRegistro, melhorPar, rankingMercadoUnico } from "./otimizador.js";
 import { decodificarEntidades } from "./comum/formato.js";
@@ -1662,7 +1662,7 @@ function textoListaSemana() {
       for (const it of itens) linhas.push("  - " + it.qtd + "x " + it.nome + " — " + formatarPreco(it.subtotal) + (it.oferta ? " · " + diaCurto(it.oferta) : ""));
     }
   }
-  linhas.push("", "Só entram preços dos últimos " + IDADE_MAXIMA_DIAS + " dias. Confira na loja.");
+  linhas.push("", "Só entram preços dos últimos " + TEXTO_PRAZO + ". Confira na loja.");
   return linhas.join("\n");
 }
 
