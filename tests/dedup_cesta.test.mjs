@@ -3,18 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { criarIndice, buscar, relevancia } from "../js/busca.js";
-import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/sefaz.js";
-import { anexarAmazon } from "../js/amazon.js";
-import { aplicarSefazAberto } from "../js/sefaz_aberto.js";
-import { separarAssai, anexarAssai } from "../js/assai.js";
-import { decodificarEntidades } from "../js/formato.js";
-import { deduplicarProdutos, chaveCanonica, medidaCanonica } from "../js/dedup.js";
-import { criarDicionario, separarPalavrasColadas } from "../js/palavras_coladas.js";
-import { ITENS_CESTA_BASICA, escolherItemCesta, montarCestaBasicaCompleta } from "../js/cesta_basica.js";
+import { criarIndice, buscar, relevancia } from "../js/comum/busca.js";
+import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/comum/sefaz.js";
+import { anexarAmazon } from "../js/comum/amazon.js";
+import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
+import { separarAssai, anexarAssai } from "../js/comum/assai.js";
+import { decodificarEntidades } from "../js/comum/formato.js";
+import { deduplicarProdutos, chaveCanonica, medidaCanonica } from "../js/comum/dedup.js";
+import { criarDicionario, separarPalavrasColadas } from "../js/comum/palavras_coladas.js";
+import { ITENS_CESTA_BASICA, escolherItemCesta, montarCestaBasicaCompleta } from "../js/comum/cesta_basica.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ler = (f) => JSON.parse(fs.readFileSync(path.join(raiz, "data", f), "utf8"));
+const ler = (f) => JSON.parse(fs.readFileSync(path.join(raiz, "tests/fixtures/catalogo", f), "utf8"));
 const nota = (mercado, preco) => ({ mercado, preco, sefaz: true, origem: "nota" });
 const site = (mercado, preco) => ({ mercado, preco });
 
@@ -74,10 +74,10 @@ test("não junta produtos diferentes: medida, tipo ou preço incompatível", () 
   assert.equal(r.produtos.length, 5, "catálogo não é juntado entre si e notas diferentes ficam separadas");
 });
 
-test("dados reais: menos cards e buscas com os mercados do catálogo no topo", () => {
+test("recorte real de 21/12: menos cards e buscas com os mercados do catálogo no topo", () => {
   const semDedup = montar(false).produtos;
   const comDedup = montar(true).produtos;
-  assert.ok(comDedup.length < semDedup.length - 2000, "deduplicação reduz milhares de cards (" + semDedup.length + " -> " + comDedup.length + ")");
+  assert.ok(comDedup.length < semDedup.length - 50, "deduplicação reduz os cards do recorte (" + semDedup.length + " -> " + comDedup.length + ")");
   const idx = criarIndice(comDedup);
   const ehCatalogo = (p) => !p.avulso;
   const menor = (p) => Math.min(...p.ofertas.map((o) => o.preco));

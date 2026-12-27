@@ -1,8 +1,8 @@
 // Interface da Lista da Semana (montagem, busca sem acento, preset) — usada por app.js.
-import { fold } from "./busca.js";
+import { fold } from "./comum/busca.js";
 
 // Preset "Cesta Essencial": termos + palavras que o nome precisa ter + exclusões.
-// Nunca inclui castanha-do-pará (alergia alimentar de Raphael).
+// A lista pronta não inclui castanhas; quem quiser pode adicionar pela busca.
 export const CESTA_ESSENCIAL = [
   { termo: "arroz", exige: ["arroz"], inicio: true, pref: ["5kg", "5kg", "branco"], exclui: ["integral", "parbolizado", "parboilizado",  "caes", "cachorro", "racao", "biscoito", "doce"] },
   { termo: "feijao carioca", exige: ["feijao", "carioca"], exclui: ["macarrao", "sopa"] },

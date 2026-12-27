@@ -1,187 +1,316 @@
 // Cesta v3 — app enxuto: abre na hora com o início já embutido na página e
 // carrega o catálogo completo em segundo plano (trabalhador), sem travar a tela.
-import { formatarPreco, rotuloMedida, precoPorBase, dataCurta, textoQuando, fold } from "./nucleo.js";
+import { IDADE_MAXIMA_DIAS, formatarPreco, rotuloMedida, precoPorBase, dataCurta, textoQuando, idadeDias, idadeTexto, fold, redeDaLoja } from "./nucleo.js";
+import { marcaDoMercado } from "../comum/emblema.js";
+import { eanValido } from "../comum/regras.js";
+import { el, pintar, iconeGrupo, semMovimento } from "./tela.js";
 
-const VERSAO = "v3.1 · 25/12/2026";
+const VERSAO = "v3.2 · 27/12/2026";
 const CHAVE_LISTA = "cesta.v3.lista";
+const CHAVE_IMPORTADOS = "cesta.v3.importados";
 const $ = (id) => document.getElementById(id);
-const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date());
+const diaDeHoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date());
+let hoje = diaDeHoje();
 
-const estado = { inicio: null, pronto: false, consulta: "", limite: 30, pedido: 0, aba: "inicio", aberto: new Set(), filtro: null, catalogo: null, modoLojas: "rede", rankTipo: "rede", rankTodos: false, selA: null, selB: null };
-
-function el(tag, attrs = {}, filhos = []) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k === "class") n.className = v;
-    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v === true ? "" : v);
-  }
-  for (const f of [].concat(filhos)) if (f != null && f !== false) n.append(f.nodeType ? f : String(f));
-  return n;
-}
+const estado = { inicio: null, erroInicio: false, pronto: false, erro: "", consulta: "", limite: 30, pedido: 0, aba: "inicio", aberto: new Set(), filtro: null, catalogo: null, modoLojas: "rede", rankTipo: "rede", rankTodos: false, selA: null, selB: null, antigos: false };
 
 // ---------- lista (localStorage) ----------
+function lerJson(chave) {
+  try { return JSON.parse(localStorage.getItem(chave) || "null"); } catch { return null; }
+}
+function gravarJson(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); return true; } catch { return false; }
+}
+const qtdValida = (q) => Math.max(1, Math.min(99, Math.round(q) || 1));
 function lerLista() {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE_LISTA) || "null");
-    if (Array.isArray(v)) return v.filter((i) => i && typeof i.k === "string").map((i) => ({ k: i.k, nome: String(i.nome || ""), qtd: Math.max(1, Math.min(99, Math.round(i.qtd) || 1)) }));
-  } catch {}
-  // migração da lista da versão clássica (ids "ean:...")
-  try {
-    const velha = JSON.parse(localStorage.getItem("cesta.lista.v1") || "[]");
-    if (Array.isArray(velha) && velha.length) {
-      return velha.filter((i) => i && /^ean:/.test(i.id)).map((i) => ({ k: "ean:" + i.id.slice(4).replace(/^0+/, ""), nome: i.nome || "", qtd: Math.max(1, Math.round(i.qtd) || 1) }));
-    }
-  } catch {}
-  return [];
+  const v = lerJson(CHAVE_LISTA);
+  return Array.isArray(v) ? v.filter((i) => i && typeof i.k === "string").map((i) => ({ k: i.k, nome: String(i.nome || ""), qtd: qtdValida(i.qtd) })) : [];
 }
 function salvarLista(l) {
-  try { localStorage.setItem(CHAVE_LISTA, JSON.stringify(l)); } catch {}
-  atualizarBadge();
+  if (!gravarJson(CHAVE_LISTA, l)) avisar("Não consegui guardar a lista neste aparelho.");
+  atualizarBotoes();
 }
-function naLista(k) { return lerLista().some((i) => i.k === k); }
+
+/** Chave da v3 para um item da versão clássica, inclusive os que não têm código de barras. */
+function chaveDaClassica(i) {
+  const m = String(i.id || "").match(/^ean:(\d+)(:.+)?$/) || String(i.id || "").match(/^sefaz-aberto-(\d{7,})$/);
+  const ean = m ? eanValido(m[1]) || eanValido(m[1].padStart(13, "0")) : "";
+  if (ean) return "ean:" + ean + (m[2] || "");
+  return i.nome ? "nome:" + fold(i.nome) : "";
+}
+/**
+ * Traz os itens novos da lista da clássica. Cada um entra uma vez só: o que for
+ * retirado aqui não volta. Devolve quantos entraram.
+ */
+function importarDaClassica() {
+  const velha = lerJson("cesta.lista.v1");
+  if (!Array.isArray(velha) || !velha.length) return 0;
+  const jaVistos = new Set(lerJson(CHAVE_IMPORTADOS) || []);
+  const lista = lerLista();
+  let novos = 0, semNome = 0;
+  for (const i of velha) {
+    if (!i || typeof i.id !== "string" || jaVistos.has(i.id)) continue;
+    const k = chaveDaClassica(i);
+    if (!k) { semNome += 1; continue; }
+    jaVistos.add(i.id);
+    if (lista.some((x) => x.k === k)) continue;
+    lista.push({ k, nome: String(i.nome || ""), qtd: qtdValida(i.qtd) });
+    novos += 1;
+  }
+  if (novos) salvarLista(lista);
+  gravarJson(CHAVE_IMPORTADOS, [...jaVistos]);
+  if (semNome) avisar(semNome + (semNome === 1 ? " item da versão clássica não tem nome e ficou só lá." : " itens da versão clássica não têm nome e ficaram só lá."));
+  return novos;
+}
+
+function qtdNaLista(k) { return lerLista().find((i) => i.k === k)?.qtd || 0; }
 function adicionar(k, nome) {
   const l = lerLista();
   const i = l.find((x) => x.k === k);
   if (i) i.qtd = Math.min(99, i.qtd + 1); else l.push({ k, nome, qtd: 1 });
   salvarLista(l);
-  avisar("Adicionado à lista: " + nome);
+  avisar(i ? nome + ": " + i.qtd + " na lista" : "Adicionado à lista: " + nome);
 }
-function atualizarBadge() {
+/** O mesmo botão no início e na busca: "+ Lista" ou "✓ Na lista · 2". */
+function vestirBotao(b) {
+  const n = qtdNaLista(b.dataset.add);
+  const nome = b.dataset.nome;
+  b.classList.toggle("ok", n > 0);
+  const texto = n ? "✓ Na lista · " + n : "+ Lista";
+  if (b.textContent !== texto) b.textContent = texto;
+  b.setAttribute("aria-label", n ? "Adicionar mais um " + nome + ". Na lista: " + n : "Adicionar " + nome + " à lista");
+  return b;
+}
+function botaoAdicionar(k, nome) {
+  return vestirBotao(el("button", { type: "button", class: "add", "data-add": k, "data-nome": nome, onclick: () => adicionar(k, nome) }));
+}
+let contagemAnterior = null;
+function atualizarBotoes() {
+  for (const b of document.querySelectorAll("[data-add]")) vestirBotao(b);
   const n = lerLista().length;
   const b = $("badge");
   b.textContent = String(n);
   b.hidden = n === 0;
+  if (contagemAnterior != null && n > contagemAnterior) { b.classList.remove("pulo"); void b.offsetWidth; b.classList.add("pulo"); }
+  contagemAnterior = n;
 }
 
 let timerAviso = 0;
-function avisar(texto) {
+/** Aviso no rodapé. Com `acao`, mostra um botão por 6 segundos. */
+function avisar(texto, acao = null) {
   const a = $("aviso");
-  a.textContent = texto;
+  a.replaceChildren(el("span", {}, texto));
+  if (acao) a.append(el("button", { type: "button", class: "aviso-acao", onclick: () => { a.hidden = true; acao.fazer(); } }, acao.texto));
   a.hidden = false;
   clearTimeout(timerAviso);
-  timerAviso = setTimeout(() => { a.hidden = true; }, 2200);
+  timerAviso = setTimeout(() => { a.hidden = true; }, acao ? 6000 : 2600);
 }
 
 // ---------- apresentação de uma oferta ----------
-const TIPO = { site: "site", nota: "nota fiscal", online: "Amazon", encarte: "encarte" };
+const TIPO = { site: "site", nota: "nota fiscal", online: "online", encarte: "encarte" };
+const siteDaRede = (loja) => loja?.[2] === "site" && !loja[1];
 function linhaLoja(loja) {
   if (!loja) return "";
   return loja[1] ? loja[0] + " · " + loja[1] : loja[0];
 }
-function origem(loja, dia, ate) {
-  const tipo = loja?.[2];
-  if (tipo === "encarte") return "encarte" + (ate ? " até " + dataCurta(ate) : "");
-  const quando = dia ? textoQuando(dia, hoje) : "";
-  return (TIPO[tipo] || "") + (quando ? " · " + quando : "");
+function velho(dia) {
+  const d = dia ? idadeDias(dia, hoje) : null;
+  return d == null || d > IDADE_MAXIMA_DIAS;
 }
-function idadeClasse(dia) {
-  if (!dia) return "";
-  const d = Math.round((Date.parse(hoje + "T12:00:00Z") - Date.parse(dia + "T12:00:00Z")) / 86400000);
-  return d > 7 ? "velho" : "";
+/** Origem com a cor da função e a data: "nota fiscal · 20/12". Sem data ou fora do prazo, em alerta. */
+function origem(loja, dia, ate) {
+  const tipo = loja?.[2] || "";
+  const nome = siteDaRede(loja) ? "site da rede" : TIPO[tipo] || "";
+  const quando = !dia ? "data não informada" : (velho(dia) ? "preço antigo, " + dataCurta(dia) : textoQuando(dia, hoje));
+  return el("span", { class: "quando" }, [" ", el("span", { class: "origem o-" + tipo }, nome), " ",
+    el("span", { class: velho(dia) ? "velho" : "" }, quando), tipo === "encarte" && ate ? " · vale até " + dataCurta(ate) : ""]);
+}
+function emblema(loja) {
+  const rede = redeDaLoja(loja?.[0] || "");
+  const m = marcaDoMercado({ id: loja?.[2] === "online" ? "amazon" : rede.chave === "n:patio gourmet" || rede.chave.startsWith("r:") ? rede.chave.slice(2).replace(/ /g, "_") : "", nome: rede.nome });
+  return el("span", { class: "emblema", "aria-hidden": "true", style: "--cor:" + m.cor }, m.letras);
+}
+function lojaComOrigem(loja, dia, ate) {
+  return [emblema(loja), el("span", { class: "loja-txt" }, [el("strong", {}, linhaLoja(loja)), origem(loja, dia, ate)])];
 }
 function linkMapa(loja) {
   const q = [loja[0], loja[3], loja[1], "Manaus - AM"].filter(Boolean).join(", ");
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 }
+function periodo(de, ate) {
+  if (!de) return "";
+  return de === ate ? "Preços de " + dataCurta(de) : "Preços de " + dataCurta(de) + " a " + dataCurta(ate);
+}
+
+// ---------- espera e erro ----------
+function esqueletos(n = 3) {
+  return Array.from({ length: n }, (_, i) => el("div", { class: "card esqueleto", "aria-hidden": "true", "data-k": "esq" + i }, [el("i", {}), el("i", {}), el("i", {})]));
+}
+function cartaoErro(tentar, texto = "Não consegui carregar os preços. Confira a internet e tente de novo.") {
+  return el("div", { class: "card erro", role: "alert", "data-k": "erro" }, [
+    el("h2", {}, "Os preços não abriram"),
+    el("p", {}, texto),
+    el("button", { type: "button", class: "btn", onclick: tentar }, "Tentar de novo"),
+  ]);
+}
+const TEXTO_VERSAO = "O app foi atualizado enquanto estava aberto. Toque para abrir a versão nova.";
+function erroCatalogo() {
+  return estado.erro === "versao" ? cartaoErro(() => location.reload(), TEXTO_VERSAO) : cartaoErro(tentarDeNovo);
+}
+function tentarDeNovo() {
+  iniciarTrabalhador();
+  if (!estado.inicio) buscarInicio();
+  if (estado.aba === "lista") renderLista(); else if (estado.consulta.trim() || estado.filtro) pedirBusca();
+}
 
 // ---------- início (vem embutido no HTML: zero requisição) ----------
 function lerInicio() {
   try {
-    const t = $("inicio-dados").textContent;
-    const v = JSON.parse(t);
+    const v = JSON.parse($("inicio-dados").textContent);
     if (v && v.itens) return v;
   } catch {}
   return null;
 }
+async function buscarInicio() {
+  estado.erroInicio = false;
+  renderInicio();
+  try {
+    const r = await fetch("data/v3/inicio.json");
+    if (!r.ok) throw new Error("resposta " + r.status);
+    const v = await r.json();
+    if (!Array.isArray(v?.itens)) throw new Error("formato");
+    estado.inicio = v;
+  } catch { estado.erroInicio = true; }
+  renderInicio();
+}
+
+/** Preço do início ainda dentro do prazo hoje (a página pode ter sido montada há dias). */
+function topoValido(o, ini) {
+  return Boolean(o) && !velho(ini.dias[o.dia]) && !(o.ate && o.ate < hoje);
+}
 
 function cartaoEssencial(item, ini) {
-  const top = item.top || [];
+  const top = (item.top || []).filter((o) => topoValido(o, ini));
+  const verTodos = el("button", { type: "button", class: "ver", onclick: () => buscarAgora(item.nome.replace(/\(.*?\)/g, "").trim()) }, "Ver todos os preços");
+  const titulo = el("div", { class: "titulo-card" }, [iconeGrupo(item.grupo), el("div", {}, [el("h2", {}, item.nome), el("p", { class: "meta" }, item.grupo.replace(" (DIEESE)", ""))])]);
   const m = top[0];
+  if (!m) return el("article", { class: "card essencial", "data-k": item.nome }, [el("header", {}, titulo), el("p", { class: "produto" }, "Sem preço dos últimos " + IDADE_MAXIMA_DIAS + " dias."), verTodos]);
   const loja = ini.lojas[m.loja];
   // modo: kg = granel (preço já é por kg); un / embalagem-un = por unidade; medida = por kg/L; embalagem = mesmo tamanho
   const modo = item.modo || "embalagem";
   const unid = modo === "kg" ? "/kg" : "";
   const sufixo = modo === "kg" ? "/kg" : (modo === "un" || modo === "embalagem-un") ? "/un" : modo === "medida" ? (item.base === "l" ? "/L" : "/kg") : "";
   const porBase = modo === "un" || modo === "embalagem-un" ? formatarPreco(Math.round(m.cmp)) + "/un" : modo === "medida" ? precoPorBase(m.preco, m.qtd, m.un) : "";
-  const outros = top.slice(1).map((o) => {
-    const lj = ini.lojas[o.loja];
-    return el("li", {}, [el("b", {}, formatarPreco(o.preco)), " ", linhaLoja(lj), el("span", { class: "quando " + idadeClasse(ini.dias[o.dia]) }, " · " + origem(lj, ini.dias[o.dia]))]);
-  });
-  const amz = item.amazon;
+  const outros = top.slice(1).map((o) => el("li", {}, [el("b", {}, formatarPreco(o.preco)), emblema(ini.lojas[o.loja]), el("span", { class: "onde" }, [linhaLoja(ini.lojas[o.loja]), origem(ini.lojas[o.loja], ini.dias[o.dia], o.ate)])]));
+  const amz = topoValido(item.amazon, ini) ? item.amazon : null;
   const dif = amz ? Math.round((amz.cmp / m.cmp - 1) * 100) : null;
-  return el("article", { class: "card essencial" }, [
-    el("header", {}, [
-      el("h2", {}, item.nome),
-      el("button", { type: "button", class: "add", "aria-label": "Adicionar " + m.nome + " à lista", onclick: () => adicionar(chaveDoTop(m), m.nome) }, "+ Lista"),
-    ]),
+  return el("article", { class: "card essencial", "data-k": item.nome }, [
+    el("header", {}, [titulo, botaoAdicionar(chaveDoTop(m), m.nome)]),
     el("p", { class: "preco" }, [formatarPreco(m.preco), el("small", {}, unid)]),
     el("p", { class: "produto" }, [m.nome, porBase ? el("span", { class: "base" }, " · " + porBase) : null]),
-    el("p", { class: "loja" }, [el("strong", {}, linhaLoja(loja)), el("span", { class: "quando " + idadeClasse(ini.dias[m.dia]) }, " · " + origem(loja, ini.dias[m.dia]))]),
-    outros.length ? el("ul", { class: "outros" }, outros) : null,
+    el("p", { class: "loja" }, lojaComOrigem(loja, ini.dias[m.dia], m.ate)),
+    outros.length ? el("ul", { class: "ofertas" }, outros) : null,
     el("p", { class: "rodape-card" }, [
       amz ? el("a", { href: amz.url || "https://www.amazon.com.br/", target: "_blank", rel: "noopener" }, "Amazon " + formatarPreco(amz.preco) + (dif != null ? " (" + (dif > 0 ? "+" : "") + dif + "%)" : "")) : el("span", {}, "Amazon: sem item equivalente"),
       el("span", {}, " · mediana em Manaus " + formatarPreco(item.mediana) + sufixo + " (" + item.amostras + " preços)"),
     ]),
-    el("button", { type: "button", class: "ver", onclick: () => buscarAgora(item.nome.replace(/\(.*?\)/g, "").trim()) }, "Ver todos os preços"),
+    verTodos,
   ]);
 }
 function chaveDoTop(m) { return m.k || "nome:" + fold(m.nome); }
 
+function classeIdade(dia) {
+  const d = dia ? idadeDias(dia, hoje) : null;
+  return d == null || d > IDADE_MAXIMA_DIAS ? "f-velho" : d <= 3 ? "f-novo" : "f-medio";
+}
+
 function renderInicio() {
   const ini = estado.inicio;
   const box = $("essenciais");
-  if (!ini) { box.replaceChildren(el("p", { class: "sub" }, "Carregando preços…")); return; }
-  box.replaceChildren(...ini.itens.filter((i) => i.top && i.top.length).map((i) => cartaoEssencial(i, ini)));
+  if (!ini) {
+    pintar(box, estado.erroInicio ? cartaoErro(tentarDeNovo) : esqueletos(3));
+    return;
+  }
+  const itens = ini.itens.filter((i) => i.top && i.top.length);
+  pintar(box, itens.map((i) => cartaoEssencial(i, ini)));
   const t = ini.totais || {};
-  $("sub-inicio").textContent = "Menor preço de cada item básico em Manaus nos últimos 10 dias, com loja, bairro e data. Base: " + (t.produtos || 0).toLocaleString("pt-BR") + " produtos em " + (t.lojas || 0).toLocaleString("pt-BR") + " lojas.";
-  $("frescor").textContent = "Preços até " + dataCurta(ini.dados_ate);
+  $("sub-inicio").textContent = "Menor preço de cada item básico nos últimos " + IDADE_MAXIMA_DIAS + " dias, com loja, bairro e data. Base: " + (t.produtos || 0).toLocaleString("pt-BR") + " produtos em " + (t.lojas || 0).toLocaleString("pt-BR") + " lojas de Manaus.";
+  const datas = itens.flatMap((i) => i.top.filter((o) => topoValido(o, ini)).map((o) => ini.dias[o.dia])).sort();
+  pintar($("frescor"), [el("span", { class: "ponto " + classeIdade(datas[datas.length - 1]), "aria-hidden": "true" }), datas.length ? periodo(datas[0], datas[datas.length - 1]) : "Preços desatualizados"]);
+  // Só a fonte mais atrasada, e só quando passa do limite.
+  const atrasada = (ini.fontes || []).filter((f) => f.dia && idadeDias(f.dia, hoje) > IDADE_MAXIMA_DIAS).sort((a, b) => a.dia.localeCompare(b.dia))[0];
+  $("fonte-atrasada").hidden = !atrasada;
+  if (atrasada) $("fonte-atrasada").textContent = "Fonte atrasada: " + atrasada.nome + ", " + idadeTexto(atrasada.dia, hoje) + ". Os preços dela não entram nas contas.";
 }
 
 function renderFontes() {
   const ini = estado.inicio;
-  const fmt = (iso) => iso ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Manaus", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(",", "") : "—";
-  const lista = el("ul", { class: "fontes" }, (ini?.fontes || []).map((f) => el("li", {}, [el("strong", {}, f.nome), el("span", {}, " — " + f.tipo + " · " + fmt(f.quando) + (f.itens ? " · " + f.itens.toLocaleString("pt-BR") + " itens" : "") + (f.status && f.status !== "ok" ? " · " + f.status : ""))])));
-  $("fontes-lista").replaceChildren(
-    lista,
-    el("p", { class: "sub" }, "Horários de Manaus (UTC-4). \"Nota fiscal\" é preço pago de verdade em compra registrada na SEFAZ-AM, com a data da nota; \"site\" é o preço anunciado no site do mercado no dia da coleta. Preços abaixo da metade ou acima de 2,5× a mediana do mesmo produto são descartados como erro de nota ou de embalagem (" + (ini?.totais?.outliers || 0) + " nesta coleta). Nenhum preço é estimado."),
-    el("p", { class: "sub" }, "Versão do app: " + VERSAO),
-  );
+  const fmt = (iso) => iso ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Manaus", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(",", "") : "sem registro";
+  const situacao = { parcial: "coleta parcial", falhou: "última coleta falhou" };
+  const lista = el("ul", { class: "fontes" }, (ini?.fontes || []).map((f) => el("li", {}, [
+    el("span", { class: "ponto " + classeIdade(f.dia), "aria-hidden": "true" }),
+    el("div", {}, [
+      el("strong", {}, f.nome), " ", el("span", { class: "origem o-" + f.tipo }, TIPO[f.tipo] || f.tipo),
+      el("p", { class: "meta" }, "Preços mais novos: " + idadeTexto(f.dia, hoje) + " · lido em " + fmt(f.quando) + (f.itens ? " · " + f.itens.toLocaleString("pt-BR") + " itens" : "") + (situacao[f.status] ? " · " + situacao[f.status] : "")),
+      f.aviso ? el("p", { class: "meta velho" }, f.aviso) : null,
+    ]),
+  ])));
+  pintar($("fontes-lista"), [
+    ini ? lista : el("p", {}, "As datas das fontes não abriram. Confira a internet e tente de novo."),
+    el("p", { class: "sub" }, "Horários de Manaus. \"Nota fiscal\" é preço pago em compra registrada na SEFAZ-AM, com a data da nota. \"Site\" é o preço anunciado no site do mercado no dia da coleta. \"Encarte\" vale até a data impressa. Preços abaixo da metade ou acima de 2,5 vezes a mediana do mesmo produto são descartados como erro de nota ou de embalagem (" + (ini?.totais?.outliers || 0) + " nesta coleta). Preços com mais de " + IDADE_MAXIMA_DIAS + " dias ou sem data não entram nas contas. Nenhum preço é estimado."),
+    el("p", { class: "versao" }, "App " + VERSAO),
+  ]);
 }
 
 // ---------- trabalhador (catálogo completo) ----------
-const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+let trabalhador = null;
 const esperando = new Map();
-worker.onmessage = (ev) => {
-  const m = ev.data;
-  if (m.t === "pronto") {
-    estado.pronto = true;
-    window.__cestaPronto = true;
-    if (estado.consulta || estado.filtro) pedirBusca();
-    if (estado.aba === "lista") renderLista();
-    atualizarBarraFiltro();
-    return;
-  }
-  if (m.t === "erro") {
-    $("busca-status").textContent = "Não consegui carregar o catálogo completo: " + m.msg;
-    return;
-  }
-  const cb = esperando.get(m.id);
-  if (cb) { esperando.delete(m.id); cb(m); }
-};
+function falhouCatalogo(msg) {
+  estado.pronto = false;
+  estado.erro = msg || "erro";
+  estado.catalogo = null;
+  atualizarBarraFiltro();
+  if (estado.aba === "lista") renderLista();
+  else if (estado.consulta.trim() || estado.filtro) pedirBusca();
+}
+function iniciarTrabalhador() {
+  trabalhador?.terminate();
+  esperando.clear();
+  estado.erro = "";
+  estado.pronto = false;
+  trabalhador = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  trabalhador.onerror = (e) => { e.preventDefault?.(); falhouCatalogo("trabalhador"); };
+  trabalhador.onmessage = (ev) => {
+    const m = ev.data;
+    if (m.t === "pronto") {
+      estado.pronto = true;
+      window.__cestaPronto = true;
+      if (estado.aba !== "lista" && (estado.consulta.trim() || estado.filtro)) pedirBusca();
+      if (estado.aba === "lista") renderLista();
+      atualizarBarraFiltro();
+      guardarParaUsoSemRede();
+      return;
+    }
+    if (m.t === "erro") { falhouCatalogo(m.msg); return; }
+    const cb = esperando.get(m.id);
+    if (cb) { esperando.delete(m.id); if (m.t === "falha") cb.nao(new Error(m.msg)); else cb.sim(m); }
+  };
+}
 function pedir(msg) {
-  return new Promise((res) => {
+  return new Promise((sim, nao) => {
     const id = ++estado.pedido;
-    esperando.set(id, res);
-    worker.postMessage({ ...msg, id, hoje });
+    esperando.set(id, { sim, nao });
+    trabalhador.postMessage({ ...msg, id, hoje });
   });
 }
 
 // ---------- busca ----------
 function mostrarVista(qual) {
   for (const v of ["inicio", "busca", "lista"]) $("v-" + v).hidden = v !== qual;
-  for (const b of document.querySelectorAll("[data-aba]")) b.toggleAttribute("aria-current", b.dataset.aba === (qual === "busca" ? "inicio" : qual));
+  for (const b of document.querySelectorAll("[data-aba]")) {
+    if (b.dataset.aba === (qual === "busca" ? "inicio" : qual)) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
 }
 
 function buscarAgora(texto) {
@@ -201,17 +330,26 @@ async function pedirBusca() {
   const filtro = estado.filtro;
   if (!q && !filtro) { mostrarVista("inicio"); return; }
   mostrarVista("busca");
-  if (!estado.pronto) { $("busca-status").textContent = "Carregando o catálogo completo…"; $("resultados").replaceChildren(); return; }
+  const status = $("busca-status");
+  const parar = (texto, conteudo) => { status.textContent = texto; pintar($("sugestao"), []); pintar($("resultados"), conteudo); $("mais").hidden = true; };
+  if (estado.erro) { parar("", erroCatalogo()); return; }
+  if (!estado.pronto) { parar("Carregando o catálogo completo…", esqueletos(3)); return; }
   const meu = ++ultimaBusca;
-  const r = await pedir({ t: "busca", q, limite: estado.limite, filtro: filtro ? filtroEnvio(filtro) : null });
+  let r;
+  try {
+    r = await pedir({ t: "busca", q, limite: estado.limite, filtro: filtro ? filtroEnvio(filtro) : null });
+  } catch {
+    if (meu === ultimaBusca) parar("", cartaoErro(pedirBusca, "A busca falhou. Tente de novo."));
+    return;
+  }
   if (meu !== ultimaBusca) return;
   const onde = filtro ? " em " + filtro.rotulo : "";
-  if (!q && filtro) {
-    $("busca-status").textContent = r.total.toLocaleString("pt-BR") + " produtos com preço" + onde + " · digite um produto para buscar só nesse supermercado";
-  } else {
-    $("busca-status").textContent = r.total ? r.total.toLocaleString("pt-BR") + (r.total === 1 ? " produto encontrado" : " produtos encontrados") + onde + (filtro ? " · preço nesse supermercado em destaque" : " · menor preço primeiro em cada produto") : "Nada encontrado para \"" + q + "\"" + onde + ". Tente uma palavra só (ex.: \"arroz\")" + (filtro ? " ou volte para todos os supermercados." : ".");
-  }
-  $("resultados").replaceChildren(...r.itens.map((p) => cartaoProduto(p, r.lojas)));
+  const n = r.total.toLocaleString("pt-BR");
+  if (!q) status.textContent = n + " produtos com preço" + onde + " · digite um produto para buscar só nesse supermercado";
+  else if (r.total) status.textContent = n + (r.total === 1 ? " produto encontrado" : " produtos encontrados") + onde + (filtro ? " · preço nesse supermercado em destaque" : " · menor preço primeiro em cada produto");
+  else status.textContent = "Nada encontrado para \"" + q + "\"" + onde + ". " + (/^[\d\s.-]{8,}$/.test(q) ? "Esse código de barras não está no catálogo." : "Tente uma palavra só, como \"arroz\"") + (filtro ? ", ou volte para todos os supermercados." : ".");
+  pintar($("sugestao"), r.sugestao ? [el("span", {}, "Você quis dizer "), el("button", { type: "button", class: "btn-sec", onclick: () => buscarAgora(r.sugestao) }, r.sugestao), el("span", {}, "?")] : []);
+  pintar($("resultados"), r.itens.map((p) => cartaoProduto(p, r.lojas)));
   $("mais").hidden = r.total <= r.itens.length;
 }
 
@@ -223,78 +361,78 @@ function pct(v) {
   return Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
 }
 
-function linhaOferta(o, lojas, produto, destaque) {
+function linhaOferta(o, lojas, destaque) {
   const loja = lojas[o[0]];
   const tipo = loja?.[2];
   const acao = tipo === "online" && o[3]
-    ? el("a", { href: o[3], target: "_blank", rel: "noopener" }, "abrir")
-    : tipo === "nota" || (tipo === "site" && loja[1]) ? el("a", { href: linkMapa(loja), target: "_blank", rel: "noopener", title: loja[3] || "" }, "mapa") : null;
+    ? el("a", { href: o[3], target: "_blank", rel: "noopener", "aria-label": "Abrir na Amazon" }, "abrir")
+    : tipo === "nota" || (tipo === "site" && loja[1]) ? el("a", { href: linkMapa(loja), target: "_blank", rel: "noopener", title: loja[3] || "", "aria-label": "Mapa de " + linhaLoja(loja) }, "mapa") : null;
   return el("li", { class: destaque ? "melhor" : "" }, [
     el("b", {}, formatarPreco(o[1])),
-    el("span", { class: "onde" }, [linhaLoja(loja), el("span", { class: "quando " + idadeClasse(o[2]) }, " · " + origem(loja, o[2], o[4]))]),
+    emblema(loja),
+    el("span", { class: "onde" }, [linhaLoja(loja), origem(loja, o[2], o[4])]),
     acao,
   ]);
 }
 
+function cabecaProduto(p) {
+  return el("header", {}, [
+    el("div", {}, [el("h2", {}, p.nome), el("p", { class: "meta" }, [p.marca, rotuloMedida(p.qtd, p.un)].filter(Boolean).join(" · "))]),
+    botaoAdicionar(p.k, p.nome),
+  ]);
+}
+function botaoVerPrecos(p, aberto, texto) {
+  return el("button", { type: "button", class: "ver", "aria-expanded": String(aberto), onclick: () => { if (aberto) estado.aberto.delete(p.k); else estado.aberto.add(p.k); pedirBusca(); } }, aberto ? "Mostrar menos" : texto);
+}
+
 function cartaoProduto(p, lojas) {
-  if (estado.filtro && p.filtro) return cartaoProdutoFiltrado(p, lojas);
+  if (estado.filtro && p.filtro?.oferta) return cartaoProdutoFiltrado(p, lojas);
   const ofertas = p.ofertas;
-  const fisicas = ofertas.filter((o) => lojas[o[0]]?.[2] !== "online");
-  const melhor = (fisicas[0] || ofertas[0]);
-  const loja = lojas[melhor[0]];
-  const amz = ofertas.find((o) => lojas[o[0]]?.[2] === "online");
+  if (!ofertas.length) return el("article", { class: "card produto-card", "data-k": p.k }, [cabecaProduto(p), el("p", { class: "produto velho" }, "Sem oferta vigente.")]);
+  const online = (o) => lojas[o[0]]?.[2] === "online";
+  const melhor = ofertas.find((o) => !online(o) && !o[5]) || ofertas.find((o) => !o[5]) || ofertas[0];
+  const amz = ofertas.find(online);
   const aberto = estado.aberto.has(p.k);
-  const medida = rotuloMedida(p.qtd, p.un);
   const base = precoPorBase(melhor[1], p.qtd, p.un);
   const resto = ofertas.filter((o) => o !== melhor);
   const visiveis = aberto ? resto : resto.slice(0, 2);
-  const maior = ofertas[ofertas.length - 1][1];
-  return el("article", { class: "card produto-card" }, [
-    el("header", {}, [
-      el("div", {}, [el("h2", {}, p.nome), el("p", { class: "meta" }, [p.marca, medida].filter(Boolean).join(" · "))]),
-      el("button", { type: "button", class: "add" + (naLista(p.k) ? " ok" : ""), "aria-label": "Adicionar " + p.nome + " à lista", onclick: (e) => { adicionar(p.k, p.nome); e.currentTarget.classList.add("ok"); } }, "+ Lista"),
-    ]),
-    el("p", { class: "preco" }, [formatarPreco(melhor[1]), base ? el("small", {}, " " + base) : null]),
-    el("p", { class: "loja" }, [el("strong", {}, linhaLoja(loja)), el("span", { class: "quando " + idadeClasse(melhor[2]) }, " · " + origem(loja, melhor[2], melhor[4]))]),
-    amz && amz !== melhor ? el("p", { class: "amz" }, ["Amazon: ", el("a", { href: amz[3] || "https://www.amazon.com.br/", target: "_blank", rel: "noopener" }, formatarPreco(amz[1])), " (" + Math.round((amz[1] / melhor[1] - 1) * 100) + "% vs. loja física)"]) : null,
-    visiveis.length ? el("ul", { class: "ofertas" }, visiveis.map((o) => linhaOferta(o, lojas, p, false))) : null,
-    resto.length > 2 ? el("button", { type: "button", class: "ver", onclick: () => { aberto ? estado.aberto.delete(p.k) : estado.aberto.add(p.k); pedirBusca(); } },
-      aberto ? "Mostrar menos" : "Ver os " + ofertas.length + " preços (até " + formatarPreco(maior) + ")") : null,
+  const maior = Math.max(...ofertas.map((o) => o[1]));
+  return el("article", { class: "card produto-card", "data-k": p.k }, [
+    cabecaProduto(p),
+    el("p", { class: "preco" + (melhor[5] ? " antigo" : "") }, [formatarPreco(melhor[1]), base ? el("small", {}, " " + base) : null]),
+    el("p", { class: "loja" }, lojaComOrigem(lojas[melhor[0]], melhor[2], melhor[4])),
+    amz && amz !== melhor && !amz[5] ? el("p", { class: "amz" }, ["Amazon: ", el("a", { href: amz[3] || "https://www.amazon.com.br/", target: "_blank", rel: "noopener" }, formatarPreco(amz[1])), " (" + Math.round((amz[1] / melhor[1] - 1) * 100) + "% vs. loja física)"]) : null,
+    visiveis.length ? el("ul", { class: "ofertas" }, visiveis.map((o) => linhaOferta(o, lojas, false))) : null,
+    resto.length > 2 ? botaoVerPrecos(p, aberto, "Ver os " + ofertas.length + " preços (até " + formatarPreco(maior) + ")") : null,
   ]);
 }
 
 function cartaoProdutoFiltrado(p, lojas) {
   const f = estado.filtro;
-  const aqui = p.filtro.noFiltro;
-  const ofertas = p.ofertas;
-  const medida = rotuloMedida(p.qtd, p.un);
-  if (!aqui) return cartaoProduto({ ...p, filtro: null }, lojas);
+  const aqui = p.filtro.oferta;
   const loja = lojas[aqui[0]];
   const base = precoPorBase(aqui[1], p.qtd, p.un);
-  const menorGeral = p.filtro.menorGeral;
-  const fora = p.filtro.menorFora;
+  const { menorGeral, menorFora: fora } = p.filtro;
+  const fisicas = p.ofertas.filter((o) => !o[5] && lojas[o[0]]?.[2] !== "online");
   let aviso;
-  if (menorGeral && menorGeral[1] < aqui[1] && fora) {
+  if (aqui[5]) aviso = el("p", { class: "dif-menor" }, fora ? ["Preço atual em outro lugar: ", el("b", {}, formatarPreco(fora[1])), " · " + linhaLoja(lojas[fora[0]])] : "Sem preço atual em outra loja do Cesta.");
+  else if (menorGeral && menorGeral[1] < aqui[1] && fora) {
     const dif = aqui[1] - fora[1];
-    aviso = el("p", { class: "dif-menor" }, ["Mais barato em outro lugar: ", el("b", {}, formatarPreco(fora[1])), " · " + linhaLoja(lojas[fora[0]]) + " — ", el("b", {}, formatarPreco(dif) + " a menos (" + pct((dif / aqui[1]) * 100) + ")")]);
-  } else {
-    aviso = el("p", { class: "dif-igual" }, "✓ Menor preço de Manaus está aqui");
-  }
+    aviso = el("p", { class: "dif-menor" }, ["Mais barato em outro lugar: ", el("b", {}, formatarPreco(fora[1])), " · " + linhaLoja(lojas[fora[0]]) + ", ", el("b", {}, formatarPreco(dif) + " a menos (" + pct((dif / aqui[1]) * 100) + ")")]);
+  } else aviso = el("p", { class: "dif-igual" }, fisicas.length > 1 ? "✓ Menor preço entre as " + fisicas.length + " lojas do Cesta com este produto" : "Só encontramos aqui");
   const aberto = estado.aberto.has(p.k);
-  const resto = ofertas.filter((o) => !(o[0] === aqui[0] && o[1] === aqui[1]));
+  const resto = p.ofertas.filter((o) => o !== aqui);
   const visiveis = aberto ? resto : resto.slice(0, 3);
-  return el("article", { class: "card produto-card filtrado" }, [
-    el("header", {}, [
-      el("div", {}, [el("h2", {}, p.nome), el("p", { class: "meta" }, [p.marca, medida].filter(Boolean).join(" · "))]),
-      el("button", { type: "button", class: "add" + (naLista(p.k) ? " ok" : ""), "aria-label": "Adicionar " + p.nome + " à lista", onclick: (e) => { adicionar(p.k, p.nome); e.currentTarget.classList.add("ok"); } }, "+ Lista"),
-    ]),
-    el("p", { class: "rotulo-aqui" }, "Preço em " + f.rotulo),
-    el("p", { class: "preco" }, [formatarPreco(aqui[1]), base ? el("small", {}, " " + base) : null]),
-    el("p", { class: "loja" }, [el("strong", {}, linhaLoja(loja)), el("span", { class: "quando " + idadeClasse(aqui[2]) }, " · " + origem(loja, aqui[2], aqui[4]))]),
+  const doSite = siteDaRede(loja);
+  return el("article", { class: "card produto-card filtrado", "data-k": p.k }, [
+    cabecaProduto(p),
+    el("p", { class: "rotulo-aqui" }, doSite ? "Preço do site da rede" : "Preço em " + f.rotulo),
+    el("p", { class: "preco" + (aqui[5] ? " antigo" : "") }, [formatarPreco(aqui[1]), base ? el("small", {}, " " + base) : null]),
+    el("p", { class: "loja" }, lojaComOrigem(loja, aqui[2], aqui[4])),
+    doSite ? el("p", { class: "confirme" }, "Confirme na unidade" + (f.tipo === "loja" ? ": " + f.rotulo : "") + ".") : null,
     aviso,
-    resto.length ? el("ul", { class: "ofertas" }, visiveis.map((o) => linhaOferta(o, lojas, p, menorGeral && o[0] === menorGeral[0] && o[1] === menorGeral[1]))) : null,
-    resto.length > 3 ? el("button", { type: "button", class: "ver", onclick: () => { aberto ? estado.aberto.delete(p.k) : estado.aberto.add(p.k); pedirBusca(); } },
-      aberto ? "Mostrar menos" : "Ver os " + ofertas.length + " preços em Manaus") : null,
+    visiveis.length ? el("ul", { class: "ofertas" }, visiveis.map((o) => linhaOferta(o, lojas, menorGeral && o[0] === menorGeral[0] && o[1] === menorGeral[1]))) : null,
+    resto.length > 3 ? botaoVerPrecos(p, aberto, "Ver os " + p.ofertas.length + " preços em Manaus") : null,
   ]);
 }
 
@@ -320,7 +458,7 @@ function definirFiltro(f) {
   atualizarBarraFiltro();
   const q = $("q").value.trim();
   estado.consulta = $("q").value;
-  if (estado.aba === "lista" && !q) { return; }
+  if (estado.aba === "lista" && !q) return;
   estado.aba = "inicio";
   mostrarVista(q || f ? "busca" : "inicio");
   pedirBusca();
@@ -330,120 +468,157 @@ function definirFiltro(f) {
 function renderOpcoesLojas() {
   const box = $("lojas-opcoes");
   const cat = estado.catalogo;
-  if (!cat) { box.replaceChildren(el("p", { class: "sub" }, estado.pronto ? "Carregando supermercados…" : "O catálogo ainda está carregando…")); return; }
+  if (!cat) { pintar(box, el("p", { class: "sub" }, estado.pronto ? "Carregando supermercados…" : "O catálogo ainda está carregando…")); return; }
   const termos = fold($("busca-loja").value).split(/[^a-z0-9]+/).filter(Boolean);
   const casa = (...txts) => { const t = " " + fold(txts.filter(Boolean).join(" ")).replace(/[^a-z0-9]+/g, " ") + " "; return termos.every((q) => t.includes(q)); };
   const atual = estado.filtro;
   const itens = [];
+  const opcao = (sel, filtro, titulo, detalhe) => el("button", { type: "button", class: "opcao-loja" + (sel ? " sel" : ""), "aria-pressed": String(Boolean(sel)), onclick: () => { $("dlg-lojas").close(); definirFiltro(filtro); } }, [el("strong", {}, titulo), el("span", { class: "sub" }, detalhe)]);
   if (estado.modoLojas === "rede") {
     for (const r of cat.redes) {
       if (!casa(r.nome, r.bairros.join(" "))) continue;
-      const sel = atual && atual.tipo === "rede" && atual.chave === r.chave;
-      itens.push(el("button", { type: "button", class: "opcao-loja" + (sel ? " sel" : ""), onclick: () => { $("dlg-lojas").close(); definirFiltro({ tipo: "rede", chave: r.chave, rotulo: r.nome + (r.unidades > 1 ? " (rede)" : "") }); } }, [
-        el("strong", {}, r.nome),
-        el("span", { class: "sub" }, (r.unidades > 1 ? r.unidades + " lojas" : "1 loja") + (r.bairros.length ? " · " + r.bairros.slice(0, 3).join(", ") + (r.bairros.length > 3 ? "…" : "") : "")),
-      ]));
+      itens.push(opcao(atual?.tipo === "rede" && atual.chave === r.chave, { tipo: "rede", chave: r.chave, rotulo: r.nome + (r.unidades > 1 ? " (rede)" : "") }, r.nome,
+        (r.unidades > 1 ? r.unidades + " lojas" : "1 loja") + (r.bairros.length ? " · " + r.bairros.slice(0, 3).join(", ") + (r.bairros.length > 3 ? "…" : "") : "")));
     }
   } else {
     for (const u of cat.unidades) {
       const nome = u.bairro ? u.nome + " · " + u.bairro : u.nome;
       if (!casa(nome, u.redeNome, u.endereco)) continue;
-      const sel = atual && atual.tipo === "loja" && atual.li === u.li;
-      itens.push(el("button", { type: "button", class: "opcao-loja" + (sel ? " sel" : ""), onclick: () => { $("dlg-lojas").close(); definirFiltro({ tipo: "loja", li: u.li, rotulo: nome }); } }, [
-        el("strong", {}, u.nome),
-        el("span", { class: "sub" }, [u.bairro || (u.tipo === "site" ? "site da rede" : "bairro não informado"), u.endereco ? " · " + u.endereco : ""].join("")),
-      ]));
+      itens.push(opcao(atual?.tipo === "loja" && atual.li === u.li, { tipo: "loja", li: u.li, rotulo: nome }, u.nome,
+        (u.bairro || (u.tipo === "site" ? "site da rede" : "bairro não informado")) + (u.endereco ? " · " + u.endereco : "")));
     }
   }
   const total = itens.length;
-  box.replaceChildren(...(total ? itens.slice(0, 120) : [el("p", { class: "sub" }, "Nenhum supermercado encontrado.")]));
-  if (total > 120) box.append(el("p", { class: "sub" }, "Mostrando 120 de " + total + ". Digite para refinar."));
+  pintar(box, [...(total ? itens.slice(0, 120) : [el("p", { class: "sub" }, "Nenhum supermercado encontrado.")]), total > 120 ? el("p", { class: "sub" }, "Mostrando 120 de " + total + ". Digite para refinar.") : null]);
 }
 
 async function abrirLojas() {
   $("dlg-lojas").showModal();
   for (const b of document.querySelectorAll("[data-modo]")) b.setAttribute("aria-pressed", String(b.dataset.modo === estado.modoLojas));
   renderOpcoesLojas();
-  await carregarCatalogo();
+  try { await carregarCatalogo(); } catch { return; }
   renderOpcoesLojas();
   if (window.innerWidth >= 720) $("busca-loja").focus();
 }
 
 // ---------- lista ----------
+function linhaItem(it, L) {
+  const nome = it.nome || "Item sem nome";
+  const det = [];
+  if (it.usado) {
+    const u = it.usado;
+    det.push(el("span", { class: "item-loja" }, [emblema(L[u.loja]), el("span", { class: "loja-txt" }, [linhaLoja(L[u.loja]), origem(L[u.loja], u.dia, u.ate)])]));
+    det.push(el("span", { class: "item-conta", "data-total": String(u.preco * it.qtd) }, it.qtd > 1 ? [it.qtd + " × " + formatarPreco(u.preco) + " = ", el("b", {}, formatarPreco(u.preco * it.qtd))] : el("b", {}, formatarPreco(u.preco))));
+    if (u.outro) det.push(el("span", { class: "meta" }, "Na conta como: " + u.nome));
+  } else if (it.velho) {
+    const v = it.velho;
+    det.push(el("span", { class: "meta velho" }, "Preço antigo, fora do total: " + formatarPreco(v.preco) + " · " + linhaLoja(L[v.loja]) + " · " + (v.dia ? dataCurta(v.dia) : "data não informada")));
+  } else if (it.falta) det.push(el("span", { class: "meta velho" }, "Não encontramos este item no catálogo atual. Fora do total."));
+  else if (it.opcoes) {
+    det.push(el("span", { class: "meta velho" }, "Há mais de uma embalagem. Qual é a sua?"));
+    det.push(el("span", { class: "escolhas" }, it.opcoes.map((o) => el("button", { type: "button", class: "btn-sec", onclick: () => trocarItem(it.k, o.k, o.nome) }, o.nome + (rotuloMedida(o.qtd, o.un) ? " · " + rotuloMedida(o.qtd, o.un) : "") + (o.preco ? " · " + formatarPreco(o.preco) : "")))));
+  } else if (it.ofertas) det.push(el("span", { class: "meta" }, "Só tem preço online. Fora do total."));
+  if (it.parecido) {
+    const s = it.parecido;
+    det.push(el("span", { class: "parecido" }, [el("span", {}, ["Existe parecido por menos: " + s.nome + ", ", el("b", {}, formatarPreco(s.preco)), " · " + linhaLoja(L[s.loja]) + " · " + textoQuando(s.dia, hoje)]),
+      el("button", { type: "button", class: "btn-sec", "aria-label": "Trocar " + nome + " por " + s.nome, onclick: () => trocarItem(it.k, s.k, s.nome) }, "Trocar")]));
+  }
+  return el("li", { class: "item", "data-k": it.k }, [
+    el("div", { class: "item-txt" }, [el("strong", {}, nome), ...det]),
+    el("div", { class: "qtd" }, [
+      el("button", { type: "button", "aria-label": (it.qtd > 1 ? "Diminuir " : "Retirar ") + nome, onclick: () => mudarQtd(it.k, -1) }, "−"),
+      el("span", { "data-anima": "numero", "aria-label": "Quantidade" }, String(it.qtd)),
+      el("button", { type: "button", "aria-label": "Aumentar " + nome, onclick: () => mudarQtd(it.k, 1) }, "+"),
+    ]),
+  ]);
+}
+
+function acoesDaLista(r) {
+  return el("div", { class: "acoes-lista", "data-k": "acoes" }, [
+    r ? el("a", { class: "btn", id: "enviar-whatsapp", href: "https://wa.me/?text=" + encodeURIComponent(textoLista(r)), target: "_blank", rel: "noopener" }, "Enviar no WhatsApp") : null,
+    el("button", { type: "button", class: "btn-sec", onclick: limparLista }, "Limpar lista"),
+  ]);
+}
+
 let pedidoLista = 0;
-async function renderLista() {
+async function renderLista({ emSequencia = false } = {}) {
   const box = $("lista");
   const lista = lerLista();
   if (!lista.length) {
-    box.replaceChildren(el("div", { class: "vazio" }, [
+    pedidoLista += 1;
+    pintar(box, el("div", { class: "vazio", "data-k": "vazio" }, [
       el("p", {}, "Sua lista está vazia."),
       el("p", { class: "sub" }, "Busque um produto e toque em \"+ Lista\", ou comece com a cesta básica."),
-      el("button", { type: "button", class: "btn", onclick: montarCestaBasica }, "Montar cesta básica"),
+      estado.inicio ? el("button", { type: "button", class: "btn", onclick: montarCestaBasica }, "Montar cesta básica") : null,
     ]));
     return;
   }
-  if (!estado.pronto) { box.replaceChildren(el("p", { class: "sub" }, "Calculando com o catálogo completo…")); return; }
+  // Sem catálogo, os itens guardados continuam na tela.
+  const soItens = () => el("ul", { class: "itens", "data-k": "itens" }, lista.map((i) => linhaItem(i, {})));
+  if (estado.erro) { pintar(box, [erroCatalogo(), soItens(), acoesDaLista(null)]); return; }
+  if (!estado.pronto) { pintar(box, [soItens(), ...esqueletos(2)]); return; }
   const meu = ++pedidoLista;
-  const r = await pedir({ t: "lista", itens: lista, a: estado.selA, b: estado.selB });
-  if (meu !== pedidoLista) return;
-  const L = r.lojas;
-  const nomeLoja = (i) => linhaLoja(L[i]);
-  const linhas = r.itens.map((it) => {
-    const melhor = (it.ofertas || []).find((o) => L[o[0]]?.[2] !== "online");
-    return el("li", { class: "item" }, [
-      el("div", { class: "item-txt" }, [
-        el("strong", {}, it.nome),
-        el("span", { class: "sub" }, it.falta ? "sem preço no catálogo atual" : melhor ? "menor: " + formatarPreco(melhor[1]) + " · " + nomeLoja(melhor[0]) : "só online"),
-      ]),
-      el("div", { class: "qtd" }, [
-        el("button", { type: "button", "aria-label": "Diminuir", onclick: () => mudarQtd(it.k, -1) }, "−"),
-        el("span", {}, String(it.qtd)),
-        el("button", { type: "button", "aria-label": "Aumentar", onclick: () => mudarQtd(it.k, 1) }, "+"),
-      ]),
-    ]);
-  });
-  const partes = [el("ul", { class: "itens" }, linhas)];
-  partes.push(el("div", { class: "card resumo" }, [
-    el("h2", {}, "Comprando cada item onde é mais barato (cesta mista)"),
-    el("p", { class: "preco" }, formatarPreco(r.separado)),
-    el("p", { class: "sub" }, (r.total - r.semPreco) + " de " + r.total + " itens com preço em lojas físicas." + (r.equiv ? " Inclui o mesmo produto em outras embalagens de cadastro (mesma marca e tamanho)." : "")),
-  ]));
-  const v = r.v31;
-  if (v && v.a) {
-    partes.push(cartaoRanking(r));
-    partes.push(cartaoComparativo(r));
+  let r;
+  try {
+    r = await pedir({ t: "lista", itens: lista, a: estado.selA, b: estado.selB, antigos: estado.antigos });
+  } catch {
+    if (meu === pedidoLista) pintar(box, [cartaoErro(() => renderLista(), "A conta da lista falhou. Tente de novo."), soItens(), acoesDaLista(null)]);
+    return;
   }
-  const bairros = (filiais) => [...new Set(filiais.map((i) => L[i]?.[1]).filter(Boolean))];
-  const itensTxt = (n) => n + (n === 1 ? " item" : " itens");
-  if (r.par && lista.length > 1) {
+  if (meu !== pedidoLista) return;
+  atualizarChaves(r.itens);
+  const L = r.lojas;
+  const ul = el("ul", { class: "itens" + (emSequencia ? " sequencia" : ""), "data-k": "itens" }, r.itens.map((it) => linhaItem(it, L)));
+  if (emSequencia) [...ul.children].forEach((li, i) => { li.style.setProperty("--atraso", Math.min(i * 30, 400) + "ms"); });
+  const comPreco = r.calculados - r.semPreco;
+  const partes = [ul, el("div", { class: "card resumo destaque", "data-k": "total" }, [
+    el("h2", {}, "Cada item onde é mais barato (cesta mista)"),
+    el("p", { class: "preco", id: "total-lista", "data-anima": "total" }, formatarPreco(r.separado)),
+    el("p", { class: "periodo" }, comPreco ? periodo(r.de, r.ate) : "Nenhum item com preço dos últimos " + IDADE_MAXIMA_DIAS + " dias."),
+    el("p", { class: "sub" }, comPreco + " de " + r.total + (r.total === 1 ? " item" : " itens") + " com preço em lojas físicas. A soma das linhas acima fecha com este total."),
+    el("label", { class: "opcao" }, [el("input", { type: "checkbox", id: "incluir-antigos", checked: estado.antigos, onchange: (e) => { estado.antigos = e.target.checked; renderLista(); } }), "Incluir preços com mais de " + IDADE_MAXIMA_DIAS + " dias"]),
+  ])];
+  const v = r.v31;
+  if (v && v.a) partes.push(cartaoRanking(r), cartaoComparativo(r));
+  if (r.par && r.calculados > 1) {
     const p = r.par;
-    const deA = p.divisao.filter((d) => d.grupo === p.a).length;
-    const deB = p.divisao.filter((d) => d.grupo === p.b).length;
-    const nomes = new Map(r.itens.map((i) => [i.k, i.nome]));
-    partes.push(el("div", { class: "card resumo" }, [
+    const itensTxt = (g) => { const n = p.divisao.filter((d) => d.grupo === g).length; return n + (n === 1 ? " item" : " itens"); };
+    partes.push(el("div", { class: "card resumo", "data-k": "par", id: "dois-mercados" }, [
       el("h2", {}, "Dividindo em 2 mercados"),
-      el("p", { class: "preco" }, formatarPreco(p.total)),
-      el("p", { class: "loja" }, [el("strong", {}, p.nomeA), " (" + itensTxt(deA) + ") + ", el("strong", {}, p.nomeB), " (" + itensTxt(deB) + ") · " + p.cobertos + " de " + r.total + " itens"]),
-      el("ul", { class: "outros" }, p.divisao.filter((d) => d.grupo != null).map((d) => el("li", {}, [el("b", {}, formatarPreco(d.preco)), " " + (nomes.get(d.k) || "") + " → " + linhaLoja(L[d.filial])]))),
+      el("p", { class: "preco", "data-anima": "total" }, formatarPreco(p.total)),
+      el("p", {}, [el("strong", {}, p.nomeA), " (" + itensTxt(p.a) + ") + ", el("strong", {}, p.nomeB), " (" + itensTxt(p.b) + ") · " + p.cobertos + " de " + r.total + " itens"]),
+      el("ul", { class: "ofertas" }, p.divisao.filter((d) => d.grupo != null).map((d) => el("li", { "data-total": String(d.preco * d.qtd) }, [
+        el("b", {}, formatarPreco(d.preco * d.qtd)), emblema(L[d.filial]),
+        el("span", { class: "onde" }, [(d.qtd > 1 ? d.qtd + "× " : "") + d.nome + " → " + linhaLoja(L[d.filial]), origem(L[d.filial], d.dia)]),
+      ]))),
     ]));
   }
-  partes.push(el("div", { class: "acoes-lista" }, [
-    el("a", { class: "btn", href: "https://wa.me/?text=" + encodeURIComponent(textoLista(r)), target: "_blank", rel: "noopener" }, "Enviar no WhatsApp"),
-    el("button", { type: "button", class: "btn-sec", onclick: () => { if (confirm("Limpar a lista?")) { salvarLista([]); estado.selA = null; estado.selB = null; renderLista(); } } }, "Limpar lista"),
-  ]));
-  box.replaceChildren(...partes);
+  partes.push(acoesDaLista(r));
+  pintar(box, partes);
 }
 
-function nomeSel(sel, v, L) {
+/** Troca chaves antigas pelas atuais, sem mexer no que a pessoa mudou enquanto a conta rodava. */
+function atualizarChaves(itens) {
+  const nova = new Map();
+  for (const it of itens) for (const k of it.de || []) if (k !== it.k) nova.set(k, it);
+  if (!nova.size) return;
+  const saida = [];
+  for (const i of lerLista()) {
+    const it = nova.get(i.k);
+    const k = it ? it.k : i.k;
+    const igual = saida.find((x) => x.k === k);
+    if (igual) igual.qtd = Math.min(99, igual.qtd + i.qtd); else saida.push({ ...i, k, nome: it ? it.nome : i.nome });
+  }
+  salvarLista(saida);
+}
+
+function nomeSel(sel, v) {
   if (!sel) return "";
-  const lista = sel.tipo === "rede" ? v.opcoes.redes : v.opcoes.lojas;
-  const o = lista.find((x) => x.id === sel.id);
-  if (!o) return "";
-  return sel.tipo === "loja" && o.bairro ? o.nome + " · " + o.bairro : o.nome + (sel.tipo === "rede" ? "" : "");
+  const o = (sel.tipo === "rede" ? v.opcoes.redes : v.opcoes.lojas).find((x) => x.id === sel.id);
+  return o ? (o.bairro ? o.nome + " · " + o.bairro : o.nome) : "";
 }
 function mesmoSel(x, y) { return !!x && !!y && x.tipo === y.tipo && x.id === y.id; }
 function reais(c) { return formatarPreco(Math.round(c)); }
-function indiceTxt(i) { return i == null ? "—" : Math.round(i * 100) + "%"; }
 
 function cartaoRanking(r) {
   const v = r.v31;
@@ -451,50 +626,53 @@ function cartaoRanking(r) {
   const todas = tipo === "loja" ? v.rkLoja : v.rkRede;
   const n = tipo === "loja" ? v.nLoja : v.nRede;
   const mostrar = estado.rankTodos ? todas : todas.slice(0, 6);
-  const itensDe = (c) => c + " de " + r.total + (r.total === 1 ? " item" : " itens");
-  const linhas = mostrar.map((l, i) => {
+  // Quem ganha o selo de preço sempre aparece, mesmo abaixo da dobra.
+  const comSelo = todas.find((l) => l.seloMedia);
+  if (comSelo && !mostrar.includes(comSelo)) mostrar.push(comSelo);
+  const linhas = mostrar.map((l) => {
     const sel = { tipo: l.tipo, id: l.id };
     const escolhida = mesmoSel(sel, v.a);
-    const nome = l.tipo === "loja" && l.bairro ? l.nome + " · " + l.bairro : l.nome;
-    const vsMed = l.economiaMedianaPct;
-    const partesMed = vsMed == null ? "" : vsMed >= 0.05 ? pct(vsMed) + " abaixo da mediana" : vsMed <= -0.05 ? pct(vsMed) + " acima da mediana" : "na mediana";
-    return el("li", { class: "rank-linha" + (escolhida ? " escolhida" : "") }, [
-      el("button", { type: "button", class: "rank-btn", "aria-pressed": String(escolhida), onclick: () => { estado.selA = sel; if (mesmoSel(estado.selB, sel)) estado.selB = null; renderLista(); document.getElementById("comparativo")?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, [
-        el("span", { class: "rank-pos" }, String(i + 1)),
+    const nome = l.bairro ? l.nome + " · " + l.bairro : l.nome;
+    const vs = l.economiaMedianaPct;
+    const media = vs == null ? "" : vs >= 0.05 ? pct(vs) + " abaixo da mediana de Manaus" : vs <= -0.05 ? pct(vs) + " acima da mediana de Manaus" : "na mediana de Manaus";
+    const escolher = () => {
+      estado.selA = sel;
+      if (mesmoSel(estado.selB, sel)) estado.selB = null;
+      renderLista().then(() => $("comparativo")?.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" }));
+    };
+    return el("li", { class: "rank-linha" + (escolhida ? " escolhida" : ""), "data-k": l.tipo + l.id }, [
+      el("button", { type: "button", class: "rank-btn", "aria-pressed": String(escolhida), onclick: escolher }, [
+        el("span", { class: "rank-pos" }, String(todas.indexOf(l) + 1)),
+        emblema([l.nome]),
         el("span", { class: "rank-corpo" }, [
           el("span", { class: "rank-nome" }, [el("strong", {}, nome),
+            l.seloCobertura ? el("span", { class: "selo selo-cob" }, "Mais itens da lista") : null,
             l.seloMedia ? el("span", { class: "selo selo-media" }, "Mais barato na média") : null,
-            l.seloCobertura && !l.seloMedia ? el("span", { class: "selo selo-cob" }, "Melhor cobertura") : null,
-            l.seloCobertura && l.seloMedia ? el("span", { class: "selo selo-cob" }, "Melhor cobertura") : null,
             escolhida ? el("span", { class: "selo selo-sel" }, "Escolhido") : null]),
-          el("span", { class: "rank-det" }, "tem " + itensDe(l.cobertos) + " · índice " + indiceTxt(l.indice) + " da mediana de Manaus" + (partesMed ? " (" + partesMed + ")" : "")),
+          el("span", { class: "rank-det" }, "Tem " + l.cobertos + " de " + r.total + (r.total === 1 ? " item" : " itens") + (media ? ", " + media : "")),
           l.maisCara && l.economiaMaisCara > 0 ? el("span", { class: "rank-det" }, "Nos " + l.maisCara.comuns + " itens em comum, " + reais(l.economiaMaisCara) + " (" + pct(l.economiaMaisCaraPct) + ") a menos que " + l.maisCara.nome + (l.maisCara.bairro ? " · " + l.maisCara.bairro : "") + ", a mais cara com a mesma cobertura") : null,
         ]),
         el("span", { class: "rank-total" }, [el("b", {}, reais(l.total)), el("small", {}, l.cobertos < r.total ? "só esses itens" : "lista toda")]),
       ]),
     ]);
   });
-  return el("section", { class: "card ranking", id: "ranking-lojas" }, [
+  const modo = (t, texto) => el("button", { type: "button", "aria-pressed": String(tipo === t), onclick: () => { estado.rankTipo = t; estado.rankTodos = false; renderLista(); } }, texto);
+  return el("section", { class: "card ranking", id: "ranking-lojas", "data-k": "ranking" }, [
     el("h2", {}, "Onde sua lista sai mais barata"),
-    el("p", { class: "sub" }, "Supermercados ordenados por cobertura (quem tem mais itens da lista vem primeiro) e, dentro da mesma cobertura, pelo preço médio em relação à mediana de Manaus. Toque em um para comparar."),
-    el("div", { class: "modos", role: "group", "aria-label": "Ranking por rede ou por loja" }, [
-      el("button", { type: "button", "aria-pressed": String(tipo === "rede"), onclick: () => { estado.rankTipo = "rede"; estado.rankTodos = false; renderLista(); } }, "Por rede (" + v.nRede + ")"),
-      el("button", { type: "button", "aria-pressed": String(tipo === "loja"), onclick: () => { estado.rankTipo = "loja"; estado.rankTodos = false; renderLista(); } }, "Por loja (" + v.nLoja + ")"),
-    ]),
+    el("p", { class: "sub" }, "Primeiro quem tem mais itens da lista; com a mesma quantidade, quem é mais barato em relação à mediana de Manaus. Toque em um para comparar."),
+    el("div", { class: "modos", role: "group", "aria-label": "Ranking por rede ou por loja" }, [modo("rede", "Por rede (" + v.nRede + ")"), modo("loja", "Por loja (" + v.nLoja + ")")]),
     el("ol", { class: "rank-lista" }, linhas),
-    n > 6 ? el("button", { type: "button", class: "ver", onclick: () => { estado.rankTodos = !estado.rankTodos; renderLista(); } }, estado.rankTodos ? "Mostrar menos" : "Ver mais (" + todas.length + (n > todas.length ? " de " + n : "") + ")") : null,
+    comSelo ? null : el("p", { class: "sub" }, "Nenhum mercado com quase todos os itens ficou abaixo da mediana, por isso não há selo de mais barato."),
+    n > 6 ? el("button", { type: "button", class: "ver", "aria-expanded": String(estado.rankTodos), onclick: () => { estado.rankTodos = !estado.rankTodos; renderLista(); } }, estado.rankTodos ? "Mostrar menos" : "Ver mais (" + todas.length + (n > todas.length ? " de " + n : "") + ")") : null,
   ]);
 }
 
 function seletor(id, rotulo, atual, v, excluir, aoMudar) {
-  const opt = (o, tipo) => {
-    const val = tipo + "|" + o.id;
-    const nome = tipo === "loja" && o.bairro ? o.nome + " · " + o.bairro : o.nome;
-    return el("option", { value: val, selected: atual && atual.tipo === tipo && atual.id === o.id }, nome + " (" + o.cobertos + "/" + v.cmp.total + ")");
-  };
+  const opt = (tipo) => (o) => el("option", { value: tipo + "|" + o.id, selected: mesmoSel(atual, { tipo, id: o.id }) }, (o.bairro ? o.nome + " · " + o.bairro : o.nome) + " (" + o.cobertos + "/" + v.cmp.total + ")");
+  const outros = (tipo) => (o) => !mesmoSel(excluir, { tipo, id: o.id });
   const s = el("select", { id, class: "seletor", onchange: (e) => { const [tipo, idv] = e.target.value.split("|"); aoMudar(e.target.value ? { tipo, id: tipo === "loja" ? Number(idv) : idv } : null); } }, [
-    el("optgroup", { label: "Redes" }, v.opcoes.redes.filter((o) => !(excluir && excluir.tipo === "rede" && excluir.id === o.id)).map((o) => opt(o, "rede"))),
-    el("optgroup", { label: "Lojas (unidades)" }, v.opcoes.lojas.filter((o) => !(excluir && excluir.tipo === "loja" && excluir.id === o.id)).map((o) => opt(o, "loja"))),
+    el("optgroup", { label: "Redes" }, v.opcoes.redes.filter(outros("rede")).map(opt("rede"))),
+    el("optgroup", { label: "Lojas (unidades)" }, v.opcoes.lojas.filter(outros("loja")).map(opt("loja"))),
   ]);
   return el("label", { class: "campo-sel", for: id }, [el("span", {}, rotulo), s]);
 }
@@ -503,91 +681,112 @@ function cartaoComparativo(r) {
   const v = r.v31;
   const c = v.cmp;
   const L = r.lojas;
-  const nomeA = nomeSel(v.a, v, L);
-  const nomeB = v.b ? nomeSel(v.b, v, L) : "";
-  const faltam = (lado) => c.linhas.filter((ln) => !ln[lado]).map((ln) => v.nomes[ln.pos]);
-  const faltamA = faltam("a"), faltamB = faltam("b");
-  const aviso = (nomes, nome) => nomes.length ? el("p", { class: "aviso-falta" }, "Sem oferta registrada em " + nome + " (" + nomes.length + "): " + nomes.slice(0, 4).join(", ") + (nomes.length > 4 ? " e mais " + (nomes.length - 4) : "")) : null;
+  const nomeA = nomeSel(v.a, v);
+  const nomeB = v.b ? nomeSel(v.b, v) : "";
+  const lado = (classe, rotulo, nome, total, cobertos, campo) => {
+    const nomes = campo ? c.linhas.filter((ln) => !ln[campo]).map((ln) => v.nomes[ln.pos]) : [];
+    return el("div", { class: "cmp-lado " + classe }, [
+      el("span", { class: "cmp-rot" }, rotulo), el("strong", {}, nome), el("p", { class: "preco", "data-anima": "total" }, reais(total)),
+      el("p", { class: "sub" }, "Tem " + cobertos + " de " + c.total + " itens"),
+      nomes.length ? el("p", { class: "aviso-falta" }, "Sem oferta registrada (" + nomes.length + "): " + nomes.slice(0, 4).join(", ") + (nomes.length > 4 ? " e mais " + (nomes.length - 4) : "")) : null,
+    ]);
+  };
   const blocos = [
-    el("div", { class: "cmp-lado lado-a" }, [
-      el("span", { class: "cmp-rot" }, "Supermercado A"),
-      el("strong", {}, nomeA),
-      el("p", { class: "preco" }, reais(c.totalA)),
-      el("p", { class: "sub" }, "tem " + c.cobA + " de " + c.total + " itens"),
-      aviso(faltamA, nomeA),
-    ]),
+    lado("lado-a", "Supermercado A", nomeA, c.totalA, c.cobA, "a"),
+    v.b ? lado("lado-b", "Supermercado B", nomeB, c.totalB, c.cobB, "b") : null,
+    lado("lado-m", "Cesta mista", "Menor preço item a item", r.separado, c.comPreco, null),
   ];
-  if (v.b) blocos.push(el("div", { class: "cmp-lado lado-b" }, [
-    el("span", { class: "cmp-rot" }, "Supermercado B"),
-    el("strong", {}, nomeB),
-    el("p", { class: "preco" }, reais(c.totalB)),
-    el("p", { class: "sub" }, "tem " + c.cobB + " de " + c.total + " itens"),
-    aviso(faltamB, nomeB),
-  ]));
-  blocos.push(el("div", { class: "cmp-lado lado-m" }, [
-    el("span", { class: "cmp-rot" }, "Cesta mista"),
-    el("strong", {}, "Menor preço item a item"),
-    el("p", { class: "preco" }, reais(r.separado)),
-    el("p", { class: "sub" }, c.comPreco + " de " + c.total + " itens com preço"),
-  ]));
-
+  const b = (t) => el("b", {}, t);
   const frases = [];
   if (v.b && c.comuns) {
-    if (c.economia > 0) frases.push(el("p", { class: "frase economia" }, ["Economia de ", el("b", {}, reais(c.economia) + " (" + pct(c.economiaPct) + ")"), " escolhendo ", el("b", {}, nomeA), " em vez de ", el("b", {}, nomeB), c.cobA !== c.cobB || c.comuns < Math.max(c.cobA, c.cobB) ? " (nos " + c.comuns + " itens que os dois têm)" : ""]));
-    else if (c.economia < 0) frases.push(el("p", { class: "frase economia ruim" }, [el("b", {}, nomeB), " sai ", el("b", {}, reais(-c.economia) + " (" + pct(((-c.economia) / c.totalAComuns) * 100) + ")"), " mais barato que ", el("b", {}, nomeA), " (nos " + c.comuns + " itens que os dois têm)"]));
-    else frases.push(el("p", { class: "frase economia" }, [el("b", {}, nomeA), " e ", el("b", {}, nomeB), " custam o mesmo nos " + c.comuns + " itens que os dois têm"]));
+    const comuns = " (nos " + c.comuns + " itens que os dois têm)";
+    if (c.economia > 0) frases.push(el("p", { class: "frase economia" }, ["Economia de ", b(reais(c.economia) + " (" + pct(c.economiaPct) + ")"), " escolhendo ", b(nomeA), " em vez de ", b(nomeB), comuns]));
+    else if (c.economia < 0) frases.push(el("p", { class: "frase economia ruim" }, [b(nomeB), " sai ", b(reais(-c.economia) + " (" + pct((-c.economia / c.totalAComuns) * 100) + ")"), " mais barato que ", b(nomeA), comuns]));
+    else frases.push(el("p", { class: "frase economia" }, [b(nomeA), " e ", b(nomeB), " custam o mesmo nos " + c.comuns + " itens que os dois têm"]));
     frases.push(el("p", { class: "sub" }, nomeA + " vence em " + c.venceA + ", " + nomeB + " vence em " + c.venceB + (c.empate ? ", empate em " + c.empate : "") + " dos " + c.comuns + " itens em comum."));
-  } else if (v.b) {
-    frases.push(el("p", { class: "frase" }, "Os dois supermercados não têm itens em comum da sua lista; compare cada um com a cesta mista."));
-  }
+  } else if (v.b) frases.push(el("p", { class: "frase" }, "Os dois supermercados não têm itens em comum da sua lista; compare cada um com a cesta mista."));
   if (c.cobA) {
     const cv = c.convenienciaA;
     frases.push(el("p", { class: "frase conveniencia" }, cv > 0
-      ? ["Custo da conveniência de comprar tudo em ", el("b", {}, nomeA), ": ", el("b", {}, reais(cv) + (c.convenienciaAPct != null ? " (" + pct(c.convenienciaAPct) + ")" : "")), " a mais que a cesta mista nos " + c.cobA + " itens que ele tem (" + reais(c.totalA) + " contra " + reais(c.mistaA) + ")."]
-      : [el("b", {}, nomeA), " iguala a cesta mista nos " + c.cobA + " itens que ele tem."]));
+      ? ["Comprar tudo em ", b(nomeA), " custa ", b(reais(cv) + (c.convenienciaAPct != null ? " (" + pct(c.convenienciaAPct) + ")" : "")), " a mais que a cesta mista nos " + c.cobA + " itens que ele tem (" + reais(c.totalA) + " contra " + reais(c.mistaA) + ")."]
+      : [b(nomeA), " iguala a cesta mista nos " + c.cobA + " itens que ele tem."]));
   }
-
-  const cel = (valor, classe) => el("td", { class: classe || "" }, valor == null ? el("span", { class: "sem" }, "sem oferta") : reais(valor));
+  const cel = (o, qtd, vence, rot) => el("td", { class: vence ? "vence" : "", "data-rot": rot }, o ? [reais(o.preco * qtd), el("small", {}, dataCurta(o.dia) || "sem data")] : el("span", { class: "sem" }, "sem oferta"));
   const tabela = el("table", { class: "cmp-tab" }, [
-    el("thead", {}, el("tr", {}, [el("th", {}, "Item"), el("th", {}, "A · " + nomeA), v.b ? el("th", {}, "B · " + nomeB) : null, el("th", {}, "Menor em Manaus")])),
-    el("tbody", {}, c.linhas.map((ln) => {
-      const menorA = ln.a && ln.menor != null && ln.a.preco <= ln.menor;
-      return el("tr", {}, [
-        el("td", { class: "cmp-item" }, [v.nomes[ln.pos], ln.qtd > 1 ? el("span", { class: "sub" }, " ×" + ln.qtd) : null]),
-        cel(ln.a ? ln.a.preco * ln.qtd : null, ln.vencedor === "a" || ln.vencedor === "empate" ? "vence" : ""),
-        v.b ? cel(ln.b ? ln.b.preco * ln.qtd : null, ln.vencedor === "b" || ln.vencedor === "empate" ? "vence" : "") : null,
-        el("td", { class: menorA ? "menor aqui" : "menor" }, ln.menor == null ? el("span", { class: "sem" }, "—") : [reais(ln.menor * ln.qtd), ln.menorLoja != null ? el("small", {}, linhaLoja(L[ln.menorLoja])) : null]),
-      ]);
-    })),
+    el("thead", {}, el("tr", {}, ["Item", "A · " + nomeA, v.b ? "B · " + nomeB : null, "Menor em Manaus"].filter(Boolean).map((t) => el("th", { scope: "col" }, t)))),
+    el("tbody", {}, c.linhas.map((ln) => el("tr", {}, [
+      el("th", { class: "cmp-item", scope: "row" }, v.nomes[ln.pos] + (ln.qtd > 1 ? " ×" + ln.qtd : "")),
+      cel(ln.a, ln.qtd, ln.vencedor === "a" || ln.vencedor === "empate", nomeA),
+      v.b ? cel(ln.b, ln.qtd, ln.vencedor === "b" || ln.vencedor === "empate", nomeB) : null,
+      el("td", { class: "menor", "data-rot": "Menor em Manaus" }, ln.menor == null ? el("span", { class: "sem" }, "sem preço") : [reais(ln.menor * ln.qtd), ln.menorLoja != null ? el("small", {}, linhaLoja(L[ln.menorLoja]) + " · " + dataCurta(ln.menorDia)) : null]),
+    ]))),
   ]);
-  return el("section", { class: "card comparativo", id: "comparativo" }, [
+  return el("section", { class: "card comparativo", id: "comparativo", "data-k": "comparativo" }, [
     el("h2", {}, "Comparar supermercados"),
     el("div", { class: "seletores" }, [
       seletor("sel-a", "Comprar tudo em:", v.a, v, null, (s) => { estado.selA = s; if (mesmoSel(estado.selB, s)) estado.selB = null; renderLista(); }),
       seletor("sel-b", "Comparar com:", v.b, v, v.a, (s) => { estado.selB = s; renderLista(); }),
     ]),
-    el("div", { class: "cmp-lados" }, blocos),
+    el("div", { class: "cmp-lados", "data-comparacao": nomeA + "|" + nomeB }, blocos),
     ...frases,
     el("div", { class: "tab-wrap" }, tabela),
-    el("p", { class: "sub legenda" }, "Verde = menor preço entre A e B naquele item. Totais consideram a quantidade de cada item."),
+    el("p", { class: "sub legenda" }, "Verde: menor preço entre A e B naquele item. Os totais consideram a quantidade. Preço de site pode mudar na loja."),
   ]);
 }
 
 function textoLista(r) {
   const L = r.lojas;
   const linhas = r.itens.map((i) => {
-    const m = (i.ofertas || []).find((o) => L[o[0]]?.[2] !== "online");
-    return "• " + i.qtd + "× " + i.nome + (m ? " — " + formatarPreco(m[1]) + " (" + linhaLoja(L[m[0]]) + ")" : "");
+    const nome = "• " + i.qtd + "× " + (i.usado?.outro ? i.usado.nome : i.nome);
+    if (i.usado) return nome + " — " + formatarPreco(i.usado.preco) + (i.qtd > 1 ? " cada, " + formatarPreco(i.usado.preco * i.qtd) : "") + " · " + linhaLoja(L[i.usado.loja]) + (siteDaRede(L[i.usado.loja]) ? " (site da rede)" : "") + " · " + (dataCurta(i.usado.dia) || "data não informada");
+    if (i.velho) return nome + " — preço antigo, fora do total: " + formatarPreco(i.velho.preco) + " · " + linhaLoja(L[i.velho.loja]) + " · " + (dataCurta(i.velho.dia) || "data não informada");
+    return nome + " — sem preço, fora do total";
   });
-  return "Minha lista (Cesta, preços de Manaus):\n" + linhas.join("\n") + "\nTotal no mais barato: " + formatarPreco(r.separado);
+  return ["Minha lista (Cesta, preços de Manaus):", ...linhas, "Total no mais barato: " + formatarPreco(r.separado), periodo(r.de, r.ate) + ". Confirme na loja: o preço da gôndola pode ser outro."].join("\n");
+}
+
+function trocarItem(kAntigo, kNovo, nome) {
+  const saida = [];
+  for (const i of lerLista()) {
+    const novo = i.k === kAntigo ? { ...i, k: kNovo, nome } : i;
+    const igual = saida.find((x) => x.k === novo.k);
+    if (igual) igual.qtd = Math.min(99, igual.qtd + novo.qtd); else saida.push(novo);
+  }
+  const antes = lerLista();
+  salvarLista(saida);
+  renderLista();
+  avisar("Trocado por: " + nome, { texto: "Desfazer", fazer: () => { salvarLista(antes); renderLista(); } });
 }
 function mudarQtd(k, d) {
   const l = lerLista();
-  const i = l.find((x) => x.k === k);
-  if (!i) return;
-  i.qtd += d;
-  salvarLista(i.qtd <= 0 ? l.filter((x) => x.k !== k) : l);
+  const pos = l.findIndex((x) => x.k === k);
+  if (pos < 0) return;
+  if (l[pos].qtd + d >= 1) {
+    l[pos].qtd = Math.min(99, l[pos].qtd + d);
+    salvarLista(l);
+    renderLista();
+    return;
+  }
+  const [item] = l.splice(pos, 1);
+  const li = [...document.querySelectorAll("#lista .item")].find((n) => n.dataset.k === k);
+  const vizinho = li?.nextElementSibling || li?.previousElementSibling;
+  salvarLista(l);
+  const terminar = () => { renderLista(); (vizinho?.isConnected ? vizinho.querySelector(".qtd button") : null)?.focus({ preventScroll: true }); };
+  if (li && !semMovimento()) { li.style.height = li.offsetHeight + "px"; void li.offsetHeight; li.classList.add("saindo"); setTimeout(terminar, 180); } else terminar();
+  avisar("Retirado: " + item.nome, { texto: "Desfazer", fazer: () => {
+    const atual = lerLista();
+    if (!atual.some((x) => x.k === item.k)) atual.splice(Math.min(pos, atual.length), 0, item);
+    salvarLista(atual);
+    renderLista();
+  } });
+}
+function limparLista() {
+  const antes = lerLista();
+  salvarLista([]);
+  estado.selA = null;
+  estado.selB = null;
   renderLista();
+  avisar("Lista limpa", { texto: "Desfazer", fazer: () => { salvarLista(antes); renderLista(); } });
 }
 function montarCestaBasica() {
   const ini = estado.inicio;
@@ -601,15 +800,24 @@ function montarCestaBasica() {
     if (!l.some((x) => x.k === k)) l.push({ k, nome: m.nome, qtd: 1 });
   }
   salvarLista(l);
-  renderLista();
+  renderLista({ emSequencia: true });
 }
 
 // ---------- navegação ----------
 function irPara(aba) {
   estado.aba = aba;
-  if (aba === "lista") { mostrarVista("lista"); renderLista(); }
-  else { estado.consulta = $("q").value; mostrarVista(estado.consulta.trim() || estado.filtro ? "busca" : "inicio"); if (estado.filtro) pedirBusca(); }
+  if (aba === "lista") { importarDaClassica(); mostrarVista("lista"); renderLista(); }
+  else { estado.consulta = $("q").value; mostrarVista(estado.consulta.trim() || estado.filtro ? "busca" : "inicio"); if (estado.consulta.trim() || estado.filtro) pedirBusca(); }
   window.scrollTo({ top: 0 });
+}
+
+/** App deixado aberto: ao voltar, "hoje" é recalculado e a tela acompanha. */
+function conferirDia() {
+  const d = diaDeHoje();
+  if (document.hidden || d === hoje) return;
+  hoje = d;
+  renderInicio();
+  if (estado.aba === "lista") renderLista(); else if (estado.consulta.trim() || estado.filtro) pedirBusca();
 }
 
 function ligar() {
@@ -622,7 +830,7 @@ function ligar() {
   $("form-busca").addEventListener("submit", (e) => { e.preventDefault(); $("q").blur(); });
   $("limpar").addEventListener("click", () => { buscarAgora(""); $("q").focus(); });
   $("abrir-lojas").addEventListener("click", abrirLojas);
-  $("limpar-loja").addEventListener("click", () => definirFiltro(null));
+  $("limpar-loja").addEventListener("click", () => { definirFiltro(null); $("abrir-lojas").focus(); });
   $("busca-loja").addEventListener("input", renderOpcoesLojas);
   for (const b of document.querySelectorAll("[data-modo]")) b.addEventListener("click", () => {
     estado.modoLojas = b.dataset.modo;
@@ -635,18 +843,35 @@ function ligar() {
   const abrirFontes = () => { renderFontes(); $("fontes").showModal(); };
   $("frescor").addEventListener("click", abrirFontes);
   $("abrir-fontes").addEventListener("click", abrirFontes);
+  document.addEventListener("visibilitychange", conferirDia);
+  addEventListener("pageshow", conferirDia);
+}
+
+// ---------- uso sem rede ----------
+// ?sw=1 liga o service worker também em http local, para os testes.
+const usarSW = "serviceWorker" in navigator && (location.protocol === "https:" || new URLSearchParams(location.search).get("sw") === "1");
+/** O índice da primeira visita baixou antes de o service worker assumir: pede que ele o guarde. */
+function guardarParaUsoSemRede() {
+  if (!usarSW) return;
+  navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ t: "guardar" })).catch(() => {});
 }
 
 estado.inicio = lerInicio();
 $("versao").textContent = VERSAO;
 ligar();
+const importados = importarDaClassica();
+if (importados) avisar(importados + (importados === 1 ? " item trazido" : " itens trazidos") + " da versão clássica");
+iniciarTrabalhador();
 atualizarBarraFiltro();
 renderInicio();
-atualizarBadge();
+atualizarBotoes();
 window.__cestaUtilMs = Math.round(performance.now());
-if (!estado.inicio) {
-  fetch("data/v3/inicio.json").then((r) => r.json()).then((v) => { estado.inicio = v; renderInicio(); }).catch(() => {});
-}
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if (!estado.inicio) buscarInicio();
+if (usarSW) {
+  const tinhaControle = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (tinhaControle) avisar("Versão nova pronta", { texto: "Atualizar", fazer: () => location.reload() });
+  });
+  const registrar = () => navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (document.readyState === "complete") registrar(); else addEventListener("load", registrar);
 }

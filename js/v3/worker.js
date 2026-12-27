@@ -1,31 +1,47 @@
 // Cesta v3 — trabalhador em segundo plano: baixa e indexa o catálogo completo
 // sem travar a tela, e responde busca e lista.
-import { criarBusca, buscar, ondeComprar, equivalentes, fold, redeDaLoja, catalogoLojas, buscarComFiltro, resumoFiltro, precosDaLista, rankingLojaUnica, compararLojas } from "./nucleo.js";
+import {
+  VERSAO_INDICE, IDADE_MAXIMA_DIAS, chaveDaLinha, criarBusca, ondeComprar, equivalentes, parecidoMaisBarato, redeDaLoja, catalogoLojas,
+  buscarComFiltro, resumoFiltro, precosDaLista, rankingLojaUnica, compararLojas, soPrecosValidos, mapasDeChave, resolverItem, vocabulario, voceQuisDizer,
+} from "./nucleo.js";
 
 let indice = null;
 let textos = null;
-let porChave = null;
+let mapas = null;
 let chaveRede = null; // li -> chave da rede
 let catalogo = null;
+let vocab = null;
 const chaveRedeDe = (li) => chaveRede[li];
 
-function chaveProduto(p) {
-  return p[4] ? "ean:" + p[4] : "nome:" + fold(p[0]);
+// Produtos só com preços dentro do limite de idade, por dia e por limite.
+const visoes = new Map();
+function validos(hoje, limite = IDADE_MAXIMA_DIAS) {
+  const chave = hoje + "|" + limite;
+  if (!visoes.has(chave)) {
+    if (visoes.size > 3) visoes.clear();
+    visoes.set(chave, soPrecosValidos(indice.p, { dias: indice.dias, hoje, x: indice.x, limite }));
+  }
+  return visoes.get(chave);
 }
 
-function ofertas(i) {
+/** Preços do produto: primeiro os válidos, do menor ao maior; depois os antigos ou sem data. */
+function ofertas(i, hoje) {
   const f = indice.p[i][5];
+  const bons = new Set();
+  const v = validos(hoje)[i][5];
+  for (let k = 0; k < v.length; k += 3) bons.add(v[k]);
   const out = [];
   for (let k = 0; k < f.length; k += 3) {
     const extra = indice.x[i + ":" + f[k]] || ["", ""];
-    out.push([f[k], f[k + 1], indice.dias[f[k + 2]] || "", extra[0], extra[1]]);
+    if (extra[1] && extra[1] < hoje) continue; // encarte vencido não aparece
+    out.push([f[k], f[k + 1], indice.dias[f[k + 2]] || "", extra[0], extra[1], bons.has(f[k]) ? 0 : 1]);
   }
-  return out;
+  return out.sort((a, b) => a[5] - b[5] || a[1] - b[1]);
 }
 
-function produto(i) {
+function produto(i, hoje) {
   const p = indice.p[i];
-  return { k: chaveProduto(p), nome: p[0], marca: p[1], qtd: p[2], un: p[3], ofertas: ofertas(i) };
+  return { k: chaveDaLinha(p), nome: p[0], marca: p[1], qtd: p[2], un: p[3], ofertas: ofertas(i, hoje) };
 }
 
 function lojasUsadas(lista) {
@@ -44,87 +60,168 @@ function garantirCatalogo() {
 async function carregar() {
   const t0 = performance.now();
   const r = await fetch(new URL("../../data/v3/indice.json", import.meta.url));
-  if (!r.ok) throw new Error("catálogo indisponível (" + r.status + ")");
-  indice = await r.json();
+  if (!r.ok) throw new Error("resposta " + r.status);
+  const doc = await r.json();
+  if (doc.v !== VERSAO_INDICE) throw new Error("versao");
+  indice = doc;
   textos = criarBusca(indice.p);
-  porChave = new Map();
-  indice.p.forEach((p, i) => { const k = chaveProduto(p); if (!porChave.has(k)) porChave.set(k, i); });
+  mapas = mapasDeChave(indice.p);
   chaveRede = indice.l.map((l) => redeDaLoja(l[0]).chave);
   postMessage({ t: "pronto", produtos: indice.p.length, lojas: indice.l.length, ms: Math.round(performance.now() - t0) });
 }
 
-const pronto = carregar().catch((e) => { postMessage({ t: "erro", msg: String(e.message || e) }); return Promise.reject(e); });
-pronto.catch(() => {});
+const pronto = carregar();
+pronto.catch((e) => postMessage({ t: "erro", msg: String(e.message || e) }));
+
+function buscar(m) {
+  const { hoje, filtro = null } = m;
+  const lista = validos(hoje);
+  let consulta = m.q;
+  let r = buscarComFiltro(indice.p, textos, consulta, indice.l, filtro, chaveRedeDe, { limite: m.limite || 30, dias: indice.dias, hoje, precos: lista });
+  let sugestao = "";
+  if (!r.total && String(consulta || "").trim()) {
+    vocab = vocab || vocabulario(textos);
+    sugestao = voceQuisDizer(consulta, vocab);
+    if (sugestao && !buscarComFiltro(indice.p, textos, sugestao, indice.l, filtro, chaveRedeDe, { limite: 1, dias: indice.dias, hoje, precos: lista }).total) sugestao = "";
+  }
+  const pagina = r.idxs.map((i) => {
+    const p = produto(i, hoje);
+    if (filtro) {
+      p.filtro = resumoFiltro(lista[i], indice.l, filtro, chaveRedeDe);
+      if (!p.filtro.noFiltro) {
+        const antigo = resumoFiltro(indice.p[i], indice.l, filtro, chaveRedeDe).noFiltro;
+        if (antigo) p.filtro = { ...p.filtro, noFiltro: antigo };
+      }
+      // só o que ainda pode aparecer (encarte vencido some)
+      const alvo = p.filtro.noFiltro;
+      p.filtro.oferta = alvo ? p.ofertas.find((o) => o[0] === alvo[0]) || null : null;
+    }
+    return p;
+  });
+  const ls = new Set();
+  for (const p of pagina) for (const o of p.ofertas) ls.add(o[0]);
+  return { t: "busca", id: m.id, q: m.q, total: r.total, sugestao, itens: pagina, lojas: lojasUsadas(ls), filtro };
+}
+
+function calcularLista(m) {
+  const { hoje } = m;
+  const produtos = validos(hoje, m.antigos ? 3650 : IDADE_MAXIMA_DIAS);
+  const itens = [];
+  const resolvidos = [];
+  const usados = new Map();
+  for (const it of m.itens || []) {
+    const achado = resolverItem(it, indice.p, mapas);
+    if (!achado) { resolvidos.push({ k: it.k, nome: it.nome, qtd: it.qtd, falta: true }); continue; }
+    if (achado.opcoes) {
+      resolvidos.push({
+        k: it.k, nome: it.nome, qtd: it.qtd,
+        opcoes: achado.opcoes.map((i) => { const p = produto(i, hoje); const o = p.ofertas.find((x) => indice.l[x[0]][2] !== "online"); return { k: p.k, nome: p.nome, qtd: p.qtd, un: p.un, preco: o ? o[1] : null }; }),
+      });
+      continue;
+    }
+    const p = produto(achado.idx, hoje);
+    // Duas chaves antigas do mesmo produto viram uma linha só, com as quantidades somadas.
+    if (usados.has(p.k)) {
+      const antes = usados.get(p.k);
+      antes.res.qtd = Math.min(99, antes.res.qtd + it.qtd);
+      antes.item.qtd = antes.res.qtd;
+      antes.res.de.push(it.k);
+      continue;
+    }
+    const res = { ...p, qtd: it.qtd, de: [it.k] };
+    const item = { idx: achado.idx, idxs: equivalentes(indice.p, textos, achado.idx), qtd: it.qtd, res };
+    usados.set(p.k, { res, item });
+    resolvidos.push(res);
+    itens.push(item);
+  }
+  // Uma regra só para rede, no ranking e na divisão em dois mercados.
+  const r = ondeComprar(produtos, indice.l, itens, { grupo: chaveRedeDe });
+  const ls = new Set();
+  let de = "", ate = "";
+  const naConta = (d) => { const dia = indice.dias[d]; if (dia) { if (!de || dia < de) de = dia; if (dia > ate) ate = dia; } return dia || ""; };
+  itens.forEach((it, pos) => {
+    const l = r.linhas[pos];
+    const res = it.res;
+    if (l) {
+      const p = indice.p[l.pi];
+      res.usado = { loja: l.loja, preco: l.preco, dia: naConta(l.dia), nome: p[0], outro: l.pi !== it.idx, ate: (indice.x[l.pi + ":" + l.loja] || ["", ""])[1], antigo: !validosTem(hoje, l) };
+      ls.add(l.loja);
+      const par = parecidoMaisBarato(produtos, textos, indice.l, it.idx, it.idxs, l.preco);
+      if (par) { res.parecido = { k: chaveDaLinha(indice.p[par.idx]), nome: indice.p[par.idx][0], preco: par.preco, loja: par.loja, dia: indice.dias[par.dia] || "" }; ls.add(par.loja); }
+    } else {
+      // Fora da conta: mostra o preço antigo mais recente, se houver.
+      const velho = it.idxs.flatMap((i) => ofertas(i, hoje)).filter((o) => indice.l[o[0]][2] !== "online").sort((a, b) => b[2].localeCompare(a[2]) || a[1] - b[1])[0];
+      if (velho) { res.velho = { loja: velho[0], preco: velho[1], dia: velho[2] }; ls.add(velho[0]); }
+    }
+    delete it.res;
+  });
+  garantirCatalogo();
+  const nomeRede = new Map(catalogo.redes.map((x) => [x.chave, x.nome]));
+  const precos = precosDaLista(produtos, indice.l, itens, chaveRedeDe);
+  const redesMap = new Map(catalogo.redes.map((x) => [x.chave, x]));
+  const rkRede = rankingLojaUnica(precos, itens, indice.l, redesMap, { tipo: "rede" });
+  const rkLoja = rankingLojaUnica(precos, itens, indice.l, redesMap, { tipo: "loja" });
+  const existe = (s) => !!s && (s.tipo === "rede" ? precos.porRede.has(s.id) : s.tipo === "loja" && precos.porUnidade.has(s.id));
+  const padrao = rkRede[0] ? { tipo: "rede", id: rkRede[0].id } : null;
+  const a = existe(m.a) ? m.a : padrao;
+  let b = existe(m.b) && !(a && m.b.tipo === a.tipo && m.b.id === a.id) ? m.b : null;
+  if (!b && a) {
+    const outro = (a.tipo === "loja" ? rkLoja : rkRede).find((x) => x.id !== a.id);
+    if (outro) b = { tipo: outro.tipo, id: outro.id };
+  }
+  const cmp = a ? compararLojas(precos, itens, a, b) : null;
+  const diaTxt = (o) => (o ? { ...o, dia: indice.dias[o.dia] || "" } : null);
+  if (cmp) for (const ln of cmp.linhas) {
+    ln.a = diaTxt(ln.a);
+    ln.b = diaTxt(ln.b);
+    ln.menorDia = indice.dias[ln.menorDia] || "";
+    if (ln.a) ls.add(ln.a.filial);
+    if (ln.b) ls.add(ln.b.filial);
+    if (ln.menorLoja != null) ls.add(ln.menorLoja);
+  }
+  for (const l of [...rkRede.slice(0, 40), ...rkLoja.slice(0, 40)]) for (const f of l.filiais) ls.add(f);
+  if (r.par) for (const d of r.par.divisao) if (d.filial != null) ls.add(d.filial);
+  for (const p of resolvidos) for (const o of p.ofertas || []) ls.add(o[0]);
+  const idxParaK = new Map(itens.map((it) => [it.idx, chaveDaLinha(indice.p[it.idx])]));
+  const enxuta = ({ economiaMediana, economiaMedianaPct, maisCara, economiaMaisCara, economiaMaisCaraPct, ...l }) => ({
+    id: l.id, tipo: l.tipo, nome: l.nome, bairro: l.bairro || "", cobertos: l.cobertos, total: l.total, indice: l.indice, mediana: l.mediana,
+    economiaMediana, economiaMedianaPct, maisCara, economiaMaisCara, economiaMaisCaraPct, seloMedia: !!l.seloMedia, seloCobertura: !!l.seloCobertura, filiais: l.filiais, abaixo: l.abaixo,
+  });
+  return {
+    t: "lista", id: m.id, itens: resolvidos, separado: r.separado, semPreco: r.semPreco, total: resolvidos.length, calculados: itens.length, de, ate,
+    par: r.par ? { ...r.par, nomeA: nomeRede.get(r.par.a), nomeB: nomeRede.get(r.par.b), divisao: r.par.divisao.map((d) => ({ ...d, k: idxParaK.get(d.idx), nome: d.pi == null ? "" : indice.p[d.pi][0], dia: indice.dias[d.dia] || "" })) } : null,
+    lojas: lojasUsadas(ls),
+    v31: {
+      rkRede: rkRede.slice(0, 40).map(enxuta), rkLoja: rkLoja.slice(0, 40).map(enxuta), nRede: rkRede.length, nLoja: rkLoja.length, a, b, cmp,
+      nomes: itens.map((it) => indice.p[it.idx][0]),
+      opcoes: {
+        redes: rkRede.map((l) => ({ id: l.id, nome: l.nome, cobertos: l.cobertos })),
+        lojas: rkLoja.map((l) => ({ id: l.id, nome: l.nome, bairro: l.bairro, cobertos: l.cobertos })),
+      },
+    },
+  };
+}
+
+function validosTem(hoje, l) {
+  const f = validos(hoje)[l.pi][5];
+  for (let k = 0; k < f.length; k += 3) if (f[k] === l.loja) return true;
+  return false;
+}
 
 onmessage = async (ev) => {
   const m = ev.data || {};
   try {
     await pronto;
   } catch {
-    return;
+    return; // o erro de carga já foi avisado
   }
-  if (m.t === "lojas") {
-    garantirCatalogo();
-    postMessage({ t: "lojas", id: m.id, ...catalogo });
-  } else if (m.t === "busca") {
-    const hoje = m.hoje || "";
-    const filtro = m.filtro || null;
-    const r = buscarComFiltro(indice.p, textos, m.q, indice.l, filtro, chaveRedeDe, { limite: m.limite || 30, dias: indice.dias, hoje });
-    const pagina = r.idxs.map((i) => {
-      const p = produto(i);
-      if (filtro) p.filtro = resumoFiltro(indice.p[i], indice.l, filtro, chaveRedeDe);
-      return p;
-    });
-    const ls = new Set();
-    for (const p of pagina) for (const o of p.ofertas) ls.add(o[0]);
-    postMessage({ t: "busca", id: m.id, q: m.q, total: r.total, itens: pagina, lojas: lojasUsadas(ls), filtro });
-  } else if (m.t === "lista") {
-    const itens = [];
-    const resolvidos = [];
-    for (const it of m.itens || []) {
-      const idx = porChave.get(it.k);
-      resolvidos.push(idx == null ? { k: it.k, nome: it.nome, qtd: it.qtd, falta: true } : { ...produto(idx), qtd: it.qtd });
-      if (idx != null) itens.push({ idx, idxs: equivalentes(indice.p, textos, idx), qtd: it.qtd });
-    }
-    // Agrupa por rede (DB, Assaí, Atacadão...): cada item mostra a filial onde o preço foi visto.
-    const r = ondeComprar(indice.p, indice.l, itens, { incluirOnline: false, grupo: (li) => fold(indice.l[li][0]) });
-    const nomeGrupo = new Map();
-    for (const l of indice.l) if (!nomeGrupo.has(fold(l[0]))) nomeGrupo.set(fold(l[0]), l[0]);
-    const idxParaK = new Map(itens.map((it) => [it.idx, chaveProduto(indice.p[it.idx])]));
-    const equiv = itens.reduce((s, it) => s + it.idxs.length - 1, 0);
-    const unica = r.unica.slice(0, 5).map((u) => ({ ...u, nome: nomeGrupo.get(u.loja) || u.loja }));
-    const ls = new Set(unica.flatMap((u) => u.filiais));
-    if (r.par) for (const d of r.par.divisao) if (d.filial != null) ls.add(d.filial);
-    for (const p of resolvidos) for (const o of p.ofertas || []) ls.add(o[0]);
-    // v3.1: ranking por rede e por unidade + comparativo A x B x cesta mista
-    const precos = precosDaLista(indice.p, indice.l, itens, chaveRedeDe);
-    garantirCatalogo();
-    const redesMap = new Map(catalogo.redes.map((x) => [x.chave, x]));
-    const rkRede = rankingLojaUnica(precos, itens, indice.l, redesMap, { tipo: "rede" });
-    const rkLoja = rankingLojaUnica(precos, itens, indice.l, redesMap, { tipo: "loja" });
-    const existe = (s) => !!s && (s.tipo === "rede" ? precos.porRede.has(s.id) : s.tipo === "loja" && precos.porUnidade.has(s.id));
-    const padrao = rkRede[0] ? { tipo: "rede", id: rkRede[0].id } : null;
-    const a = existe(m.a) ? m.a : padrao;
-    let b = existe(m.b) && !(a && m.b.tipo === a.tipo && m.b.id === a.id) ? m.b : null;
-    if (!b && a) {
-      const lista = a.tipo === "loja" ? rkLoja : rkRede;
-      const outro = lista.find((x) => x.id !== a.id);
-      if (outro) b = { tipo: outro.tipo, id: outro.id };
-    }
-    const cmp = a ? compararLojas(precos, itens, a, b) : null;
-    const nomes = itens.map((it) => indice.p[it.idx][0]);
-    const enxuta = (l) => ({ id: l.id, tipo: l.tipo, nome: l.nome, bairro: l.bairro || "", cobertos: l.cobertos, total: l.total, indice: l.indice, mediana: l.mediana, economiaMediana: l.economiaMediana, economiaMedianaPct: l.economiaMedianaPct, maisCara: l.maisCara, economiaMaisCara: l.economiaMaisCara, economiaMaisCaraPct: l.economiaMaisCaraPct, seloMedia: !!l.seloMedia, seloCobertura: !!l.seloCobertura, filiais: l.filiais, abaixo: l.abaixo });
-    if (cmp) for (const ln of cmp.linhas) { if (ln.a) ls.add(ln.a.filial); if (ln.b) ls.add(ln.b.filial); if (ln.menorLoja != null) ls.add(ln.menorLoja); }
-    for (const l of [...rkRede.slice(0, 40), ...rkLoja.slice(0, 40)]) for (const f of l.filiais) ls.add(f);
-    const opcoes = {
-      redes: rkRede.map((l) => ({ id: l.id, nome: l.nome, cobertos: l.cobertos })),
-      lojas: rkLoja.map((l) => ({ id: l.id, nome: l.nome, bairro: l.bairro, cobertos: l.cobertos })),
-    };
-    postMessage({
-      t: "lista", id: m.id, itens: resolvidos, equiv, separado: r.separado, semPreco: r.semPreco, total: r.total, unica,
-      par: r.par ? { ...r.par, nomeA: nomeGrupo.get(r.par.a), nomeB: nomeGrupo.get(r.par.b), divisao: r.par.divisao.map((d) => ({ ...d, k: idxParaK.get(d.idx) })) } : null,
-      lojas: lojasUsadas(ls),
-      v31: { rkRede: rkRede.slice(0, 40).map(enxuta), rkLoja: rkLoja.slice(0, 40).map(enxuta), nRede: rkRede.length, nLoja: rkLoja.length, a, b, cmp, nomes, opcoes },
-    });
+  try {
+    if (m.t === "lojas") {
+      garantirCatalogo();
+      postMessage({ t: "lojas", id: m.id, ...catalogo });
+    } else if (m.t === "busca") postMessage(buscar(m));
+    else if (m.t === "lista") postMessage(calcularLista(m));
+  } catch (e) {
+    postMessage({ t: "falha", id: m.id, msg: String(e.message || e) });
   }
 };

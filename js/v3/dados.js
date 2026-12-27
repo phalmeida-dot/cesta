@@ -1,7 +1,8 @@
 // Cesta v3 — montagem dos dados compactos (roda no build, em Node; é puro e testável).
-import { ITENS_CESTA_BASICA, escolherItemCesta } from "../cesta_basica.js";
-import { medidaDaConsulta } from "../busca.js";
-import { fold, normalizarMedida, chaveLoja } from "./nucleo.js";
+import { ITENS_CESTA_BASICA, escolherItemCesta } from "../comum/cesta_basica.js";
+import { medidaDaConsulta } from "../comum/busca.js";
+import { eanValido, IDADE_MAXIMA_DIAS } from "../comum/regras.js";
+import { fold, normalizarMedida, chaveLoja, diaMenos, chaveDaLinha, sufixoMedida, VERSAO_INDICE } from "./nucleo.js";
 
 // Bairros de Manaus com a grafia oficial (os dados da SEFAZ vêm sem acento e em caixa alta).
 const BAIRROS = [
@@ -143,10 +144,32 @@ export function ofertasDe(linha) {
   return out;
 }
 
+/** Uma chave por produto do índice. Caixa e unidade com o mesmo código ficam separadas. */
+export function definirChaves(p, sufixos = []) {
+  const padrao = (l) => (l[4] ? "ean:" + l[4] : "nome:" + fold(l[0]));
+  const contagem = new Map();
+  for (const l of p) contagem.set(padrao(l), (contagem.get(padrao(l)) || 0) + 1);
+  const usadas = new Set();
+  p.forEach((l, i) => {
+    const base = padrao(l);
+    let k = base;
+    if (l[4] && (sufixos[i] || contagem.get(base) > 1)) k = [base, sufixos[i] || sufixoMedida(l[2], l[3])].filter(Boolean).join(":");
+    else if (contagem.get(base) > 1) k = [base, sufixoMedida(l[2], l[3]), fold(l[1])].filter(Boolean).join("|");
+    // Ainda repetida: o nome completa a chave. Nunca dois produtos com a mesma.
+    if (usadas.has(k) && l[4]) k += "|" + fold(l[0]);
+    for (let n = 2, raiz = k; usadas.has(k); n += 1) k = raiz + "#" + n;
+    usadas.add(k);
+    if (k !== base) l[6] = k;
+  });
+  return p;
+}
+
 /**
  * fusao: saída de scripts/fundir.mjs. Devolve { indice, inicio }.
  * Índice compacto: l = lojas [nome, bairro, tipo, endereço, obs];
- * p = produtos [nome, marca, qtd, un, ean, imagem, ofertas]; oferta = [loja, centavos, dia, url?, válido até?].
+ * p = produtos [nome, marca, qtd, un, ean, ofertas achatadas [loja, centavos, dia, ...], chave?];
+ * a chave só é gravada quando difere da padrão ("ean:<código>" ou "nome:<nome>");
+ * x["produto:loja"] = [link da Amazon, validade do encarte]. Dia -1 = data não informada.
  */
 export function montarDados(fusao, agora = Date.now()) {
   const { doc, produtos, mercadosNota = [], lojasAbertas = [], sefaz, amazon, aberto, lojasFisicas = [] } = fusao;
@@ -160,7 +183,8 @@ export function montarDados(fusao, agora = Date.now()) {
       nome: m.nome.replace(/\s+(Japiim|Cidade Nova|Torquato|Ponta Negra)$/i, ""), bairro, tipo: "site",
       endereco: bairro && fis ? fis.endereco : "",
       obs: bairro ? "Preço do site para esta loja" : "Preço do site da rede (vale para as lojas da rede)",
-      dia: diaDe(m.coleta?.coletado_em || doc.gerado_em),
+      // Documento antigo, sem data por oferta: vale a da fonte, e só se a coleta dela foi completa.
+      dia: m.coleta?.status === "parcial" ? null : diaDe(m.coleta?.coletado_em),
     });
   }
   for (const m of [...mercadosNota, ...lojasAbertas]) {
@@ -168,10 +192,9 @@ export function montarDados(fusao, agora = Date.now()) {
   }
   lojaInfo.set("amazon", { nome: "Amazon", bairro: "", tipo: "online", endereco: "", obs: "Entrega em Manaus; frete pode variar", dia: diaDe(amazon?.gerado_em) });
   for (const id of ["assai", "assai_app"]) {
-    lojaInfo.set(id, { nome: "Assaí Atacadista", bairro: "", tipo: "encarte", endereco: "", obs: id === "assai_app" ? "Oferta do app Meu Assaí" : "Encarte de ofertas das lojas de Manaus", dia: diaDe(doc.assai?.gerado_em || doc.gerado_em) });
+    lojaInfo.set(id, { nome: "Assaí Atacadista", bairro: "", tipo: "encarte", endereco: "", obs: id === "assai_app" ? "Oferta do app Meu Assaí" : "Encarte de ofertas das lojas de Manaus", dia: diaDe(doc.assai?.gerado_em) });
   }
 
-  const diaSefaz = diaDe(sefaz?.gerado_em);
   const tSefaz = Date.parse(sefaz?.gerado_em || "");
   const dias = [];
   const idxDia = new Map();
@@ -195,6 +218,8 @@ export function montarDados(fusao, agora = Date.now()) {
   const p = [];
   const x = {};
   const porId = new Map();
+  const sufixos = [];
+  const hoje = diaDe(new Date(agora).toISOString());
   for (const prod of produtos) {
     const medida = medidaConfiavel(prod);
     const ofertas = [];
@@ -203,10 +228,11 @@ export function montarDados(fusao, agora = Date.now()) {
       const li = loja(o.amazon ? "amazon" : o.mercado);
       if (li < 0) { stats.semLoja += 1; continue; }
       const info = lojaInfo.get(o.amazon ? "amazon" : o.mercado);
-      let d = info.dia || null;
-      if (o.data_nota) d = o.data_nota;
+      if (o.valido_ate && o.valido_ate < hoje) continue; // encarte vencido
+      let d = diaDe(o.coletado_em) || info.dia || null;
+      if (o.data_nota) d = diaDe(o.data_nota);
       else if (o.sefaz && Number.isFinite(o.horas) && Number.isFinite(tSefaz)) d = diaDe(new Date(tSefaz - o.horas * 3600000).toISOString());
-      else if (o.sefaz) d = diaSefaz;
+      else if (o.sefaz) d = null; // nota sem a idade informada: data desconhecida
       const linha = [li, Math.round(o.preco), dia(d)];
       // Extras só onde fazem diferença: link da Amazon e validade do encarte.
       if (o.amazon && o.url && /^https:\/\//.test(o.url)) linha.url = o.url;
@@ -218,7 +244,7 @@ export function montarDados(fusao, agora = Date.now()) {
     for (const o of ofertas) {
       const k = o[0];
       const atual = unicas.get(k);
-      if (!atual || dias[o[2]] > dias[atual[2]] || (dias[o[2]] === dias[atual[2]] && o[1] < atual[1])) unicas.set(k, o);
+      if (!atual || (dias[o[2]] || "") > (dias[atual[2]] || "") || (dias[o[2]] === dias[atual[2]] && o[1] < atual[1])) unicas.set(k, o);
     }
     let lista = [...unicas.values()];
     // Trava de precisão: preço abaixo da metade ou acima de 2,5x da referência do
@@ -239,10 +265,12 @@ export function montarDados(fusao, agora = Date.now()) {
     for (const o of lista) {
       if (o.url || o.ate) x[p.length + ":" + o[0]] = [o.url || "", o.ate || ""];
     }
-    p.push([prod.nome, prod.marca || "", medida ? +medida.qtd.toFixed(4) : 0, medida ? medida.un : "", prod.ean ? String(prod.ean).replace(/^0+/, "") : "", lista.flatMap((o) => [o[0], o[1], o[2]])]);
+    p.push([prod.nome, prod.marca || "", medida ? +medida.qtd.toFixed(4) : 0, medida ? medida.un : "", eanValido(prod.ean), lista.flatMap((o) => [o[0], o[1], o[2]])]);
+    sufixos.push((String(prod.id || "").match(/^ean:\d+:(.+)$/) || [])[1] || "");
   }
+  definirChaves(p, sufixos);
 
-  const indice = { v: 3, gerado_em: new Date(agora).toISOString(), dias, l: lojas, p, x };
+  const indice = { v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dias, l: lojas, p, x };
   const inicio = montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora });
   return { indice, inicio, stats };
 }
@@ -271,10 +299,46 @@ export function precoComparavel(item, linha, oferta, tipoLoja) {
   return { valor: oferta[1], base: "embalagem" };
 }
 
+/** Situação de cada fonte: quando foi lida e de que dia é o dado mais novo dela. */
+export function montarFontes({ doc, sefaz, amazon, aberto }) {
+  const fontes = [];
+  for (const m of doc.mercados || []) {
+    const c = m.coleta || {};
+    fontes.push({
+      nome: m.nome, tipo: "site", quando: c.coletado_em || null, dia: diaDe(c.coletado_em), status: c.status || null, itens: c.itens || null,
+      aviso: c.aviso || (c.status === "falhou" ? "A última coleta falhou; preços anteriores mantidos com a própria data." : ""),
+    });
+  }
+  const t = Date.parse(sefaz?.gerado_em || "");
+  if (Number.isFinite(t)) {
+    // A idade vem de cada nota ("Há 5 dia(s)…"), não do horário da consulta.
+    let menor = null;
+    for (const item of sefaz.itens || []) for (const r of item.resultados || []) {
+      const d = String(r.ha || "").match(/(\d+)\s*dia/);
+      const horas = r.ha ? (d ? Number(d[1]) * 24 : 0) + Number((String(r.ha).match(/(\d+)\s*hora/) || [])[1] || 0) : null;
+      if (horas != null && (menor == null || horas < menor)) menor = horas;
+    }
+    fontes.push({ nome: "SEFAZ-AM · Busca Preço (itens básicos)", tipo: "nota", quando: sefaz.gerado_em, dia: menor == null ? null : diaDe(new Date(t - menor * 3600000).toISOString()), status: "ok" });
+  }
+  if (aberto?.gerado_em) {
+    let novo = "";
+    for (const prod of aberto.p || []) for (const o of prod[2] || []) if (o[2] > novo) novo = o[2];
+    fontes.push({ nome: "SEFAZ-AM · dados abertos" + (aberto.periodo ? " (" + aberto.periodo + ")" : ""), tipo: "nota", quando: aberto.gerado_em, dia: diaDe(novo), status: "ok" });
+  }
+  if (amazon?.gerado_em) fontes.push({ nome: "Amazon Brasil", tipo: "online", quando: amazon.gerado_em, dia: diaDe(amazon.gerado_em), status: "ok" });
+  if (doc.assai) {
+    const a = doc.assai;
+    fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: a.gerado_em || null, dia: diaDe(a.gerado_em), status: a.status || "ok", itens: (a.ofertas_encarte || 0) + (a.ofertas_app || 0), aviso: doc.fontes?.assai?.aviso || a.erro || (a.status === "ok" && !(a.ofertas_encarte || a.ofertas_app) ? "Nenhuma oferta vigente lida no encarte." : "") });
+  }
+  return fontes;
+}
+
 function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora }) {
   const { dias, l, p, x } = indice;
   const recente = [...dias].sort().pop() || "";
-  const limite = recente ? new Date(Date.parse(recente + "T12:00:00Z") - 10 * 86400000).toISOString().slice(0, 10) : "";
+  const hoje = diaDe(new Date(agora).toISOString());
+  // Conta a partir de hoje em Manaus, não do dado mais novo.
+  const limite = diaMenos(hoje, IDADE_MAXIMA_DIAS);
   const itens = [];
   for (const item of ITENS_CESTA_BASICA) {
     const cand = [];
@@ -288,10 +352,10 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
       for (const o of ofertasDe(linha)) {
         const tipo = l[o[0]][2];
         const d = dias[o[2]] || "";
-        if (d && limite && d < limite) continue;
+        if (!d || d < limite) continue; // sem data não entra em ranking
         const cmp = precoComparavel(item, linha, o, tipo);
         if (!cmp) continue;
-        const reg = { idx: pi, k: linha[4] ? "ean:" + linha[4] : "nome:" + fold(linha[0]), nome: linha[0], qtd: linha[2], un: linha[3], loja: o[0], preco: o[1], dia: o[2], url: (x[pi + ":" + o[0]] || [""])[0], cmp: cmp.valor, base: cmp.base };
+        const reg = { idx: pi, k: chaveDaLinha(linha), nome: linha[0], qtd: linha[2], un: linha[3], loja: o[0], preco: o[1], dia: o[2], url: (x[pi + ":" + o[0]] || [""])[0], ate: (x[pi + ":" + o[0]] || ["", ""])[1], cmp: cmp.valor, base: cmp.base };
         if (tipo === "online") { if (!amz || reg.cmp < amz.cmp) amz = reg; continue; }
         cand.push(reg);
       }
@@ -303,7 +367,7 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
     const base = [...bases.entries()].sort((a, b) => b[1] - a[1])[0][0];
     const mesmos = cand.filter((c) => c.base === base).sort((a, b) => a.cmp - b.cmp || (dias[b.dia] || "").localeCompare(dias[a.dia] || ""));
     const med = mediana(mesmos.map((c) => c.cmp));
-    // descarta anomalias evidentes (< 40% da mediana do item em Manaus)
+    // descarta anomalias evidentes (< 45% da mediana do item em Manaus)
     const confiaveis = mesmos.filter((c) => mesmos.length < 5 || c.cmp >= med * 0.45);
     const vistos = new Set();
     const top = [];
@@ -317,20 +381,12 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
     const rep = escolherItemCesta(produtos, item);
     itens.push({
       nome: item.nome, grupo: item.grupo, base, modo: BASE_ITEM[item.nome] || "embalagem", mediana: Math.round(med), amostras: mesmos.length, top,
-      amazon: amz && amz.base === base ? amz : null, rep: rep && porId.has(rep.id) ? { k: rep.ean ? "ean:" + String(rep.ean).replace(/^0+/, "") : "nome:" + fold(rep.nome), nome: rep.nome } : null,
+      amazon: amz && amz.base === base ? amz : null, rep: rep && porId.has(rep.id) ? { k: chaveDaLinha(p[porId.get(rep.id)]), nome: rep.nome } : null,
     });
   }
-  const fontes = [];
-  for (const m of doc.mercados || []) {
-    const c = m.coleta || {};
-    fontes.push({ nome: m.nome, tipo: "Site da rede", quando: c.coletado_em || null, status: c.status || null, itens: c.itens || null });
-  }
-  if (sefaz?.gerado_em) fontes.push({ nome: "SEFAZ-AM · Busca Preço (notas fiscais, itens básicos)", tipo: "Nota fiscal", quando: sefaz.gerado_em, status: "ok" });
-  if (aberto?.gerado_em) fontes.push({ nome: "SEFAZ-AM · dados abertos (" + (aberto.periodo || "semana") + ")", tipo: "Nota fiscal", quando: aberto.gerado_em, status: "ok" });
-  if (amazon?.gerado_em) fontes.push({ nome: "Amazon Brasil", tipo: "Online", quando: amazon.gerado_em, status: "ok" });
-  if (doc.assai?.gerado_em) fontes.push({ nome: "Assaí (encartes)", tipo: "Encarte", quando: doc.assai.gerado_em, status: doc.assai.status || "ok" });
+  const fontes = montarFontes({ doc, sefaz, amazon, aberto });
   return {
-    v: 3, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias,
+    v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias,
     lojas: Object.fromEntries([...new Set(itens.flatMap((i) => [...i.top, i.amazon].filter(Boolean).map((c) => c.loja)))].map((i) => [i, l[i]])),
     itens, fontes, totais: { produtos: stats.produtos, ofertas: stats.ofertas, lojas: l.length, outliers: stats.outliers },
   };

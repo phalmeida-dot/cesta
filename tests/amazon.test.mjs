@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { amazonDisponivel, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazon, urlAmazonValida } from "../js/amazon.js";
+import { amazonDisponivel, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazon, urlAmazonValida } from "../js/comum/amazon.js";
 
 const exemplo = JSON.parse(readFileSync(new URL("./fixtures/amazon_exemplo.json", import.meta.url), "utf8"));
 
@@ -22,7 +22,7 @@ test("ofertas saem por preço e ignoram link de outro site", () => {
 });
 
 test("arquivo publicado vazio esconde o comparativo", () => {
-  const vazio = JSON.parse(readFileSync(new URL("../data/amazon.json", import.meta.url), "utf8"));
+  const vazio = JSON.parse(readFileSync(new URL("./fixtures/catalogo/amazon.json", import.meta.url), "utf8"));
   assert.equal(vazio.fonte, "Amazon Brasil");
   assert.equal(vazio.url, "https://www.amazon.com.br/");
   assert.ok(Array.isArray(vazio.itens));
@@ -37,8 +37,8 @@ test("a busca do usuário combina com o item", () => {
   assert.equal(itensAmazonParaConsulta(exemplo, "arroz").length, 0);
 });
 
-test("data/amazon.json publicado segue o contrato", () => {
-  const doc = JSON.parse(readFileSync(new URL("../data/amazon.json", import.meta.url), "utf8"));
+test("amazon.json do recorte segue o contrato", () => {
+  const doc = JSON.parse(readFileSync(new URL("./fixtures/catalogo/amazon.json", import.meta.url), "utf8"));
   const re = /^https:\/\/www\.amazon\.com\.br\/dp\/[A-Z0-9]{10}/;
   assert.ok(Array.isArray(doc.itens));
   for (const item of doc.itens) {

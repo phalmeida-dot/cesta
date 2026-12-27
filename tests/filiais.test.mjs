@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { criarIndice, buscar } from "../js/busca.js";
-import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/sefaz.js";
-import { anexarAmazon } from "../js/amazon.js";
-import { aplicarSefazAberto } from "../js/sefaz_aberto.js";
-import { separarAssai, anexarAssai } from "../js/assai.js";
-import { decodificarEntidades } from "../js/formato.js";
-import { deduplicarProdutos } from "../js/dedup.js";
-import { agruparPorRede, criarIdentidadeLojas, deduplicarFiliais } from "../js/filiais.js";
+import { criarIndice, buscar } from "../js/comum/busca.js";
+import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/comum/sefaz.js";
+import { anexarAmazon } from "../js/comum/amazon.js";
+import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
+import { separarAssai, anexarAssai } from "../js/comum/assai.js";
+import { decodificarEntidades } from "../js/comum/formato.js";
+import { deduplicarProdutos } from "../js/comum/dedup.js";
+import { agruparPorRede, criarIdentidadeLojas, deduplicarFiliais } from "../js/comum/filiais.js";
 
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ler = (f) => JSON.parse(fs.readFileSync(path.join(raiz, "data", f), "utf8"));
+const ler = (f) => JSON.parse(fs.readFileSync(path.join(raiz, "tests/fixtures/catalogo", f), "utf8"));
 
 function montar() {
   const doc = ler("precos.json");
@@ -79,7 +79,7 @@ test("filiais diferentes com o mesmo nome de bairro continuam separadas", () => 
   assert.equal(grupos[0].outras.length, 1);
 });
 
-test("dados reais: nenhuma filial repetida dentro de um card e redes agrupadas", () => {
+test("recorte real de 21/12: nenhuma filial repetida dentro de um card e redes agrupadas", () => {
   const { produtos, identidade } = montar();
   const antes = produtos.filter((p) => {
     const v = new Set();
@@ -91,7 +91,7 @@ test("dados reais: nenhuma filial repetida dentro de um card e redes agrupadas",
       return false;
     });
   }).length;
-  assert.ok(antes > 50, "antes havia cards com filial repetida: " + antes);
+  assert.ok(antes >= 1, "antes havia cards com filial repetida: " + antes);
   deduplicarFiliais(produtos, identidade);
   const idx = criarIndice(produtos);
   for (const q of ["frango defumado", "feijão carioca", "leite integral"]) {

@@ -21,10 +21,10 @@ class Atacadao(Fonte):
     def coletar(self, cliente, *, max_itens: int = 0) -> Coleta:
         self._abrir_sessao(cliente)
         self._conferir_regioes(cliente)
-        brutos = varrer_catalogo(cliente, self.host, max_itens=max_itens)
-        meta = {item["sku"]: item for item in brutos if item.get("sku")}
+        varredura = varrer_catalogo(cliente, self.host, max_itens=max_itens)
+        meta = {item["sku"]: item for item in varredura.itens if item.get("sku")}
         print(f"  {len(meta)} SKUs com preço na sessão de Manaus; simulando as duas lojas", flush=True)
-        simulado, falhas, lotes = self._simular(cliente, list(meta))
+        simulado, falhas, lotes, perdidos = self._simular(cliente, list(meta))
         itens = []
         for sku, por_seller in simulado.items():
             base = meta.get(sku)
@@ -41,15 +41,19 @@ class Atacadao(Fonte):
                 item["lista"] = oferta["lista"]
                 item["disponivel"] = True
                 itens.append(item)
-        aviso = f"{falhas} de {lotes} lotes de simulação falharam." if falhas else None
+        avisos = [varredura.aviso] if varredura.aviso else []
+        if perdidos:
+            avisos.append(f"{perdidos} de {len(meta)} produtos sem resposta de preço por loja.")
+        aviso = " ".join(avisos) or None
         if lotes and falhas / lotes > 0.5:
             return Coleta(
                 self.id,
                 "falhou",
                 [],
-                erro=aviso or "A simulação de checkout falhou na maior parte dos lotes.",
+                erro=f"{falhas} de {lotes} lotes de simulação falharam." if falhas else "A simulação de checkout falhou na maior parte dos lotes.",
             )
-        return Coleta(self.id, "ok", itens, aviso=aviso)
+        status = "ok" if varredura.completa and not perdidos else "parcial"
+        return Coleta(self.id, status, itens, aviso=aviso)
 
     def _abrir_sessao(self, cliente) -> None:
         url = f"https://{self.host}/api/sessions"
@@ -91,22 +95,26 @@ class Atacadao(Fonte):
             flush=True,
         )
 
-    def _simular(self, cliente, skus: list[str]) -> tuple[dict, int, int]:
+    def _simular(self, cliente, skus: list[str]) -> tuple[dict, int, int, int]:
         resultado = {sku: {} for sku in skus}
         falhas = 0
         lotes = 0
+        perdidos = 0
         tamanho = 12
         url = f"https://{self.host}/api/checkout/pub/orderForms/simulation?sc=1"
         for inicio in range(0, len(skus), tamanho):
             lote = skus[inicio : inicio + tamanho]
             lotes += 1
-            if not self._simular_lote(cliente, url, lote, resultado):
+            perdidos_lote = self._simular_lote(cliente, url, lote, resultado)
+            perdidos += perdidos_lote
+            if perdidos_lote == len(lote):
                 falhas += 1
             if lotes % 25 == 0:
                 print(f"  simulação {lotes} lotes, falhas {falhas}", flush=True)
-        return resultado, falhas, lotes
+        return resultado, falhas, lotes, perdidos
 
-    def _simular_lote(self, cliente, url: str, lote: list[str], resultado: dict) -> bool:
+    def _simular_lote(self, cliente, url: str, lote: list[str], resultado: dict) -> int:
+        """Devolve quantos SKUs ficaram sem resposta do site."""
         itens = []
         for sku in lote:
             for seller, _mercado in LOJAS:
@@ -124,24 +132,25 @@ class Atacadao(Fonte):
         except ValueError:
             return self._simular_um_a_um(cliente, url, lote, resultado)
         self._ler_itens(dados, resultado)
-        return True
+        return 0
 
-    def _simular_um_a_um(self, cliente, url: str, lote: list[str], resultado: dict) -> bool:
-        ok = False
+    def _simular_um_a_um(self, cliente, url: str, lote: list[str], resultado: dict) -> int:
+        perdidos = 0
         for sku in lote:
             itens = [{"id": sku, "quantity": 1, "seller": seller} for seller, _ in LOJAS]
             try:
                 resposta = cliente.post(url, json={"items": itens, "country": "BRA"})
             except Exception:
+                perdidos += 1
                 continue
             if resposta.status_code not in {200, 206}:
+                perdidos += 1
                 continue
             try:
                 self._ler_itens(resposta.json(), resultado)
-                ok = True
             except ValueError:
-                continue
-        return ok
+                perdidos += 1
+        return perdidos
 
     @staticmethod
     def _ler_itens(dados: dict, resultado: dict) -> None:

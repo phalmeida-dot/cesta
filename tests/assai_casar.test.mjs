@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { casarAssai, criarBase, medidaDoNome } from "../js/assai_casar.js";
-import { separarAssai } from "../js/assai.js";
+import { casarAssai, criarBase, medidaDoNome } from "../js/comum/assai_casar.js";
+import { separarAssai } from "../js/comum/assai.js";
 
 const catalogo = [
   { id: "moca", nome: "Leite Condensado Semidesnatado Moça Caixa 395g", marca: "Moça", quantidade: 0.395, unidade: "kg", ofertas: [{ mercado: "nova_era", preco: 779 }] },
@@ -46,8 +46,8 @@ test("medida lida do nome", () => {
   assert.equal(medidaDoNome("SEM MEDIDA"), null);
 });
 
-test("dados reais de hoje: casamentos do Assaí respeitam marca e medida", () => {
-  const doc = JSON.parse(readFileSync(new URL("../data/precos.json", import.meta.url), "utf8"));
+test("recorte real de 21/12: casamentos do Assaí respeitam marca e medida", () => {
+  const doc = JSON.parse(readFileSync(new URL("./fixtures/catalogo/precos.json", import.meta.url), "utf8"));
   const sep = separarAssai(doc.produtos);
   const b = criarBase(sep.catalogo);
   let casadas = 0;

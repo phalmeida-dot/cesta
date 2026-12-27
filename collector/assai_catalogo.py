@@ -44,6 +44,7 @@ def produtos_assai(doc: dict | None, hoje: date) -> list[dict]:
         return []
     saida = []
     vistos = set()
+    coletado = _iso(str(doc.get("gerado_em") or "")[:10])
     for oferta in doc.get("ofertas") or []:
         try:
             preco = int(oferta.get("preco") or 0)
@@ -75,6 +76,8 @@ def produtos_assai(doc: dict | None, hoje: date) -> list[dict]:
             "valido_ate": oferta.get("valido_ate"),
             "encarte": oferta.get("encarte"),
         }
+        if coletado:
+            item["coletado_em"] = coletado.isoformat()
         produto = {"id": ident, "nome": nome, "ofertas": [item], "assai": True}
         if oferta.get("quantidade") and oferta.get("unidade"):
             produto["quantidade"] = oferta["quantidade"]
@@ -136,6 +139,7 @@ def integrar(documento: dict, caminho_assai: Path | str, agora: str, coletar: bo
         "status": documento["assai"]["status"],
         "coletado_em": documento["assai"]["gerado_em"],
         "erro": documento["assai"]["erro"],
+        "aviso": (doc or {}).get("aviso"),
         "mantido": documento["assai"]["mantido"],
         "itens": len(novos),
     }

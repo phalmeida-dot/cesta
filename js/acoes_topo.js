@@ -28,7 +28,7 @@ function aplicarTema(tema, salvar) {
     }
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", tema === "escuro" ? "#141a17" : "#1e4636");
+  if (meta) meta.setAttribute("content", tema === "escuro" ? "#0f1613" : "#0f7a45");
   const botao = document.getElementById("alternar-tema");
   if (botao) {
     const escuro = tema === "escuro";

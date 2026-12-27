@@ -1,8 +1,7 @@
-import { buscar, criarIndice, fold, relevancia } from "./busca.js";
+import { buscar, criarIndice, fold, relevancia } from "./comum/busca.js";
 import { ligarAcoesTopo } from "./acoes_topo.js";
-import { aplicarCupons, gravarCupom, lerCupons, lerProxy, salvarProxy } from "./cupons.js";
-import { formatarData, formatarDataCurta, formatarPreco, formatarReais, precoPorBase, rotuloBase, rotuloMedida } from "./formato.js";
-import { adicionar, alterarQtd, alternarComprado, compararCesta, divisaoInteligente, lerLista, limpar, limparComprados, planos, remover } from "./lista.js";
+import { formatarData, formatarDataCurta, formatarPreco, formatarReais, precoPorBase, rotuloBase, rotuloMedida } from "./comum/formato.js";
+import { adicionar, alterarQtd, alternarComprado, compararCesta, lerLista, limpar, limparComprados, remover } from "./lista.js";
 import { alternarFavorito, ehFavorito, lerFavoritos, quedasNosFavoritos } from "./favoritos.js";
 import { carregarHistorico, formatarDiaBr, quedaPercentual, serieParaGrafico, svgGrafico } from "./historico.js";
 import {
@@ -16,20 +15,21 @@ import {
   temCoordenada,
   haversineKm,
 } from "./lojas.js";
-import { amazonDisponivel, anexarAmazon, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./amazon.js";
-import { anexarOfertas, avulsosDasNotas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./sefaz.js";
-import { anexarAssai, ehOfertaAssai, mercadosAssaiComOferta, rotuloOrigemAssai, rotuloSeloAssai, separarAssai } from "./assai.js";
-import { analisarNfce, urlConsulta } from "./nfce.js";
-import { NOVA, apresentar, carregarComposicao, ehSeguroParaDieta, fichaDoEan, temAlergeno, temIngredientesConfiaveis } from "./composicao.js";
-import { marcaDoMercado } from "./emblema.js";
-import { frescorDaFonte, horasDaNotaAgora, textoIdade } from "./frescor.js";
-import { itensSemRegistro, melhorPar, precoNoMercado, rankingMercadoUnico } from "./otimizador.js";
-import { decodificarEntidades } from "./formato.js";
-import { aplicarSefazAberto, carregarSefazAberto } from "./sefaz_aberto.js";
-import { deduplicarProdutos } from "./dedup.js";
-import { agruparPorRede, criarIdentidadeLojas, deduplicarFiliais } from "./filiais.js";
-import { criarDicionario, separarPalavrasColadas } from "./palavras_coladas.js";
-import { montarCestaBasicaCompleta } from "./cesta_basica.js";
+import { amazonDisponivel, anexarAmazon, carregarAmazon, itensAmazonParaConsulta, linkBuscaAmazon, ofertasAmazonCompativeis } from "./comum/amazon.js";
+import { anexarOfertas, avulsosDasNotas, carregarSefaz, itensSefazParaConsulta, linkMapsEndereco, prepararNotas, resultadosConfiaveis, sefazDisponivel } from "./comum/sefaz.js";
+import { anexarAssai, ehOfertaAssai, mercadosAssaiComOferta, rotuloOrigemAssai, rotuloSeloAssai, separarAssai } from "./comum/assai.js";
+import { NOVA, apresentar, carregarComposicao, rotuloNaoCita, fichaDoEan } from "./composicao.js";
+import { marcaDoMercado } from "./comum/emblema.js";
+import { produtosParaConta, dataDaOferta } from "./idade_preco.js";
+import { IDADE_MAXIMA_DIAS } from "./comum/regras.js";
+import { frescorDaFonte, textoIdade } from "./frescor.js";
+import { itensSemRegistro, melhorPar, rankingMercadoUnico } from "./otimizador.js";
+import { decodificarEntidades } from "./comum/formato.js";
+import { aplicarSefazAberto, carregarSefazAberto } from "./comum/sefaz_aberto.js";
+import { deduplicarProdutos } from "./comum/dedup.js";
+import { agruparPorRede, criarIdentidadeLojas, deduplicarFiliais } from "./comum/filiais.js";
+import { criarDicionario, separarPalavrasColadas } from "./comum/palavras_coladas.js";
+import { montarCestaBasicaCompleta } from "./comum/cesta_basica.js";
 import { buscarSemAcento, montarPreset } from "./semana_ui.js";
 import { calcularQuedas, carregarSeries } from "./radar.js";
 
@@ -207,7 +207,7 @@ function filtrar(lista) {
     if (estado.promo && !ofertas.some((oferta) => oferta.lista && oferta.lista > oferta.preco)) return false;
     if (estado.dieta) {
       const ficha = estado.composicao?.itens?.[produto.ean];
-      if (!ehSeguroParaDieta(ficha, estado.dieta)) return false;
+      if (!rotuloNaoCita(ficha, estado.dieta)) return false;
     }
     return true;
   });
@@ -378,6 +378,9 @@ function rotuloOrigem(oferta) {
   }
   const fonte = fonteDaOferta(oferta);
   const frescor = frescorDaFonte(fonte);
+  if (oferta.coletado_em && oferta.coletado_em.slice(0, 10) < String(fonte?.coletado_em || "").slice(0, 10)) {
+    return `Site · preço de ${formatarDataCurta(oferta.coletado_em + (oferta.coletado_em.length === 10 ? "T12:00:00-04:00" : ""))}, não visto na última coleta`;
+  }
   if (frescor.nivel === "mantido" && fonte?.coletado_em) {
     return `Site · dado mantido de ${formatarDataCurta(fonte.coletado_em)}`;
   }
@@ -423,7 +426,8 @@ function linhaOferta(produto, oferta, menor) {
   const classes = ["oferta"];
   if (oferta.pago) classes.push("pago");
   if (menor) classes.push("menor");
-  const antiga = Boolean(oferta.antiga) || (origem === "nota" && notaAntiga(oferta)) || (origem === "loja" && frescorDaFonte(fonteDaOferta(oferta)).desatualizada);
+  const preservada = Boolean(oferta.coletado_em) && dataDaOferta(oferta, contextoDatas()) < String(fonteDaOferta(oferta)?.coletado_em || "").slice(0, 10);
+  const antiga = preservada || Boolean(oferta.antiga) || (origem === "nota" && notaAntiga(oferta)) || (origem === "loja" && frescorDaFonte(fonteDaOferta(oferta)).desatualizada);
   if (antiga) classes.push("antiga");
   const linha = el("div", { class: classes.join(" "), "data-mercado": oferta.mercado });
   const info = el("div", { class: "oferta-info" });
@@ -523,6 +527,10 @@ function cartao(produto) {
   texto.append(el("p", { class: "marca" }, [detalhes]));
   cabeca.append(foto(produto), texto);
   card.append(cabeca);
+
+  if (estado.dieta) {
+    card.append(el("p", { class: "aviso-rotulo" }, [`O rótulo cadastrado não cita ${estado.dieta === "gluten" ? "glúten" : "leite"}. Não é garantia: confira a embalagem.`]));
+  }
 
   // Destaque único claro: "Mais barato em … R$ X,XX"
   if (melhor) {
@@ -908,7 +916,7 @@ function renderFiltros() {
     ),
   );
   if (dadosDeDieta()) {
-    for (const [id, rotulo] of [["gluten", "Sem glúten"], ["lactose", "Sem lactose"]]) {
+    for (const [id, rotulo] of [["gluten", "Rótulo não cita glúten"], ["lactose", "Rótulo não cita leite"]]) {
       barra.append(
         el(
           "button",
@@ -1415,9 +1423,9 @@ function renderResultados() {
     resumo.textContent = "";
     const vazio = el("div", { class: "vazio estado-vazio" });
     if (estado.dieta) {
-      const qual = estado.dieta === "gluten" ? "sem glúten" : "sem lactose";
-      vazio.append(el("p", { class: "estado-titulo" }, [`Nenhum produto confirmado ${qual} para “${consulta}”`]));
-      vazio.append(el("p", {}, ["Por segurança, o filtro só exibe produtos com ingredientes confirmados sem o alérgeno."]));
+      const qual = estado.dieta === "gluten" ? "glúten" : "leite";
+      vazio.append(el("p", { class: "estado-titulo" }, [`Nenhum rótulo cadastrado sem citar ${qual} para “${consulta}”`]));
+      vazio.append(el("p", {}, ["O filtro só olha o cadastro de ingredientes, que pode estar incompleto. Desligue o filtro para ver todos os produtos."]));
     } else {
       vazio.append(el("p", { class: "estado-titulo" }, [`Nada encontrado para “${consulta}”`]));
       vazio.append(el("p", {}, ["Tente a marca, o código de barras ou um termo mais curto."]));
@@ -1466,7 +1474,7 @@ function renderResumoLateral() {
     return;
   }
   const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
-  const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+  const comp = compararCesta(lista, porIdConta(), mercadosLista, estado.semOnline);
   card.append(el("p", { class: "lateral-meta" }, [`${lista.length} ${lista.length === 1 ? "item" : "itens"} na lista`]));
   if (comp.melhorCompleto) {
     const maisCaro = comp.completos[comp.completos.length - 1];
@@ -1497,12 +1505,12 @@ async function compartilharListaTexto() {
   const lista = lerLista();
   if (!lista.length) return;
   const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
-  const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+  const comp = compararCesta(lista, porIdConta(), mercadosLista, estado.semOnline);
   const linhas = ["Lista de compras — Cesta Manaus", ""];
   for (const item of lista) {
-    const p = estado.porId.get(item.id);
+    const p = porIdConta().get(item.id);
     const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
-    linhas.push(`- ${item.qtd}x ${p?.nome || item.nome || item.id}${o ? ` (${formatarPreco(o.preco * item.qtd)} em ${nomeMercado(o.mercado)})` : ""}`);
+    linhas.push(`- ${item.qtd}x ${p?.nome || item.nome || item.id}${o ? ` (${formatarPreco(o.preco * item.qtd)} em ${nomeMercado(o.mercado)}, ${diaCurto(o)})` : ""}`);
   }
   if (comp.melhorCompleto) {
     linhas.push("", `Mais barato para tudo: ${comp.melhorCompleto.mercado.nome} — ${formatarPreco(comp.melhorCompleto.total)}`);
@@ -1634,12 +1642,13 @@ function montarPainelSemana() {
 function textoListaSemana() {
   const lista = lerLista();
   const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
-  const rank = rankingMercadoUnico(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
-  const par = melhorPar(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const rank = rankingMercadoUnico(lista, porIdConta(), mercadosLista, { semOnline: estado.semOnline });
+  const par = melhorPar(lista, porIdConta(), mercadosLista, { semOnline: estado.semOnline });
   const linhas = ["Lista da Semana — Cesta Manaus", ""];
   for (const item of lista) {
-    const p = estado.porId.get(item.id);
-    linhas.push("- " + item.qtd + "x " + (p?.nome || item.nome || "Item fora do catálogo"));
+    const p = porIdConta().get(item.id);
+    const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
+    linhas.push("- " + item.qtd + "x " + (p?.nome || item.nome || "Item fora do catálogo") + (o ? " — menor preço " + formatarPreco(o.preco) + " · " + nomeMercado(o.mercado) + " · " + diaCurto(o) : " — " + textoPrecoAntigo(item.id)));
   }
   if (rank.melhorCompleto) {
     linhas.push("", "Mercado único mais barato: " + rank.melhorCompleto.mercado.nome + " — " + formatarPreco(rank.melhorCompleto.total) + " (" + rank.melhorCompleto.encontrados + "/" + lista.length + " itens)");
@@ -1650,10 +1659,10 @@ function textoListaSemana() {
     linhas.push("Dividindo em 2: " + par.a.nome + " + " + par.b.nome + " — " + formatarPreco(par.total) + ", economia de " + formatarPreco(par.economia) + " (" + pctBr(par.economiaPct) + ")");
     for (const [m, itens] of [[par.a, par.itensA], [par.b, par.itensB]]) {
       linhas.push("  " + m.nome + ":");
-      for (const it of itens) linhas.push("  - " + it.qtd + "x " + it.nome + " — " + formatarPreco(it.subtotal));
+      for (const it of itens) linhas.push("  - " + it.qtd + "x " + it.nome + " — " + formatarPreco(it.subtotal) + (it.oferta ? " · " + diaCurto(it.oferta) : ""));
     }
   }
-  linhas.push("", "Preços das coletas do Cesta; confira na loja.");
+  linhas.push("", "Só entram preços dos últimos " + IDADE_MAXIMA_DIAS + " dias. Confira na loja.");
   return linhas.join("\n");
 }
 
@@ -1696,8 +1705,8 @@ function enviarListaWhatsApp() {
 // Ranking de mercado único e melhor par, com cobertura explícita.
 function painelOtimizador(lista, mercadosLista) {
   const frag = document.createDocumentFragment();
-  const rank = rankingMercadoUnico(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
-  const semRegistro = itensSemRegistro(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const rank = rankingMercadoUnico(lista, porIdConta(), mercadosLista, { semOnline: estado.semOnline });
+  const semRegistro = itensSemRegistro(lista, porIdConta(), mercadosLista, { semOnline: estado.semOnline });
   const sec = el("section", { class: "otimizador comparacao", "aria-labelledby": "titulo-ranking" });
   sec.append(el("h2", { class: "secao", id: "titulo-ranking" }, ["Mercado único: ranking"]));
   if (semRegistro.length) {
@@ -1764,7 +1773,7 @@ function painelOtimizador(lista, mercadosLista) {
   sec.append(el("p", { class: "semana-status" }, ["“Sem registro” significa que a rede não tem preço coletado para o item; nada é estimado. A economia compara só redes com registro dos mesmos itens."]));
   frag.append(sec);
 
-  const par = melhorPar(lista, estado.porId, mercadosLista, { semOnline: estado.semOnline });
+  const par = melhorPar(lista, porIdConta(), mercadosLista, { semOnline: estado.semOnline });
   const cardDiv = el("section", { class: "divisao-card", "aria-labelledby": "titulo-par" });
   cardDiv.append(el("h2", { class: "secao", id: "titulo-par" }, ["Dividir em até 2 mercados"]));
   if (!par) {
@@ -1797,7 +1806,7 @@ function painelOtimizador(lista, mercadosLista) {
       cols.append(
         el("div", { class: "divisao-col" }, [
           el("p", { class: "divisao-loja" }, [emblemaMercado(m), el("strong", {}, [m.nome]), el("span", {}, [formatarPreco(sub)])]),
-          el("ul", {}, itensM.map((it) => el("li", {}, [it.qtd + "× " + it.nome + " — " + formatarPreco(it.subtotal)]))),
+          el("ul", {}, itensM.map((it) => el("li", {}, [it.qtd + "× " + it.nome + " — " + formatarPreco(it.subtotal) + (it.oferta ? " · " + diaCurto(it.oferta) : "")]))),
         ]),
       );
     }
@@ -1851,7 +1860,7 @@ function renderLista() {
   painel.classList.add("com-itens");
 
   const mercadosLista = mercadosAtivos().filter((m) => !(estado.semOnline && m.online));
-  const comp = compararCesta(lista, estado.porId, mercadosLista, estado.semOnline);
+  const comp = compararCesta(lista, porIdConta(), mercadosLista, estado.semOnline);
 
   // Modo Supermercado (checklist de corredor)
   if (estado.modoMercado) {
@@ -1859,7 +1868,7 @@ function renderLista() {
     let totalParcial = 0;
     let totalPrevisto = 0;
     for (const item of lista) {
-      const p = estado.porId.get(item.id);
+      const p = porIdConta().get(item.id);
       const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
       const sub = o ? o.preco * item.qtd : 0;
       totalPrevisto += sub;
@@ -1880,7 +1889,7 @@ function renderLista() {
     const checkList = el("div", { class: "checklist-mercado" });
     const ordenados = [...lista].sort((a, b) => Number(a.comprado) - Number(b.comprado));
     for (const item of ordenados) {
-      const p = estado.porId.get(item.id);
+      const p = porIdConta().get(item.id);
       const o = p ? menorOferta(p, "todos", estado.semOnline) : null;
       const row = el(
         "button",
@@ -1897,7 +1906,7 @@ function renderLista() {
           el("span", { class: "check-box", "aria-hidden": "true" }, [item.comprado ? "✓" : ""]),
           el("span", { class: "check-info" }, [
             el("strong", {}, [`${item.qtd}× ${p?.nome || item.nome || "Item fora do catálogo"}`]),
-            o ? el("span", { class: "check-sub" }, [`Menor preço: ${formatarPreco(o.preco * item.qtd)} em ${nomeMercado(o.mercado)}`]) : null,
+            o ? el("span", { class: "check-sub" }, [`Menor preço: ${formatarPreco(o.preco * item.qtd)} em ${nomeMercado(o.mercado)}, ${diaCurto(o)}`]) : el("span", { class: "check-sub preco-antigo" }, [textoPrecoAntigo(item.id)]),
           ]),
         ],
       );
@@ -1955,14 +1964,14 @@ function renderLista() {
   const itensBox = el("div", { class: "itens-lista" });
   itensBox.append(el("h2", { class: "secao" }, [`Itens (${lista.length})`]));
   for (const item of lista) {
-    const produto = estado.porId.get(item.id);
+    const produto = porIdConta().get(item.id);
     const menor = produto ? menorOferta(produto, "todos", estado.semOnline) : null;
     const linha = el("article", { class: "item-lista" });
     const info = el("div", { class: "item-info" }, [
       el("strong", {}, [produto?.nome || item.nome || "Item fora do catálogo"]),
       menor
-        ? el("p", { class: "item-preco" }, [`${formatarPreco(menor.preco * item.qtd)} (${nomeMercado(menor.mercado)})`])
-        : el("p", { class: "item-preco" }, ["Sem preço disponível hoje"]),
+        ? el("p", { class: "item-preco" }, [`${formatarPreco(menor.preco * item.qtd)} (${nomeMercado(menor.mercado)}, ${diaCurto(menor)})`])
+  : el("p", { class: "item-preco preco-antigo" }, [textoPrecoAntigo(item.id)]),
     ]);
     const controles = el("div", { class: "item-controles" }, [
       el("button", { type: "button", class: "qtd-btn", "aria-label": "Diminuir quantidade", onclick: () => { alterarQtd(item.id, item.qtd - 1); atualizarBadge(); renderLista(); renderResumoLateral(); } }, ["−"]),
@@ -2255,6 +2264,26 @@ function atualizarBadge() {
   }
 }
 
+/** Produtos só com preços que podem entrar em conta (mesmo limite de idade da versão principal). */
+function porIdConta() {
+  const dia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus" }).format(new Date());
+  if (!estado.conta || estado.conta.dia !== dia) estado.conta = { dia, porId: produtosParaConta(estado.porId, contextoDatas(), dia) };
+  return estado.conta.porId;
+}
+function contextoDatas() {
+  return { fontes: estado.doc?.fontes, sefaz: estado.sefaz?.gerado_em, amazon: estado.amazon?.gerado_em, assai: estado.doc?.assai?.gerado_em };
+}
+function diaCurto(oferta) {
+  const d = dataDaOferta(oferta, contextoDatas());
+  return d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "data não informada";
+}
+/** Menor preço guardado que ficou fora da conta por ser antigo ou sem data. */
+function textoPrecoAntigo(id) {
+  const produto = estado.porId.get(id);
+  const o = produto ? menorOferta(produto, "todos", estado.semOnline) : null;
+  return o ? `Preço antigo, fora do total: ${formatarPreco(o.preco)} (${nomeMercado(o.mercado)}, ${diaCurto(o)})` : "Sem preço disponível hoje";
+}
+
 function mostrar(tela) {
   for (const nome of ["busca", "lista", "mercados", "radar"]) {
     const sec = document.getElementById(`tela-${nome}`);
@@ -2268,38 +2297,6 @@ function mostrar(tela) {
   if (tela === "mercados") renderMercados();
   if (tela === "radar") renderRadar();
   window.scrollTo(0, 0);
-}
-
-function renderHistorico() {
-  const painel = document.getElementById("painel-historico");
-  painel.replaceChildren();
-  const dias = estado.historico.dias || [];
-  painel.append(el("p", { class: "grafico-nota" }, [
-    dias.length
-      ? `${dias.length} ${dias.length === 1 ? "coleta guardada" : "coletas guardadas"}, de ${dias[0]} a ${dias[dias.length - 1]}.`
-      : "O histórico começa na próxima coleta diária.",
-  ]));
-  const campo = el("input", { type: "search", "aria-label": "Produto no histórico", placeholder: "Ex.: arroz 5kg" });
-  painel.append(campo);
-  const grafico = el("div", {});
-  painel.append(grafico);
-  const desenhar = () => {
-    grafico.replaceChildren();
-    const consulta = campo.value.trim();
-    if (consulta.length < 2 || !estado.indice) return;
-    const produto = ordenar(filtrar(buscar(estado.indice, consulta)))[0];
-    if (!produto) {
-      grafico.append(el("p", { class: "grafico-nota" }, ["Nenhum produto para este termo."]));
-      return;
-    }
-    const serie = serieParaGrafico(estado.historico.series?.[produto.id]);
-    grafico.append(el("h2", { class: "nome" }, [produto.nome]));
-    grafico.append(svgGrafico(serie));
-    grafico.append(el("p", { class: "grafico-nota" }, [
-      serie.length ? serie.map((ponto) => `${ponto.dia}: ${formatarPreco(ponto.preco)}`).join(" · ") : "Ainda sem ponto neste produto.",
-    ]));
-  };
-  campo.addEventListener("input", desenhar);
 }
 
 async function carregar() {
@@ -2331,7 +2328,7 @@ async function carregar() {
 }
 
 function montarIndice() {
-  const produtos = aplicarCupons(estado.base, lerCupons());
+  const produtos = estado.base.map((produto) => ({ ...produto, ofertas: [...produto.ofertas] }));
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   aplicarNotas();
 }
@@ -2364,6 +2361,7 @@ function aplicarNotas() {
   estado.filiais = deduplicarFiliais(produtos, estado.identidadeLojas);
   estado.porId = new Map(produtos.map((produto) => [produto.id, produto]));
   estado.indice = criarIndice(produtos);
+  estado.conta = null;
   const mercados = [...(estado.doc?.mercados || []), ...preparado.mercados];
   if (produtos.some((produto) => produto.ofertas.some((oferta) => oferta.amazon))) {
     mercados.push({ id: "amazon", nome: "Amazon", online: true, fonte: "amazon" });
@@ -2403,203 +2401,8 @@ function aplicarDocumento(doc) {
   window.__cestaPronto = true;
 }
 
-function statusCupom(texto) {
-  document.getElementById("cupom-status").textContent = texto;
-}
-
-async function lerNota(link) {
-  const destino = urlConsulta(link);
-  if (!destino) {
-    statusCupom("Esse link não é a consulta da NFC-e da SEFAZ-AM.");
-    return;
-  }
-  statusCupom("Consultando a SEFAZ…");
-  let html = "";
-  try {
-    const resposta = await fetch(destino);
-    if (!resposta.ok) throw new Error("http");
-    html = await resposta.text();
-  } catch {
-    const proxy = lerProxy();
-    if (!proxy) {
-      statusCupom("O navegador bloqueou a leitura da SEFAZ (CORS). O worker em workers/nfce-proxy.js está pronto e não foi implantado. Quando publicar, cole o endereço dele no campo de proxy.");
-      return;
-    }
-    try {
-      const resposta = await fetch(`${proxy.replace(/\/$/, "")}/?url=${encodeURIComponent(destino)}`);
-      if (!resposta.ok) throw new Error("proxy");
-      html = await resposta.text();
-    } catch {
-      statusCupom("Não consegui ler a nota nem pelo proxy.");
-      return;
-    }
-  }
-  const nota = analisarNfce(html);
-  if (!nota.ok) {
-    statusCupom(nota.erro);
-    return;
-  }
-  gravarCupom(nota, destino);
-  montarIndice();
-  renderResultados();
-  statusCupom(`${nota.itens.length} itens guardados neste aparelho. Eles aparecem na busca como preço pago.`);
-}
-
-let leitorQr = null;
-let cargaQr = null;
-
-// O leitor de QR (376 KB) só é baixado quando a pessoa abre o cupom.
-function carregarLeitorQr() {
-  if (window.Html5Qrcode) return Promise.resolve(true);
-  if (!cargaQr) {
-    cargaQr = new Promise((resolve) => {
-      const script = document.createElement("script");
-      script.src = "vendor/html5-qrcode.min.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => {
-        cargaQr = null;
-        resolve(false);
-      };
-      document.head.append(script);
-    });
-  }
-  return cargaQr;
-}
-
-async function abrirCamera() {
-  if (!window.Html5Qrcode) await carregarLeitorQr();
-  if (!window.Html5Qrcode) {
-    statusCupom("A leitura pela câmera não carregou. Cole o link do QR.");
-    return;
-  }
-  const leitor = new window.Html5Qrcode("leitor");
-  leitorQr = leitor;
-  try {
-    await leitor.start(
-      { facingMode: "environment" },
-      { fps: 8, qrbox: { width: 220, height: 220 } },
-      async (texto) => {
-        try {
-          await leitor.stop();
-        } catch {
-          /* a câmera já pode ter parado */
-        }
-        leitorQr = null;
-        await lerNota(texto);
-      },
-      () => {},
-    );
-  } catch {
-    statusCupom("Não foi possível abrir a câmera. Cole o link do QR.");
-  }
-}
-
-async function lerCodigoBarras() {
-  const aplicar = (texto) => {
-    const digitos = String(texto || "").replace(/\D/g, "");
-    if (digitos.length < 8) {
-      statusCupom("Não reconheci um código de barras.");
-      return;
-    }
-    const campo = document.getElementById("q");
-    campo.value = digitos;
-    estado.consulta = digitos;
-    estado.limite = 20;
-    mostrar("busca");
-    renderResultados();
-    document.getElementById("cupom").close();
-  };
-  if ("BarcodeDetector" in window && navigator.mediaDevices) {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      const video = document.createElement("video");
-      video.setAttribute("playsinline", "");
-      video.srcObject = stream;
-      document.getElementById("leitor").replaceChildren(video);
-      await video.play();
-      const detector = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
-      const ler = async () => {
-        if (!video.srcObject) return;
-        try {
-          const codigos = await detector.detect(video);
-          if (codigos[0]?.rawValue) {
-            stream.getTracks().forEach((trilha) => trilha.stop());
-            video.srcObject = null;
-            aplicar(codigos[0].rawValue);
-            return;
-          }
-        } catch {
-          /* tenta de novo no próximo quadro */
-        }
-        requestAnimationFrame(() => { ler(); });
-      };
-      ler();
-      statusCupom("Aponte a câmera para o código de barras.");
-      return;
-    } catch {
-      /* segue para a biblioteca */
-    }
-  }
-  if (!window.Html5Qrcode) await carregarLeitorQr();
-  if (!window.Html5Qrcode) {
-    statusCupom("Este aparelho não leu o código. Digite os números na busca.");
-    return;
-  }
-  const leitor = new window.Html5Qrcode("leitor");
-  leitorQr = leitor;
-  const formatos = window.Html5QrcodeSupportedFormats;
-  try {
-    await leitor.start(
-      { facingMode: "environment" },
-      { fps: 8, qrbox: { width: 240, height: 120 }, formatsToSupport: formatos ? [formatos.EAN_13, formatos.EAN_8, formatos.UPC_A] : undefined },
-      (texto) => {
-        leitor.stop().catch(() => {});
-        leitorQr = null;
-        aplicar(texto);
-      },
-      () => {},
-    );
-  } catch {
-    statusCupom("Não foi possível abrir a câmera para o código de barras.");
-  }
-}
-
-function ligarCupom() {
-  const dialogo = document.getElementById("cupom");
-  document.getElementById("abrir-cupom").addEventListener("click", () => {
-    carregarLeitorQr();
-    document.getElementById("proxy-cupom").value = lerProxy();
-    statusCupom("");
-    dialogo.showModal();
-  });
-  document.getElementById("fechar-cupom").addEventListener("click", async () => {
-    if (leitorQr) {
-      try {
-        await leitorQr.stop();
-      } catch {
-        /* ignora */
-      }
-      leitorQr = null;
-    }
-    dialogo.close();
-  });
-  document.getElementById("ligar-camera").addEventListener("click", () => {
-    abrirCamera();
-  });
-  document.getElementById("ler-barras").addEventListener("click", () => {
-    lerCodigoBarras();
-  });
-  document.getElementById("ler-link").addEventListener("click", () => {
-    lerNota(document.getElementById("link-cupom").value);
-  });
-  document.getElementById("salvar-proxy").addEventListener("click", () => {
-    salvarProxy(document.getElementById("proxy-cupom").value);
-    statusCupom("Endereço do proxy guardado neste aparelho.");
-  });
-}
-
 function statusLocal(texto) {
-  const linha = document.getElementById("local-status");
+  const linha = document.getElementById("status-local");
   if (!linha) return;
   linha.textContent = texto || "";
   linha.hidden = !texto;
@@ -2607,11 +2410,11 @@ function statusLocal(texto) {
 
 function atualizarBotaoLocal() {
   const botao = document.getElementById("usar-local");
-  const texto = document.getElementById("usar-local-texto");
+  const texto = botao?.querySelector(".rotulo-local");
   if (!botao || !texto) return;
   const ativo = !!estado.posicao;
   botao.setAttribute("aria-pressed", ativo ? "true" : "false");
-  texto.textContent = ativo ? "Localização ativada" : "Usar minha localização";
+  texto.textContent = ativo ? "Perto de mim: ligado" : "Perto de mim";
   botao.title = ativo ? "Toque para apagar sua localização deste aparelho" : "Usada só neste aparelho para calcular a distância até as lojas";
 }
 

@@ -1,4 +1,4 @@
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./base");
 
 async function abrir(page) {
   const erros = [];
@@ -27,7 +27,7 @@ test("navegação em 3 abas, sem Histórico separado e sem overflow horizontal",
   expect(erros).toEqual([]);
 });
 
-test("precisão dos dados: feijão preto, quiabo kg, bacalhau e filtro Sem glúten", async ({ page }) => {
+test("precisão dos dados: feijão preto, quiabo kg, bacalhau e filtro de rótulo", async ({ page }) => {
   const erros = await abrir(page);
   const campo = page.locator("#q");
 
@@ -51,10 +51,10 @@ test("precisão dos dados: feijão preto, quiabo kg, bacalhau e filtro Sem glút
   const txtBacalhau = await page.locator("#resultados .card").first().innerText();
   expect(txtBacalhau).not.toContain("1,50");
 
-  // Filtro Sem glúten (na gaveta Filtros) rejeita Pirulin (sem ingredientes)
+  // Filtro "Rótulo não cita glúten" (na gaveta Filtros) rejeita Pirulin (sem ingredientes)
   await page.locator("#abrir-filtros").click();
   await expect(page.locator("#gaveta-filtros")).toBeVisible();
-  await page.getByRole("button", { name: "Sem glúten" }).click();
+  await page.getByRole("button", { name: "Rótulo não cita glúten" }).click();
   await expect(page.locator("#aviso-dieta")).toBeVisible();
   await campo.fill("pirulin");
   await expect(page.locator("#resultados .estado-titulo")).toBeVisible();

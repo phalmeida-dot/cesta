@@ -1,11 +1,18 @@
-"""Monta o catálogo e, se uma fonte falhar, preserva a última coleta boa dela."""
+"""Monta o catálogo e, se uma fonte falhar, preserva a última coleta boa dela.
+
+Cada oferta leva o SKU e o dia em que foi vista. Preço preservado fica com a data
+antiga até o limite de idade e nunca passa por preço do dia.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
-from .casar import agrupar
+from .casar import agrupar, assinatura
 from .mercados import AVISO, BUSCA_PRECO, FONTES_DESLIGADAS, MERCADOS, SEM_COLETA
+from .normalizar import normalizar_ean
+from .regras import IDADE_MAXIMA_DIAS
 
 
 @dataclass
@@ -26,7 +33,15 @@ def classificar(coleta: Coleta) -> Coleta:
     return coleta
 
 
-def _explodir(produto: dict, oferta: dict) -> dict:
+def _dia(iso) -> str:
+    texto = str(iso or "")[:10]
+    try:
+        return date.fromisoformat(texto).isoformat()
+    except ValueError:
+        return ""
+
+
+def _explodir(produto: dict, oferta: dict, dia_fonte: str) -> dict:
     return {
         "fonte": oferta["fonte"],
         "mercado": oferta["mercado"],
@@ -40,7 +55,8 @@ def _explodir(produto: dict, oferta: dict) -> dict:
         "imagem": produto.get("imagem") or "",
         "quantidade": produto.get("quantidade"),
         "unidade": produto.get("unidade"),
-        "sku": oferta.get("sku") or produto.get("id") or "",
+        "sku": oferta.get("sku") or "",
+        "coletado_em": _dia(oferta.get("coletado_em")) or dia_fonte,
     }
 
 
@@ -48,18 +64,71 @@ def _por_fonte(anterior: dict | None) -> dict[str, list]:
     saida: dict[str, list] = {}
     if not anterior:
         return saida
+    fontes = anterior.get("fontes") or {}
+    dias = {}
+    for fonte, meta in fontes.items():
+        # Documento antigo, sem data por oferta: numa coleta parcial não dá para saber
+        # quais preços eram do dia, então a data fica vazia em vez de inventada.
+        dias[fonte] = "" if meta.get("status") == "parcial" else _dia(meta.get("coletado_em"))
     for produto in anterior.get("produtos") or []:
         for oferta in produto.get("ofertas") or []:
             fonte = oferta.get("fonte")
             if not fonte or fonte == "assai":
                 continue  # o Assaí é remontado a partir de data/assai.json
-            saida.setdefault(fonte, []).append(_explodir(produto, oferta))
+            saida.setdefault(fonte, []).append(_explodir(produto, oferta, dias.get(fonte, "")))
+    return saida
+
+
+def _dentro_do_prazo(itens: list, agora: str) -> list:
+    """Preço preservado mantém a própria data e sai depois de IDADE_MAXIMA_DIAS. Sem data, sai."""
+    limite = (date.fromisoformat(_dia(agora)) - timedelta(days=IDADE_MAXIMA_DIAS)).isoformat()
+    return [i for i in itens if i.get("coletado_em") and i["coletado_em"] >= limite]
+
+
+def _tamanho(item: dict) -> tuple:
+    if not item.get("quantidade") or not item.get("unidade"):
+        return (None, None)
+    return (round(float(item["quantidade"]), 3), item["unidade"])
+
+
+def _ausentes(guardados: list, novos: list) -> list:
+    """Itens da coleta anterior que não apareceram na nova.
+
+    O SKU decide quando existe. Documento antigo não guardava o SKU: aí valem o
+    código de barras com o tamanho, a página do produto e, por último, o nome.
+    """
+    skus, codigos, paginas, nomes, nomes_sem_codigo = set(), set(), set(), set(), set()
+    for item in novos:
+        mercado = item.get("mercado")
+        ean = normalizar_ean(item.get("ean"))
+        skus.add((mercado, str(item.get("sku") or "")))
+        paginas.add((mercado, item.get("url") or ""))
+        nome = (mercado, assinatura(item))
+        nomes.add(nome)
+        if ean:
+            codigos.add((mercado, ean, _tamanho(item)))
+        else:
+            nomes_sem_codigo.add(nome)
+    saida = []
+    for item in guardados:
+        mercado = item.get("mercado")
+        ean = normalizar_ean(item.get("ean"))
+        if ean and (mercado, ean, _tamanho(item)) in codigos:
+            continue
+        if item.get("sku"):
+            visto = (mercado, str(item["sku"])) in skus
+        else:
+            pagina = bool(item.get("url")) and (mercado, item["url"]) in paginas
+            visto = pagina or (mercado, assinatura(item)) in (nomes_sem_codigo if ean else nomes)
+        if not visto:
+            saida.append(item)
     return saida
 
 
 def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
-    anteriores = _por_fonte(anterior)
+    anteriores = {fonte: _dentro_do_prazo(itens, agora) for fonte, itens in _por_fonte(anterior).items()}
     status_ant = (anterior or {}).get("fontes") or {}
+    hoje = _dia(agora)
     novos: list = []
     fontes_out: dict[str, dict] = {}
     processadas = set()
@@ -68,31 +137,26 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
         processadas.add(coleta.fonte)
         if coleta.status in {"ok", "parcial"} and coleta.itens:
             guardados = anteriores.get(coleta.fonte, [])
-            queda_brusca = len(guardados) >= 50 and len(coleta.itens) < int(len(guardados) * 0.65)
+            vistos = [dict(item, coletado_em=hoje) for item in coleta.itens]
+            queda_brusca = len(guardados) >= 50 and len(vistos) < int(len(guardados) * 0.65)
             status_final = "parcial" if (coleta.status == "parcial" or queda_brusca) else "ok"
-            if status_final == "parcial" and guardados:
-                vistos_sku = {str(i.get("sku") or "") for i in coleta.itens if i.get("sku")}
-                vistos_ean = {str(i.get("ean") or "") for i in coleta.itens if i.get("ean")}
-                complemento = [
-                    g for g in guardados
-                    if (g.get("sku") and str(g["sku"]) not in vistos_sku)
-                    and (not g.get("ean") or str(g["ean"]) not in vistos_ean)
-                ]
-                novos.extend(coleta.itens)
-                novos.extend(complemento)
-                aviso_final = coleta.aviso or (
-                    f"Coleta parcial ({len(coleta.itens)} de {len(guardados)} itens); "
-                    f"{len(complemento)} itens da coleta anterior foram preservados."
+            complemento = _ausentes(guardados, vistos) if status_final == "parcial" else []
+            novos.extend(vistos)
+            novos.extend(complemento)
+            avisos = [coleta.aviso] if coleta.aviso else []
+            if status_final == "parcial":
+                avisos.append(
+                    f"Coleta parcial: {len(vistos)} preços vistos hoje; "
+                    f"{len(complemento)} de coletas anteriores mantidos com a data antiga."
                 )
-            else:
-                novos.extend(coleta.itens)
-                aviso_final = coleta.aviso
             fontes_out[coleta.fonte] = {
                 "status": status_final,
                 "coletado_em": agora,
                 "erro": None,
-                "aviso": aviso_final,
-                "mantido": status_final == "parcial",
+                "aviso": " ".join(avisos) or None,
+                "mantido": bool(complemento),
+                "vistos": len(vistos),
+                "preservados": len(complemento),
                 "duracao_s": coleta.duracao_s,
             }
             continue
@@ -105,6 +169,8 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
             "erro": coleta.erro or "Falha na coleta.",
             "aviso": None,
             "mantido": bool(guardados),
+            "vistos": 0,
+            "preservados": len(guardados),
             "duracao_s": coleta.duracao_s,
             "itens": len(guardados),
         }
@@ -118,7 +184,8 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
         antigo.setdefault("mantido", False)
         fontes_out[fonte] = antigo
 
-    produtos = agrupar(novos)
+    revisao: list = []
+    produtos = agrupar(novos, revisao)
     # Ofertas do Assaí já gravadas seguem no catálogo; integrar() troca pelas vigentes.
     for produto in (anterior or {}).get("produtos") or []:
         ofertas_assai = [o for o in produto.get("ofertas") or [] if o.get("fonte") == "assai"]
@@ -155,6 +222,7 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
         "sem_coleta": SEM_COLETA,
         "desligadas": FONTES_DESLIGADAS,
         "busca_preco": BUSCA_PRECO,
+        "revisao_ean": revisao,
         "total_produtos": len(produtos),
         "produtos": produtos,
     }

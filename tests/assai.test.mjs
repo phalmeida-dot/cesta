@@ -10,7 +10,7 @@ import {
   rotuloOrigemAssai,
   rotuloSeloAssai,
   separarAssai,
-} from "../js/assai.js";
+} from "../js/comum/assai.js";
 
 const oferta = (extra = {}) => ({
   mercado: "assai",
@@ -86,8 +86,8 @@ test("mercados do Assaí aparecem com os dois canais", () => {
   assert.deepEqual(mercados.map((m) => m.nome), ["Assaí (Site/Encarte)", "Assaí (App Meu Assaí)"]);
 });
 
-test("dados reais publicados têm ofertas do Assaí com validade", () => {
-  const doc = JSON.parse(readFileSync(new URL("../data/precos.json", import.meta.url), "utf8"));
+test("recorte real de 21/12 tem ofertas do Assaí com validade", () => {
+  const doc = JSON.parse(readFileSync(new URL("./fixtures/catalogo/precos.json", import.meta.url), "utf8"));
   const assai = doc.produtos.filter((p) => p.assai);
   assert.ok(assai.length > 0);
   for (const p of assai) {

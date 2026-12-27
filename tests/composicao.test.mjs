@@ -92,7 +92,7 @@ test("filtro reconhece glúten e leite", () => {
 });
 
 test("o biscoito Oreo gravado esconde o ocr e mostra a tabela", () => {
-  const cache = JSON.parse(readFileSync(new URL("../data/composicao.json", import.meta.url), "utf8"));
+  const cache = JSON.parse(readFileSync(new URL("./fixtures/catalogo/composicao.json", import.meta.url), "utf8"));
   const ficha = cache.itens["7622300830151"];
   assert.ok(ficha, "oreo ainda não está no cache");
   const vista = apresentar(ficha);

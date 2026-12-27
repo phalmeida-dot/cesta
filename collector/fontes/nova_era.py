@@ -14,8 +14,9 @@ class NovaEra(Fonte):
     mercado = "nova_era"
 
     def coletar(self, cliente, *, max_itens: int = 0) -> Coleta:
-        itens = varrer_catalogo(cliente, self.host, max_itens=max_itens)
-        for item in itens:
+        varredura = varrer_catalogo(cliente, self.host, max_itens=max_itens)
+        for item in varredura.itens:
             item["fonte"] = self.id
             item["mercado"] = self.mercado
-        return Coleta(self.id, "ok", itens)
+        status = "ok" if varredura.completa else "parcial"
+        return Coleta(self.id, status, varredura.itens, aviso=varredura.aviso)

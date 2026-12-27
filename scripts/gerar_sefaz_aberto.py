@@ -5,12 +5,16 @@ Uso: python3 scripts/gerar_sefaz_aberto.py <busca-precos-AAAA-MM-DD.csv> <saida.
 
 Critério (o mesmo do arquivo publicado em 22/12/2026): produtos vendidos em pelo menos 4 lojas
 de supermercado, mercadinho, açougue, frios, hortifruti ou padaria de Manaus; até 5 preços mais
-recentes por produto, um por loja. Formato compacto lido por js/sefaz_aberto.js:
+recentes por produto, um por loja. Formato compacto lido por js/comum/sefaz_aberto.js:
   l = [[razão social, endereço], ...]
   p = [[nome, gtin, [[índice da loja, preço em reais, AAAA-MM-DD], ...]], ...]
-Só usa a biblioteca padrão. Não inventa nada: cada preço é o último valor da nota naquela loja.
+Só usa a biblioteca padrão e a regra de código de barras do coletor. Não inventa nada: cada preço é o último valor da nota naquela loja.
 """
 import csv, json, re, sys, unicodedata, datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from collector.normalizar import normalizar_ean  # noqa: E402  (mesma regra do coletor)
 
 GROC_INC = re.compile(r"mercad|supermerc|atacad|mercearia|acougue|casa de carn|casa da carn|casas do oleo|horti|panific|padaria|frios|varej|emporio|minimerc|carrefour|sendas|assai|\bdb\b|comepi|alimentos|fribal|boutique jk|quitanda|sacolao|avicola|hipermerc|mercantil|comercial|distribuidora|mirai|ichiban|nova era|veneza|baratao")
 GROC_EXC = re.compile(r"posto|farmac|droga|restaurante|lanch|subway|pizza|hambur|burger|churrascaria|sorveteria|conveniencia|pet ?shop|papelaria|magazine|calcad|moda|vestuario|celular|otica|livraria|makeup|adipet|derivados de petroleo|mercado das sacolas|acai|sushi|temakeria|pastelaria|cafeteria|self service|grill|espetinho|bomboniere|doceria|pneu|maquiagem")
@@ -23,11 +27,8 @@ def norm(s):
 
 
 def gtin_valido(g):
-    d = re.sub(r"\D", "", g or "").lstrip("0")
-    # códigos internos ("79000000...") e curtos não identificam o produto
-    if len(d) < 8 or d.startswith("79000000"):
-        return ""
-    return d
+    """Código com dígito verificador certo e que não seja interno da loja, sem zeros à esquerda."""
+    return (normalizar_ean(g) or "").lstrip("0")
 
 
 def main():

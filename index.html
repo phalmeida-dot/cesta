@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1e4636">
+<meta name="theme-color" content="#0f7a45">
+<meta name="cesta-build" content="__BUILD__">
 <meta name="description" content="Onde está mais barato em Manaus: preços de notas fiscais da SEFAZ-AM, sites dos supermercados, Assaí e Amazon, com loja, bairro e data.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,12 +16,15 @@
 <link rel="stylesheet" href="css/v3.css">
 <link rel="modulepreload" href="js/v3/app.js">
 <link rel="modulepreload" href="js/v3/nucleo.js">
+<link rel="modulepreload" href="js/v3/tela.js">
+<link rel="modulepreload" href="js/comum/regras.js">
+<link rel="modulepreload" href="js/comum/emblema.js">
 </head>
 <body>
 <header class="topo">
   <div class="topo-in">
     <a class="marca" href="./" aria-label="Cesta — início">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1e4636"/><path d="M11 13.2c0-3 10-3 10 0" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linecap="round"/><path d="M9.2 13.4h13.6l-1.3 9a2 2 0 0 1-2 1.7H12.5a2 2 0 0 1-2-1.7l-1.3-9z" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 13.4v10.2M16 13.4v10.2M19 13.4v10.2" stroke="#f4efe4" stroke-width="1.15"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b5a34"/><path d="M11 13.2c0-3 10-3 10 0" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linecap="round"/><path d="M9.2 13.4h13.6l-1.3 9a2 2 0 0 1-2 1.7H12.5a2 2 0 0 1-2-1.7l-1.3-9z" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 13.4v10.2M16 13.4v10.2M19 13.4v10.2" stroke="#f4efe4" stroke-width="1.15"/></svg>
       <span>Cesta</span>
     </a>
     <button type="button" id="frescor" class="frescor" aria-haspopup="dialog">Preços de Manaus</button>
@@ -31,9 +35,11 @@
   </div>
   <form id="form-busca" class="busca" role="search" autocomplete="off">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="Buscar produto: arroz 5kg, leite, café…" aria-label="Buscar produto">
+    <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="Produto ou código de barras" aria-label="Buscar produto">
     <button type="button" id="limpar" class="limpar" aria-label="Limpar busca" hidden>×</button>
   </form>
+</header>
+<main id="principal">
   <div class="filtro-loja" id="barra-filtro">
     <button type="button" id="abrir-lojas" class="chip-loja" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M5.5 12v8h13v-8M10 20v-4.5h4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -42,17 +48,17 @@
     </button>
     <button type="button" id="limpar-loja" class="limpar-loja" aria-label="Todos os supermercados" hidden><span aria-hidden="true">✕</span><span class="limpar-txt">Todos os supermercados</span></button>
   </div>
-</header>
-<main id="principal">
   <section id="v-inicio" class="vista">
     <div class="titulo-secao">
       <h1>Onde está mais barato agora</h1>
       <p id="sub-inicio" class="sub">Menor preço de cada item básico em Manaus, com loja, bairro e data.</p>
+      <p id="fonte-atrasada" class="alerta-dado" hidden></p>
     </div>
     <div id="essenciais" class="grade"></div>
   </section>
   <section id="v-busca" class="vista" hidden>
     <p id="busca-status" class="sub" aria-live="polite"></p>
+    <div id="sugestao" class="sugestao"></div>
     <div id="resultados" class="resultados"></div>
     <button type="button" id="mais" class="btn-sec" hidden>Mostrar mais</button>
   </section>
@@ -65,7 +71,9 @@
   </section>
 </main>
 <footer class="rodape">
-  <p><span id="versao" class="versao" title="Versão do aplicativo e data desta versão">v3.1 · 25/12/2026</span> · <button type="button" id="abrir-fontes" class="link">Fontes e datas</button> · <a href="classico.html">versão clássica</a></p>
+  <p>App <span id="versao" class="versao" title="Versão do aplicativo e data desta versão">v3.2 · 27/12/2026</span></p>
+  <p>Os preços podem variar na gôndola. Confirme na loja antes de comprar.</p>
+  <p><button type="button" id="abrir-fontes" class="link">Fontes e datas</button> <a class="link" href="classico.html">versão clássica</a></p>
 </footer>
 <dialog id="fontes" class="folha" aria-labelledby="fontes-titulo">
   <div class="folha-in">
@@ -78,7 +86,7 @@
   <div class="folha-in">
     <h2 id="lojas-titulo">Filtrar por supermercado</h2>
     <input id="busca-loja" type="search" class="busca-loja" placeholder="Digite a rede, a loja ou o bairro…" aria-label="Buscar supermercado" autocomplete="off">
-    <div class="modos" role="tablist" aria-label="Tipo de filtro">
+    <div class="modos" role="group" aria-label="Tipo de filtro">
       <button type="button" data-modo="rede" aria-pressed="true">Redes</button>
       <button type="button" data-modo="loja" aria-pressed="false">Lojas (unidades)</button>
     </div>

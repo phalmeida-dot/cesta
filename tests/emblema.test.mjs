@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { iniciaisDoNome, marcaDoMercado } from "../js/emblema.js";
+import { iniciaisDoNome, marcaDoMercado } from "../js/comum/emblema.js";
 
 test("redes conhecidas têm monograma próprio", () => {
   assert.equal(marcaDoMercado({ id: "nova_era", nome: "Super Nova Era" }).letras, "NE");

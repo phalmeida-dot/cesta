@@ -94,7 +94,7 @@ export function svgGrafico(pontos) {
     g.setAttribute("x2", "322");
     g.setAttribute("y1", String(yGrid));
     g.setAttribute("y2", String(yGrid));
-    g.setAttribute("stroke", "#e3ddd0");
+    g.style.stroke = "var(--line)";
     g.setAttribute("stroke-width", "1");
     svg.append(g);
   }
@@ -107,7 +107,7 @@ export function svgGrafico(pontos) {
 
   const linha = document.createElementNS(ns, "polyline");
   linha.setAttribute("fill", "none");
-  linha.setAttribute("stroke", "#1e4636");
+  linha.style.stroke = "var(--green-2)";
   linha.setAttribute("stroke-width", "2.5");
   linha.setAttribute("stroke-linejoin", "round");
   linha.setAttribute("points", coords.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" "));
@@ -119,7 +119,7 @@ export function svgGrafico(pontos) {
     circulo.setAttribute("cx", x.toFixed(1));
     circulo.setAttribute("cy", y.toFixed(1));
     circulo.setAttribute("r", "4");
-    circulo.setAttribute("fill", "#1e4636");
+    circulo.style.fill = "var(--green-2)";
     svg.append(circulo);
 
     if (i === 0 || i === coords.length - 1 || coords.length <= 5) {
@@ -127,8 +127,8 @@ export function svgGrafico(pontos) {
       label.setAttribute("x", x.toFixed(1));
       label.setAttribute("y", "144");
       label.setAttribute("text-anchor", i === 0 ? "start" : i === coords.length - 1 ? "end" : "middle");
-      label.setAttribute("font-size", "10");
-      label.setAttribute("fill", "#5a554c");
+      label.setAttribute("font-size", "14");
+      label.style.fill = "var(--muted)";
       label.textContent = formatarDiaBr(ponto.dia);
       svg.append(label);
     }

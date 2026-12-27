@@ -1,0 +1,22 @@
+{
+  "_nota": "Casos de exemplo lidos pelo pytest e pelo node:test. Nomes de teste, não são preços do app.",
+  "pares": [
+    {"a": "Iogurte Itambé Natural 170g", "b": "Iogurte Itambé Natural Desnatado 170g", "marca": "Itambé", "q": 0.17, "u": "kg", "junta": false},
+    {"a": "Biscoito Cream Cracker Marilan 350g", "b": "Biscoito Cream Cracker Integral Marilan 350g", "marca": "Marilan", "q": 0.35, "u": "kg", "junta": false},
+    {"a": "Refrigerante Coca Cola Lata 350ml", "b": "Refrigerante Coca Cola Zero Lata 350ml", "marca": "Coca Cola", "q": 0.35, "u": "l", "junta": false},
+    {"a": "Macarrão Espaguete Sêmola Adria 500g", "b": "Macarrão Espaguete Integral Sêmola Adria 500g", "marca": "Adria", "q": 0.5, "u": "kg", "junta": false},
+    {"a": "Creme Dental Colgate Total 12 90g", "b": "Creme Dental Colgate Total 12 Whitening 90g", "marca": "Colgate", "q": 0.09, "u": "kg", "junta": false},
+    {"a": "Café Pilão 500g", "b": "Café Pilão 500g", "marca": "Pilão", "marca_b": "", "q": 0.5, "u": "kg", "junta": true},
+    {"a": "Açúcar União 1kg", "b": "Açúcar União 1kg", "marca": "União", "marca_b": "", "q": 1, "u": "kg", "junta": true},
+    {"a": "Arroz Tio João 5kg", "b": "Arroz Tio João 5kg", "marca": "Tio João", "marca_b": "", "q": 5, "u": "kg", "junta": true}
+  ],
+  "codigos": [
+    {"ean": "7893500024682", "vale": true},
+    {"ean": "7896401184080", "vale": true},
+    {"ean": "7893500024683", "vale": false},
+    {"ean": "78935000246821", "vale": false},
+    {"ean": "2000000000008", "vale": false},
+    {"ean": "0000000000000", "vale": false},
+    {"ean": "123", "vale": false}
+  ]
+}

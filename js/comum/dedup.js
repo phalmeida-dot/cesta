@@ -13,8 +13,10 @@
 //  - card só de nota entra no produto do catálogo quando a chave é igual e o
 //    preço é compatível (0,4x a 2,5x a mediana do catálogo). Se houver dois
 //    produtos do catálogo com a mesma chave, entra no que tem mais mercados.
-//  - produtos diferentes do catálogo nunca são juntados entre si.
+//  - produtos diferentes do catálogo nunca são juntados entre si;
+//  - dois códigos de barras válidos e diferentes nunca se juntam.
 import { fold } from "./busca.js";
+import { eanValido } from "./regras.js";
 
 const SINONIMOS = {
   parb: "parboilizado", parbolizado: "parboilizado",
@@ -45,7 +47,7 @@ const GENERICAS = new Set(
   (
     "tipo pacote pacotes embalagem un und unidade unidades caixa caixeta garrafa pet lata sache frasco pote vidro refil " +
     "bandeja bdj fardo fd cx pct pc tp emb diversos cada com de da do das dos e em para c a o kg g gr ml l lt " +
-    "uht longa vida liq liquido tradicional classico premium sch torrado moido"
+    "uht longa vida liq liquido sch torrado moido"
   ).split(" "),
 );
 
@@ -156,6 +158,13 @@ function juntarOfertas(destino, origem) {
   }
 }
 
+/** Os dois têm código de barras válido e os códigos são diferentes. */
+function codigosDiferentes(a, b) {
+  const x = eanValido(a?.ean);
+  const y = eanValido(b?.ean);
+  return Boolean(x && y && x !== y);
+}
+
 /**
  * Devolve a lista deduplicada e um resumo { antes, depois, juntadosNota, anexadosCatalogo }.
  */
@@ -189,6 +198,7 @@ export function deduplicarProdutos(produtos) {
     if (candidatos.length) {
       const precoNota = mediana(p.ofertas.map((o) => o.preco));
       const compativeis = candidatos.filter((c) => {
+        if (codigosDiferentes(c, p)) return false;
         const med = mediana(c.ofertas.filter((o) => !ehNotaSefaz(o) && !o.amazon).map((o) => o.preco));
         if (!med || !precoNota) return true;
         return precoNota >= med * 0.4 && precoNota <= med * 2.5;
@@ -201,20 +211,21 @@ export function deduplicarProdutos(produtos) {
       }
     }
     // 2) outro card só de nota com a mesma chave
-    const grupo = gruposNota.get(chave);
+    const grupos = gruposNota.get(chave) || [];
+    const grupo = grupos.find((g) => !codigosDiferentes(g, p));
     if (grupo) {
       juntarOfertas(grupo, p);
       if (!grupo.ean && p.ean) grupo.ean = p.ean;
       juntadosNota += 1;
       continue;
     }
-    gruposNota.set(chave, p);
+    gruposNota.set(chave, [...grupos, p]);
     saida.push(p);
   }
   // 3) cards só de nota sem peso/volume entram no card de mesma descrição
   //    quando existe exatamente uma medida para aquela descrição.
   const porTokens = new Map();
-  for (const [chave, grupo] of gruposNota) {
+  for (const [chave, grupos] of gruposNota) for (const grupo of grupos) {
     const [toks, med] = chave.split(" | ");
     if (!porTokens.has(toks)) porTokens.set(toks, []);
     porTokens.get(toks).push({ chave, med, grupo });
@@ -225,6 +236,7 @@ export function deduplicarProdutos(produtos) {
     const comMedida = itens.filter((i) => i.med !== "?");
     if (!semMedida.length || comMedida.length !== 1) continue;
     for (const i of semMedida) {
+      if (codigosDiferentes(comMedida[0].grupo, i.grupo)) continue;
       juntarOfertas(comMedida[0].grupo, i.grupo);
       remover.add(i.grupo);
       juntadosNota += 1;

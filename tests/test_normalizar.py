@@ -72,7 +72,7 @@ def test_ean():
     assert normalizar_ean("0000000000000") is None
     assert normalizar_ean(None) is None
     assert normalizar_ean("") is None
-    assert normalizar_ean("78935000246821") == "78935000246821"
+    assert normalizar_ean("78935000246821") is None  # dígito verificador errado
 
 
 def test_promocao():

@@ -1,12 +1,12 @@
-// Testa a ordem dos resultados com o catálogo real em data/precos.json.
+// Testa a ordem dos resultados com um recorte fixo do catálogo real (tests/fixtures/catalogo).
 // Nenhum preço é inventado aqui: o teste só confere a ordem dos produtos.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { buscar, criarIndice, relevancia } from "../js/busca.js";
+import { buscar, criarIndice, relevancia } from "../js/comum/busca.js";
 
-const doc = JSON.parse(readFileSync(new URL("../data/precos.json", import.meta.url), "utf8"));
+const doc = JSON.parse(readFileSync(new URL("./fixtures/catalogo/precos.json", import.meta.url), "utf8"));
 const indice = criarIndice(doc.produtos);
 
 function menorPreco(produto) {

@@ -231,6 +231,7 @@ class Assai:
             "lojas": [{"id": k, "nome": v} for k, v in sorted(lojas_manaus(doc).items())],
             "encartes": [{k: v for k, v in e.items()} for e in encartes],
             "paginas_lidas": paginas,
+            "paginas_total": sum(len(e["imagens"]) for e in encartes),
             "descartes": descartes,
             "nota_app": NOTA_APP,
             "ofertas": ofertas,
@@ -285,8 +286,12 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
             print(f"  [assai] {mantido['erro']}", flush=True)
             caminho.write_text(json.dumps(mantido, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             return mantido
-        novo["status"] = "ok"
+        novo["status"] = "parcial" if erros_pagina else "ok"
         novo["mantido"] = False
+        novo["erro"] = None
+        if erros_pagina:
+            lidas = int(novo.get("paginas_lidas") or 0)
+            novo["aviso"] = f"{lidas} de {novo.get('paginas_total') or lidas + erros_pagina} páginas do encarte lidas."
         caminho.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         return novo
     except Exception as erro:  # nunca derruba o restante da coleta

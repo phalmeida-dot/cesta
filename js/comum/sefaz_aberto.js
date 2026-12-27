@@ -4,6 +4,7 @@
 // Formato compacto: l = [[razão social, endereço], ...];
 // p = [[nome, gtin, [[índice da loja, preço em reais, data AAAA-MM-DD], ...]], ...].
 import { redeDe, bairroDe } from "./sefaz.js";
+import { eanValido } from "./regras.js";
 
 export async function carregarSefazAberto() {
   try {
@@ -27,8 +28,25 @@ function capitalizar(texto) {
 }
 
 function gtinChave(valor) {
-  const digitos = String(valor || "").replace(/\D/g, "").replace(/^0+/, "");
-  return digitos.length >= 7 ? digitos : "";
+  return eanValido(valor);
+}
+
+/**
+ * O mesmo código pode estar no catálogo em caixa e em unidade. A nota não diz qual é:
+ * vai para a embalagem de preço mais próximo, nunca para as duas.
+ */
+function alvoMaisProximo(alvos, preco) {
+  if (alvos.length === 1) return alvos[0];
+  let melhor = alvos[0];
+  let distancia = Infinity;
+  for (const alvo of alvos) {
+    for (const o of alvo.ofertas) {
+      if (o.sefaz || !(o.preco > 0)) continue;
+      const d = Math.abs(Math.log(preco / o.preco));
+      if (d < distancia) { distancia = d; melhor = alvo; }
+    }
+  }
+  return melhor;
 }
 
 function horasDesdeData(data, agora) {
@@ -104,12 +122,11 @@ export function aplicarSefazAberto(produtos, doc, agora = Date.now()) {
     const chave = gtinChave(gtin);
     const alvos = chave ? porGtin.get(chave) : null;
     if (alvos && alvos.length) {
-      for (const alvo of alvos) {
-        for (const oferta of lista) {
-          if (alvo.ofertas.some((o) => o.mercado === oferta.mercado && o.sefaz)) continue;
-          alvo.ofertas.push({ ...oferta });
-          anexadas += 1;
-        }
+      for (const oferta of lista) {
+        const alvo = alvoMaisProximo(alvos, oferta.preco);
+        if (alvo.ofertas.some((o) => o.mercado === oferta.mercado && o.sefaz)) continue;
+        alvo.ofertas.push({ ...oferta });
+        anexadas += 1;
       }
       return;
     }

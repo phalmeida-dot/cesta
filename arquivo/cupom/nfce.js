@@ -1,17 +1,4 @@
-const HOST = "sistemas.sefaz.am.gov.br";
-
-export function urlConsulta(entrada) {
-  let url;
-  try {
-    url = new URL(String(entrada || "").trim());
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" || url.hostname !== HOST) return null;
-  if (!url.pathname.toLowerCase().includes("consultarnfce.jsp")) return null;
-  if (!url.searchParams.get("p")) return null;
-  return url.toString();
-}
+export { urlConsulta } from "./url_nota.js";
 
 function decode(html) {
   return String(html || "")
@@ -103,7 +90,8 @@ export function analisarNfce(html) {
     return { ok: false, erro: "A SEFAZ não encontrou essa nota." };
   }
   const cnpj = (texto.match(/CNPJ[:\s]*(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})/i) || [])[1] || null;
-  const data = dataIso((texto.match(/emiss[ãa]o[^0-9]{0,40}(\d{2}\/\d{2}\/\d{4})/i) || [])[1] || texto);
+  const data = dataIso((texto.match(/emiss[ãa]o[^0-9]{0,40}(\d{2}\/\d{2}\/\d{4})/i) || [])[1]);
+  if (!data) return { ok: false, erro: "Não achei a data de emissão nessa página. A nota não foi guardada." };
   let estabelecimento = "";
   const antes = texto.split(/CNPJ/i)[0] || "";
   const candidatos = antes
@@ -125,8 +113,16 @@ export function analisarNfce(html) {
       erro: "Não achei itens nessa página. O leitor ainda não foi validado com um cupom real.",
     };
   }
+  // Soma dos itens tem de bater com o total impresso (tolerância de 1 centavo por item).
+  const total = centavos((texto.match(/(?:valor total|total a pagar|valor a pagar)[^0-9]{0,30}([\d.]*\d,\d{2})/i) || [])[1] ?? "x");
+  const desconto = centavos((texto.match(/descontos?[^0-9]{0,30}([\d.]*\d,\d{2})/i) || [])[1] ?? "x") || 0;
+  const soma = itens.reduce((s, item) => s + Math.round(item.preco * item.quantidade), 0);
+  if (total != null && Math.abs(soma - total) > itens.length && Math.abs(soma - desconto - total) > itens.length) {
+    return { ok: false, erro: "A soma dos itens lidos não bate com o total da nota. Nada foi guardado." };
+  }
   return {
     ok: true,
+    totalConferido: total != null,
     cnpj,
     data,
     estabelecimento: estabelecimento || "Mercado do cupom",

@@ -1,18 +1,18 @@
-const { test, expect } = require("@playwright/test");
+const { test, expect } = require("./base");
 
 // A v3 é montada em _site pelo scripts/montar_site.sh (índice pré-calculado).
 async function abrir(page) {
   const erros = [];
   page.on("pageerror", (e) => erros.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") erros.push(m.text()); });
-  await page.goto("/_site/index.html", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__cestaPronto === true, null, { timeout: 30000 });
   return erros;
 }
 
 test("v3.1: filtro por supermercado (rede e unidade) e volta para todos", async ({ page }) => {
   const erros = await abrir(page);
-  await expect(page.locator("#versao")).toHaveText("v3.1 · 25/12/2026");
+  await expect(page.locator("#versao")).toHaveText("v3.2 · 27/12/2026");
   await page.locator("#abrir-lojas").click();
   await expect(page.locator("#dlg-lojas .opcao-loja").first()).toBeVisible();
   await page.locator("#busca-loja").fill("db");

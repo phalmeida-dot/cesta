@@ -382,8 +382,18 @@ export function temIngredientesConfiaveis(ficha) {
   return Boolean(vista.ingredientes && vista.ingredientes.trim().length >= 10);
 }
 
-export function ehSeguroParaDieta(ficha, tipo) {
-  if (!temIngredientesConfiaveis(ficha)) return false;
+// Ingredientes que costumam trazer glúten ou leite mesmo sem a palavra no rótulo.
+const CITA = {
+  gluten: /gl[uú]ten|trigo|centeio|cevada|aveia|\bmalt|triticale|s[eê]mola|semolina|espelta|kamut|cuscuz|seitan|cerveja/i,
+  lactose: /leite|lactose|l[aá]cte|l[aá]ctic|milk|manteiga|\bsoro\b|\bcreme\b|\bnata\b|queijo|case[ií]n|lactoalbumina|lactoglobulina|whey|iogurte|requeij|ghee|coalho|parmes|mu[sçz]arela/i,
+};
+
+/**
+ * O rótulo cadastrado foi lido e não cita o ingrediente. NÃO quer dizer que o produto é
+ * livre dele: o cadastro é colaborativo e pode estar incompleto.
+ */
+export function rotuloNaoCita(ficha, tipo) {
+  if (!CITA[tipo] || !temIngredientesConfiaveis(ficha)) return false;
   return !temAlergeno(ficha, tipo);
 }
 
@@ -392,8 +402,8 @@ export function temAlergeno(ficha, tipo) {
   const vista = apresentar(ficha);
   const nomes = [...vista.alergenos, ...vista.tracos, ...vista.rotulo].map((item) => item.nome);
   const texto = `${nomes.join(" ")} ${vista.ingredientes}`.toLowerCase();
-  if (tipo === "gluten") return nomes.some((nome) => GLUTEN.has(nome)) || /gl[uú]ten|gluten/.test(texto);
-  if (tipo === "lactose") return nomes.includes("leite") || /leite|lactose|milk/.test(texto);
+  if (tipo === "gluten") return nomes.some((nome) => GLUTEN.has(nome)) || CITA.gluten.test(texto);
+  if (tipo === "lactose") return nomes.includes("leite") || CITA.lactose.test(texto);
   return false;
 }
 

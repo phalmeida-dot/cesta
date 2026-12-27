@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from .normalizar import centavos, fold, normalizar_ean, quantidade_json
+from .regras import mesma_versao
 
 _STOP = {
     "de", "da", "do", "das", "dos", "e", "em", "a", "o", "os", "as", "com",
@@ -73,15 +74,36 @@ def _nome_e_gramatura(tokens_a, tokens_b, *marcas: str) -> bool:
     return not extras or extras <= _tokens_marca(*marcas)
 
 
-def _pontuar(item: dict, grupo: dict) -> float | None:
-    si = assinatura(item)
+def _tokens_com_marca(nome: str, marca: str) -> set[str]:
+    """Palavras do nome mais as da marca, para nomes curtos como "Café Pilão"."""
+    return set(_tokens(nome, "")) | {t for t in _tokens_marca(marca) if t not in _STOP and len(t) > 1}
+
+
+def _so_troca(a: set[str], b: set[str]) -> bool:
+    """Verdadeiro quando cada nome tem uma palavra própria sem par no outro ("floral" x "marine")."""
+    so_a, so_b = a - b, b - a
+    if not so_a or not so_b:
+        return False
+    return not all(any(x.startswith(y) or y.startswith(x) for y in so_b) for x in so_a)
+
+
+def _pontuar(item: dict, grupo: dict, si: tuple) -> float | None:
     sg = grupo["sig"]
-    if si == sg:
-        return 1.0
     if si[1] != sg[1]:
         return None
     if si[0] and sg[0] and si[0] != sg[0]:
         return None
+    nome_item, nome_grupo = item.get("nome") or "", grupo["nome"]
+    # Integral, zero, sabor, linha: palavra que muda o produto só em um lado não junta.
+    if not mesma_versao(nome_item, nome_grupo):
+        return None
+    if si == sg:
+        return 1.0
+    if min(len(si[2]), len(sg[2])) < 2 and si[1] != (None, None):
+        com_a = _tokens_com_marca(nome_item, item.get("marca") or "")
+        com_b = _tokens_com_marca(nome_grupo, grupo["marca"])
+        if len(com_a) >= 2 and com_a == com_b:
+            return 0.97
     if _nome_e_gramatura(si[2], sg[2], si[0], sg[0]):
         return 0.97
     if si[0] != sg[0] or not si[2] or not sg[2]:
@@ -90,15 +112,18 @@ def _pontuar(item: dict, grupo: dict) -> float | None:
     if len(inter) < 2:
         return None
     ja = _jaccard(set(si[2]), set(sg[2]))
-    if ja < 0.74:
+    if ja < 0.74 or _so_troca(set(si[2]), set(sg[2])):
         return None
     return ja
 
 
 def _escolher_grupo(item: dict, grupos: list[dict]) -> dict | None:
     pontuados = []
+    si = assinatura(item)  # uma vez por item: repetir por grupo deixava a coleta lenta
     for grupo in grupos:
-        nota = _pontuar(item, grupo)
+        if grupo["sig"][1] != si[1]:
+            continue
+        nota = _pontuar(item, grupo, si)
         if nota is not None:
             pontuados.append((nota, grupo))
     if not pontuados:
@@ -166,7 +191,23 @@ def _id_semelhante(marca: str, quantidade, unidade, tokens: tuple[str, ...]) -> 
 
 
 def _novo_grupo(item: dict, ean: str | None) -> dict:
-    return {"ean": ean, "sig": assinatura(item), "membros": [item], "sufixo": ""}
+    return {
+        "ean": ean,
+        "sig": assinatura(item),
+        "nome": item.get("nome") or "",
+        "marca": item.get("marca") or "",
+        "membros": [item],
+        "sufixo": "",
+    }
+
+
+def _nomes_sem_relacao(item: dict, grupo: dict) -> bool:
+    """Mesmo código de barras e nenhuma palavra em comum: provável código repetido por engano."""
+    a = _tokens_com_marca(item.get("nome") or "", item.get("marca") or "")
+    b = _tokens_com_marca(grupo["nome"], grupo["marca"])
+    if not a or not b:
+        return False
+    return not any(x == y or (min(len(x), len(y)) >= 3 and (x.startswith(y) or y.startswith(x))) for x in a for y in b)
 
 
 def _chave_tamanho(item):
@@ -219,7 +260,12 @@ def _finalizar(grupo: dict) -> dict | None:
             continue
         mercado = membro["mercado"]
         atual = por_mercado.get(mercado)
-        if atual is None or preco < float(atual.get("preco") or 0):
+        # O preço visto mais recentemente vale; só no mesmo dia fica o menor.
+        if atual is None:
+            por_mercado[mercado] = membro
+            continue
+        dia, dia_atual = str(membro.get("coletado_em") or ""), str(atual.get("coletado_em") or "")
+        if dia > dia_atual or (dia == dia_atual and preco < float(atual.get("preco") or 0)):
             por_mercado[mercado] = membro
     if not por_mercado:
         return None
@@ -238,6 +284,10 @@ def _finalizar(grupo: dict) -> dict | None:
         }
         if lista_c > preco_c:
             oferta["lista"] = lista_c
+        if membro.get("sku"):
+            oferta["sku"] = str(membro["sku"])
+        if membro.get("coletado_em"):
+            oferta["coletado_em"] = str(membro["coletado_em"])[:10]
         ofertas.append(oferta)
 
     ean = grupo["ean"]
@@ -267,8 +317,12 @@ def _finalizar(grupo: dict) -> dict | None:
     return produto
 
 
-def agrupar(itens: list[dict]) -> list[dict]:
-    """Casa pelo EAN. Sem EAN, junta só o que tem marca, tamanho e nome compatíveis."""
+def agrupar(itens: list[dict], revisao: list | None = None) -> list[dict]:
+    """Casa pelo EAN. Sem EAN, junta só o que tem marca, tamanho e nome compatíveis.
+
+    `revisao` recebe os pares de mesmo código com nomes sem palavra em comum; eles
+    ficam em produtos separados.
+    """
     vivos = []
     for item in itens:
         if not item.get("disponivel"):
@@ -293,6 +347,11 @@ def agrupar(itens: list[dict]) -> list[dict]:
                 grupo = _novo_grupo(item, ean)
                 por_ean[ean] = grupo
                 grupos.append(grupo)
+            elif _nomes_sem_relacao(item, grupo):
+                if revisao is not None:
+                    revisao.append({"ean": ean, "nomes": [grupo["nome"], item.get("nome") or ""], "mercado": item.get("mercado")})
+                item["ean"] = None
+                sem_ean.append(item)
             else:
                 grupo["membros"].append(item)
         else:

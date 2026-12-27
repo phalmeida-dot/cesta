@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1e4636">
+  <meta name="theme-color" content="#0f7a45">
   <script>
     /* Tema antes da primeira pintura: escolha salva ou preferência do sistema. */
     (function () {
@@ -14,7 +14,7 @@
       }
       document.documentElement.setAttribute("data-tema", tema);
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", tema === "escuro" ? "#141a17" : "#1e4636");
+      if (meta) meta.setAttribute("content", tema === "escuro" ? "#0f1613" : "#0f7a45");
     })();
   </script>
   <meta name="description" content="Compare preços de supermercados de Manaus — Nova Era, Pátio Gourmet, Atacadão, Super Veneza e notas fiscais.">
@@ -34,7 +34,7 @@
     <div class="topo-linha">
       <div class="marca">
         <svg class="emblema" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="8" fill="#1e4636"/>
+          <rect width="32" height="32" rx="8" fill="#0f7a45"/>
           <path d="M11 13.2c0-3 10-3 10 0" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linecap="round"/>
           <path d="M9.2 13.4h13.6l-1.3 9a2 2 0 0 1-2 1.7H12.5a2 2 0 0 1-2-1.7l-1.3-9z" fill="none" stroke="#f4efe4" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M13 13.4v10.2M16 13.4v10.2M19 13.4v10.2" stroke="#f4efe4" stroke-width="1.15"/>
@@ -47,7 +47,7 @@
       <div class="topo-meta">
         <button type="button" id="atualizado" class="quando" aria-expanded="false" aria-controls="painel-status">Carregando…</button>
         <p id="idade-dados" class="idade-dados" hidden></p>
-        <p class="versao-app" title="Versão do aplicativo e data desta versão">v2.5 · 22/12/2026</p>
+        <p class="versao-app" title="Versão do aplicativo e data desta versão">v3.2 · 27/12/2026</p>
       </div>
       <div class="topo-acoes" role="group" aria-label="Ações do aplicativo">
         <a id="compartilhar-whatsapp" class="topo-acao topo-acao-zap" href="https://wa.me/?text=" target="_blank" rel="noopener noreferrer" aria-label="Compartilhar o Cesta no WhatsApp" title="Compartilhar no WhatsApp">
@@ -110,7 +110,7 @@
               </div>
             </div>
             <div id="filtros" class="filtros" aria-label="Opções de filtro"></div>
-            <p id="aviso-dieta" class="aviso-dieta" hidden>Mostra apenas produtos com lista de ingredientes confirmada e sem o alérgeno. Confira sempre o rótulo.</p>
+            <p id="aviso-dieta" class="aviso-dieta" hidden>Mostra produtos cujo rótulo cadastrado não cita o ingrediente. O cadastro é colaborativo e pode estar incompleto: isto não garante que o produto seja livre dele. Confira a embalagem.</p>
           </section>
 
           <div id="faixa-fonte" class="faixa-fonte" role="status" hidden></div>
@@ -157,7 +157,7 @@
 
   <footer class="rodape">
     <p>Os preços vêm do site de cada mercado ou de notas fiscais recentes e podem variar na gôndola.</p>
-    <p class="versao-app">Versão do app: v2.5 · 22/12/2026</p>
+    <p class="versao-app">App v3.2 · 27/12/2026</p>
   </footer>
 
   <nav class="barra" aria-label="Seções no celular">

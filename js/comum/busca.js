@@ -1,4 +1,4 @@
-import Fuse from "../vendor/fuse.min.js";
+import Fuse from "../../vendor/fuse.min.js";
 
 const PARADAS = new Set(["de", "da", "do", "das", "dos", "e", "em", "com", "para", "por", "tipo", "a", "o", "os", "as"]);
 

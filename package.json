@@ -1,5 +1,5 @@
 {
-  "name": "tmp-2cb99509b681c158",
+  "name": "cesta-precos",
   "version": "1.0.0",
   "private": true,
   "description": "Cesta — comparação de preços de supermercados de Manaus.",
@@ -8,16 +8,11 @@
     "test:unit": "python3 -m pytest -q && node --no-warnings --test tests/*.test.mjs",
     "test:e2e": "playwright test"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://origin.cursor.com/git/raphael-almeida-dev/tmp-2cb99509b681c158.git"
-  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "fuse.js": "^7.5.0",
-    "html5-qrcode": "^2.3.9"
+    "fuse.js": "^7.5.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

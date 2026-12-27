@@ -49,12 +49,12 @@ test("radar não acusa queda se o preço atual do catálogo mudou", () => {
   assert.equal(calcularQuedas(series, outro).some((x) => x.id === "caiu"), false);
 });
 
-test("série real publicada gera quedas coerentes", () => {
-  const doc = JSON.parse(readFileSync(new URL("../data/historico/series_mercados.json", import.meta.url), "utf8"));
-  const precos = JSON.parse(readFileSync(new URL("../data/precos.json", import.meta.url), "utf8"));
+test("série real do recorte de 21/12 gera quedas coerentes", () => {
+  const doc = JSON.parse(readFileSync(new URL("./fixtures/catalogo/historico/series_mercados.json", import.meta.url), "utf8"));
+  const precos = JSON.parse(readFileSync(new URL("./fixtures/catalogo/precos.json", import.meta.url), "utf8"));
   const mapa = new Map(precos.produtos.map((p) => [p.id, p]));
   const q = calcularQuedas(doc, mapa);
-  assert.ok(doc.dias.length >= 7);
+  assert.ok(doc.dias.length >= 5);
   assert.ok(q.length > 0);
   for (const x of q) {
     assert.ok(x.atual < x.anterior);

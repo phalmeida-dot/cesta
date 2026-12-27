@@ -3,6 +3,12 @@
 from collector.mesclar import Coleta, classificar, mesclar
 
 
+def _ean(i):
+    corpo = f"789000000{i:03d}"
+    soma = sum(int(c) * (3 if p % 2 else 1) for p, c in enumerate(corpo))
+    return corpo + str(-soma % 10)
+
+
 def _anterior():
     return {
         "versao": 1,
@@ -130,10 +136,10 @@ def test_documento_nao_inventa_mercado_sem_fonte():
 def test_coleta_parcial_preserva_itens_ausentes():
     antigos = [
         {
-            "id": f"ean:7890000000{i:03d}",
+            "id": f"ean:{_ean(i)}",
             "nome": f"Produto {i} 1kg",
             "marca": "Teste",
-            "ean": f"7890000000{i:03d}",
+            "ean": _ean(i),
             "quantidade": 1.0,
             "unidade": "kg",
             "ofertas": [{"fonte": "nova_era", "mercado": "nova_era", "preco": 1000 + i, "url": "https://ex", "sku": f"s{i}"}],
@@ -147,7 +153,7 @@ def test_coleta_parcial_preserva_itens_ausentes():
             "mercado": "nova_era",
             "nome": f"Produto {i} 1kg",
             "marca": "Teste",
-            "ean": f"7890000000{i:03d}",
+            "ean": _ean(i),
             "preco": 10.50,
             "lista": 10.50,
             "disponivel": True,

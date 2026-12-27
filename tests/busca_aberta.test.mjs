@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { buscar, criarIndice, fold } from "../js/busca.js";
-import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/sefaz.js";
-import { anexarAmazon } from "../js/amazon.js";
-import { aplicarSefazAberto } from "../js/sefaz_aberto.js";
-import { decodificarEntidades } from "../js/formato.js";
+import { buscar, criarIndice, fold } from "../js/comum/busca.js";
+import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/comum/sefaz.js";
+import { anexarAmazon } from "../js/comum/amazon.js";
+import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
+import { decodificarEntidades } from "../js/comum/formato.js";
 
-const ler = (nome) => JSON.parse(readFileSync(new URL(`../data/${nome}`, import.meta.url), "utf8"));
+const ler = (nome) => JSON.parse(readFileSync(new URL(`./fixtures/catalogo/${nome}`, import.meta.url), "utf8"));
 const doc = ler("precos.json");
 const sefaz = ler("buscapreco.json");
 const amazon = ler("amazon.json");
@@ -72,9 +72,9 @@ test("pequeno erro de digitação continua encontrando", () => {
   assert.ok(nomes("papel higienico").length > 10);
 });
 
-test("dados abertos da SEFAZ ampliam o catálogo", () => {
-  assert.ok(extra.produtosNovos > 20000, `novos: ${extra.produtosNovos}`);
-  assert.ok(extra.anexadas > 1000, `anexadas: ${extra.anexadas}`);
+test("dados abertos da SEFAZ ampliam o recorte do catálogo", () => {
+  assert.ok(extra.produtosNovos > 200, `novos: ${extra.produtosNovos}`);
+  assert.ok(extra.anexadas > 5, `anexadas: ${extra.anexadas}`);
   assert.ok(nomes("queijo mussarela").length > 5);
   assert.ok(todas("mussarela", nomes("mussarela")).length > 5);
 });

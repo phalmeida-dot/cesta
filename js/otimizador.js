@@ -108,8 +108,8 @@ function pares(lista, porId, mercados, semOnline) {
         }
         cobertos.push(item.id);
         const linha = { id: item.id, nome: item.nome, qtd: item.qtd };
-        if (oa && (!ob || oa.preco <= ob.preco)) itensA.push({ ...linha, preco: oa.preco, subtotal: oa.preco * item.qtd });
-        else itensB.push({ ...linha, preco: ob.preco, subtotal: ob.preco * item.qtd });
+        if (oa && (!ob || oa.preco <= ob.preco)) itensA.push({ ...linha, preco: oa.preco, subtotal: oa.preco * item.qtd, oferta: oa });
+        else itensB.push({ ...linha, preco: ob.preco, subtotal: ob.preco * item.qtd, oferta: ob });
         total += (oa && (!ob || oa.preco <= ob.preco) ? oa.preco : ob.preco) * item.qtd;
       }
       if (!itensA.length || !itensB.length) continue;

@@ -1,4 +1,4 @@
-import { fold, medidaDaConsulta } from "./busca.js";
+import { fold, medidaDaConsulta } from "../../js/comum/busca.js";
 import { rotuloPago } from "./nfce.js";
 
 const CHAVE = "cesta.cupons.v1";
@@ -16,15 +16,25 @@ export function lerCupons() {
 }
 
 export function lerProxy() {
-  return localStorage.getItem(CHAVE_PROXY) || "";
+  try {
+    return localStorage.getItem(CHAVE_PROXY) || "";
+  } catch {
+    return "";
+  }
 }
 
 export function salvarProxy(url) {
   const texto = String(url || "").trim();
-  if (texto) localStorage.setItem(CHAVE_PROXY, texto);
-  else localStorage.removeItem(CHAVE_PROXY);
+  try {
+    if (texto) localStorage.setItem(CHAVE_PROXY, texto);
+    else localStorage.removeItem(CHAVE_PROXY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
+/** Lista guardada, ou null quando o aparelho não deixa gravar (memória cheia ou bloqueada). */
 export function gravarCupom(nota, url) {
   const cupons = lerCupons().filter((cupom) => cupom.url !== url);
   cupons.unshift({
@@ -35,7 +45,11 @@ export function gravarCupom(nota, url) {
     estabelecimento: nota.estabelecimento,
     itens: nota.itens,
   });
-  localStorage.setItem(CHAVE, JSON.stringify(cupons.slice(0, 30)));
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(cupons.slice(0, 30)));
+  } catch {
+    return null;
+  }
   return cupons;
 }
 

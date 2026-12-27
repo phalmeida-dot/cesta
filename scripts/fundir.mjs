@@ -2,14 +2,14 @@
 // Roda em Node no build do GitHub Pages. Reaproveita os módulos puros de js/.
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { decodificarEntidades } from "../js/formato.js";
-import { separarAssai, anexarAssai, mercadosAssaiComOferta, ehOfertaAssai } from "../js/assai.js";
-import { criarDicionario, separarPalavrasColadas } from "../js/palavras_coladas.js";
-import { prepararNotas, anexarOfertas, avulsosDasNotas } from "../js/sefaz.js";
-import { anexarAmazon, amazonDisponivel } from "../js/amazon.js";
-import { aplicarSefazAberto } from "../js/sefaz_aberto.js";
-import { deduplicarProdutos } from "../js/dedup.js";
-import { criarIdentidadeLojas, deduplicarFiliais } from "../js/filiais.js";
+import { decodificarEntidades } from "../js/comum/formato.js";
+import { separarAssai, anexarAssai, mercadosAssaiComOferta, ehOfertaAssai } from "../js/comum/assai.js";
+import { criarDicionario, separarPalavrasColadas } from "../js/comum/palavras_coladas.js";
+import { prepararNotas, anexarOfertas, avulsosDasNotas } from "../js/comum/sefaz.js";
+import { anexarAmazon, amazonDisponivel } from "../js/comum/amazon.js";
+import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
+import { deduplicarProdutos } from "../js/comum/dedup.js";
+import { criarIdentidadeLojas, deduplicarFiliais } from "../js/comum/filiais.js";
 
 export function lerJson(dir, nome, obrigatorio = false) {
   const p = join(dir, nome);
@@ -30,7 +30,15 @@ export function lerJson(dir, nome, obrigatorio = false) {
 export function fundir(dir, agora = Date.now(), { estrito = false } = {}) {
   const doc = lerJson(dir, "precos.json", estrito) || { produtos: [], mercados: [] };
   if (Array.isArray(doc.partes) && doc.partes.length) {
-    doc.produtos = doc.partes.flatMap((n) => lerJson(join(dir, "partes"), n) || []);
+    doc.produtos = doc.partes.flatMap((n) => {
+      // Parte que falta ou está quebrada para o build: um pedaço do catálogo não some em silêncio.
+      const parte = lerJson(join(dir, "partes"), n, true);
+      if (!Array.isArray(parte)) throw new Error("partes/" + n + " inválida: esperava uma lista de produtos");
+      return parte;
+    });
+    if (Number.isFinite(doc.total_produtos) && doc.total_produtos !== doc.produtos.length) {
+      throw new Error(`catálogo dividido incompleto: ${doc.produtos.length} de ${doc.total_produtos} produtos`);
+    }
   }
   doc.produtos = doc.produtos || [];
   for (const p of doc.produtos) {

@@ -50,6 +50,8 @@ def executar(argv=None) -> int:
     args = parser.parse_args(argv)
 
     caminho = Path(args.saida)
+    if args.max_itens and caminho.resolve() == Path("data/precos.json").resolve():
+        parser.error("--max-itens é só para teste: informe --saida com um caminho temporário")
     anterior = carregar(caminho)
     cliente = Cliente(pausa=args.pausa, tentativas=args.tentativas)
     escolhidas = set(args.fonte)
@@ -70,6 +72,9 @@ def executar(argv=None) -> int:
 
             coleta = Coleta(fonte.id, "falhou", [], erro=str(erro)[:500])
         coleta = classificar(coleta)
+        if args.max_itens and coleta.status == "ok":
+            coleta.status = "parcial"
+            coleta.aviso = f"Coleta de teste limitada a {args.max_itens} itens."
         coleta.duracao_s = round((datetime.now(FUSO) - inicio).total_seconds(), 1)
         _amostra(coleta)
         coletas.append(coleta)
@@ -89,7 +94,7 @@ def executar(argv=None) -> int:
     try:
         from .quedas import gerar as gerar_quedas
 
-        gerar_quedas(caminho.parent.parent)
+        gerar_quedas(caminho.parent.parent, catalogo=caminho)
     except Exception as erro:  # o radar nunca derruba a coleta
         print(f"  [quedas] falhou: {erro}", flush=True)
     from .composicao import atualizar as atualizar_composicao

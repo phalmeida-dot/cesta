@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { horasDaNota, resultadosConfiaveis } from "../js/sefaz.js";
-import { ofertasAmazonCompativeis } from "../js/amazon.js";
+import { horasDaNota, resultadosConfiaveis } from "../js/comum/sefaz.js";
+import { ofertasAmazonCompativeis } from "../js/comum/amazon.js";
 import { quedaPercentual } from "../js/historico.js";
 
 test("idade da nota fiscal", () => {

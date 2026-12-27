@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { linkMapsEndereco } from "../js/sefaz.js";
+import { linkMapsEndereco } from "../js/comum/sefaz.js";
 import { temCoordenada, haversineKm, formatarDistancia } from "../js/lojas.js";
 
 test("resultado SEFAZ sem coordenada usa busca do Maps pelo endereço", () => {

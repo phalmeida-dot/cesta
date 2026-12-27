@@ -75,6 +75,9 @@ def item_woo(produto: dict, hoje: date | None = None) -> dict | None:
     }
 
 
+LIMITE_PAGINAS = 100
+
+
 class Veneza(Fonte):
     id = "veneza"
 
@@ -83,6 +86,7 @@ class Veneza(Fonte):
         pagina = 1
         itens = []
         vistos = set()
+        sem_total = False
         while True:
             resposta = cliente.get(
                 f"{HOST}{CAMINHO}",
@@ -103,9 +107,20 @@ class Veneza(Fonte):
                 itens.append(item)
                 if max_itens and len(itens) >= max_itens:
                     return Coleta(self.id, "ok", itens)
-            total_paginas = int(resposta.headers.get("X-WP-TotalPages") or pagina)
+            try:
+                total_paginas = int(resposta.headers.get("X-WP-TotalPages") or 0)
+            except ValueError:
+                total_paginas = 0
+            if not total_paginas:
+                # Sem o total, segue até vir uma página incompleta.
+                sem_total = sem_total or len(lote) >= 100
+                total_paginas = pagina + 1 if len(lote) >= 100 and pagina < LIMITE_PAGINAS else pagina
             print(f"  página {pagina}/{total_paginas}: {len(itens)} itens válidos", flush=True)
             if pagina >= total_paginas:
                 break
             pagina += 1
+        if sem_total:
+            return Coleta(
+                self.id, "parcial", itens, aviso=f"O site não informou o total de páginas; {pagina} lida(s)."
+            )
         return Coleta(self.id, "ok", itens)

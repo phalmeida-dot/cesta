@@ -11,6 +11,8 @@ import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
+from .regras import codigo_interno, digito_confere
+
 
 @dataclass(frozen=True)
 class Medida:
@@ -190,12 +192,13 @@ def preco_por_base(preco, medida: Medida | None) -> float | None:
 
 
 def normalizar_ean(ean) -> str | None:
+    """Só devolve código com dígito verificador correto e que não seja interno da loja."""
     if ean is None:
         return None
     digitos = re.sub(r"\D", "", str(ean).strip())
     if len(digitos) not in {8, 12, 13, 14}:
         return None
-    if set(digitos) == {"0"}:
+    if codigo_interno(digitos) or not digito_confere(digitos):
         return None
     return digitos
 
