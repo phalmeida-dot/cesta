@@ -1,8 +1,9 @@
 name: Coleta diária
 
 # 09:17 UTC = 05:17 em Manaus (UTC−4), fora da hora cheia para reduzir atraso do cron.
-# A coleta leva cerca de 40 min. Se alguma fonte falhar ou vier parcial, o job registra
-# aviso claro e abre/atualiza issue de alerta sem perder o catálogo anterior.
+# Ordem: coletar, montar, testar, gravar, publicar. Se a montagem ou um teste falhar, nada é
+# gravado nem publicado e o catálogo recusado fica anexado à execução para exame.
+# Cada fonte com problema tem um alerta só, atualizado a cada dia e fechado quando ela volta.
 on:
   schedule:
     - cron: "17 9 * * *"
@@ -31,39 +32,32 @@ jobs:
         run: pip install -r requirements.txt
       - name: Coletar catálogo
         run: python -m collector
-      - name: Verificar saúde da coleta
-        id: saude
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Montar o site (v3 com índice pré-calculado)
+        id: montar
+        run: bash scripts/montar_site.sh
+      - name: Testar
+        id: testar
         run: |
-          python3 - <<'PY'
-          import json, os
-          doc = json.load(open("data/precos.json", encoding="utf-8"))
-          fontes = doc.get("fontes") or {}
-          problemas = []
-          for nome, meta in fontes.items():
-              st = meta.get("status")
-              if st != "ok":
-                  problemas.append(f"- **{nome}**: status `{st}` — {meta.get('erro') or meta.get('aviso') or 'sem detalhe'}")
-          out = os.environ.get("GITHUB_OUTPUT")
-          if out:
-              with open(out, "a", encoding="utf-8") as f:
-                  f.write(f"tem_problema={'true' if problemas else 'false'}\n")
-          if problemas:
-              print("::warning::Fontes com problema na coleta:")
-              for p in problemas:
-                  print(p)
-              with open("alerta_coleta.md", "w", encoding="utf-8") as f:
-                  f.write("A coleta diária detectou problemas em uma ou mais fontes:\n\n" + "\n".join(problemas) + "\n")
-          else:
-              print("Todas as fontes responderam com status ok.")
-          PY
-      - name: Registrar alerta de fonte com problema
-        if: steps.saude.outputs.tem_problema == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh issue create --title "Alerta de coleta do Cesta ($(date -u +%Y-%m-%d))" --body-file alerta_coleta.md || true
-          rm -f alerta_coleta.md
-      - name: Commit do catálogo
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:unit
+          npx playwright test --project=mobile --project=desktop
+      - name: Guardar o catálogo recusado
+        if: failure() && (steps.montar.outcome == 'failure' || steps.testar.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogo-recusado
+          path: |
+            data/precos.json
+            data/partes
+            data/assai.json
+            data/historico/series_mercados.json
+          retention-days: 7
+      - name: Gravar o catálogo
+        id: gravar
         run: |
           git config user.name "cesta-coleta"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -107,14 +101,18 @@ jobs:
             done
             test "$ok" = 1
           fi
-      - uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-      - name: Montar o site (v3 com índice pré-calculado)
+      # O envio pode ter trazido arquivos de outra rotina: o que vai ao ar é o que ficou no repositório.
+      - name: Montar de novo com o que foi gravado
         run: bash scripts/montar_site.sh
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+      - name: Alertas por fonte
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ETAPA: ${{ job.status != 'success' && (steps.montar.outcome == 'failure' && 'a montagem recusou o catálogo' || steps.testar.outcome == 'failure' && 'um teste falhou' || steps.gravar.outcome == 'failure' && 'não foi possível gravar' || 'a execução parou antes do fim') || '' }}
+        run: python3 scripts/alertas_coleta.py --falhou "$ETAPA"
 
   publicar:
     needs: coletar
