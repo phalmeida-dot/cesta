@@ -7,7 +7,6 @@ import { TEXTO_PRAZO } from "../js/comum/regras.js";
 import { melhorDaFilial } from "../js/comum/filiais.js";
 import { anexarOfertas, avulsosDasNotas, prepararNotas } from "../js/comum/sefaz.js";
 import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
-import { produtosParaConta } from "../js/idade_preco.js";
 import { montarDados, montarFontes } from "../js/v3/dados.js";
 import { buscar, criarBusca, ondeComprar, precosDaLista, soPrecosValidos } from "../js/v3/nucleo.js";
 
@@ -59,11 +58,6 @@ test("busca: nota semanal no prazo conta como preço recente", () => {
   assert.deepEqual(buscar(produtos, criarBusca(produtos), "arroz", { dias, semanais: [1], hoje: HOJE }), [1, 0]);
 });
 
-test("clássica: os mesmos dois prazos", () => {
-  const conta = produtosParaConta(new Map([["x", { id: "x", ofertas: ofertas() }]]), {}, HOJE);
-  assert.deepEqual(conta.get("x").ofertas.map((o) => o.mercado), ["n1", "s1"]);
-});
-
 test("os dados abertos chegam marcados e a busca diária da SEFAZ continua com 10 dias", () => {
   const aberto = aplicarSefazAberto([], { l: [["MERCADO X", "RUA A, NRO 1, CENTRO, MANAUS-AM"]], p: [["ARROZ 5KG", "7893500024682", [[0, 20, "2026-12-20"]]]] });
   assert.equal(aberto.novos[0].ofertas[0].aberto, true);
@@ -71,7 +65,7 @@ test("os dados abertos chegam marcados e a busca diária da SEFAZ continua com 1
   anexarOfertas([], prep.mercados);
   const [diaria] = avulsosDasNotas(prep.mercados)[0].ofertas;
   assert.equal(diaria.data_nota, "2026-12-20");
-  const conta = (dia) => produtosParaConta(new Map([["x", { ofertas: [diaria] }]]), {}, dia).get("x").ofertas.length;
+  const conta = (hoje) => soPrecosValidos([["Arroz", "", 5, "kg", "", [0, 2000, 0]]], { dias: [diaria.data_nota], hoje })[0][5].length / 3;
   assert.deepEqual([conta("2026-12-30"), conta("2026-12-31")], [1, 0]);
 });
 
@@ -86,7 +80,7 @@ test("mesma loja nas duas fontes da SEFAZ: no prazo, depois a mais nova, depois 
 
 test("nenhuma tela cita só os 10 dias, e a fonte semanal vai marcada", () => {
   assert.equal(TEXTO_PRAZO, "10 dias (21 nas notas semanais da SEFAZ)");
-  for (const f of ["js/v3/app.js", "js/app.js", "index.html", "classico.html"]) {
+  for (const f of ["js/v3/app.js", "js/v3/telas.js", "js/v3/ficha.js", "index.html"]) {
     assert.doesNotMatch(readFileSync(new URL("../" + f, import.meta.url), "utf8"), /IDADE_MAXIMA_DIAS|\b10 dias/, f);
   }
   const fontes = montarFontes({ doc: { mercados: [{ nome: "S", coleta: {} }] }, aberto: { gerado_em: "2026-12-22T08:40:00-04:00", p: [["A", "", [[0, 1, "2026-12-20"]]]] } });

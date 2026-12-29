@@ -10,9 +10,11 @@ export function fold(texto) {
 }
 
 export function medidaDaConsulta(consulta) {
-  const achado = consulta.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/);
+  // "1953 kg" é nome de linha, não peso; "1.350ml" usa ponto de milhar.
+  const achado = [...consulta.matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/g)].find((m) => !(/^(kg|l)$/.test(m[2]) && /^\d{3,}$/.test(m[1])));
   if (!achado) return null;
-  let quantidade = Number(achado[1].replace(",", "."));
+  const milhar = /^\d{1,2}[.,]\d{3}$/.test(achado[1]) && /^(g|ml)$/.test(achado[2]);
+  let quantidade = Number(milhar ? achado[1].replace(/[.,]/, "") : achado[1].replace(",", "."));
   let unidade = achado[2];
   if (unidade === "g") {
     quantidade /= 1000;

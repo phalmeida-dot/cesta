@@ -1,9 +1,18 @@
 // Cesta v3 — funções puras compartilhadas entre o app e o build (busca, medidas, lista).
 import { IDADE_MAXIMA_DIAS, IDADE_MAXIMA_SEMANAL_DIAS, limiteDeIdade, TEXTO_PRAZO, eanValido, palavrasDistintivas, palavrasDoNome, versoes } from "../comum/regras.js";
+import { lerMedida } from "../comum/medida.js";
 
 export { IDADE_MAXIMA_DIAS, limiteDeIdade, TEXTO_PRAZO };
 /** Formato do índice. O worker recusa outra versão em vez de ler errado. */
-export const VERSAO_INDICE = 4;
+export const VERSAO_INDICE = 5;
+
+/** Detalhes dos produtos em fatias: a mesma conta na montagem e no app diz em qual arquivo está cada um. */
+export const FATIAS = 64;
+export function fatiaDaChave(k) {
+  let h = 0;
+  for (let i = 0; i < k.length; i += 1) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+  return h % FATIAS;
+}
 
 export function fold(texto) {
   return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -46,9 +55,16 @@ export function rotuloMedida(qtd, un) {
   return qtd + " un";
 }
 
+/** Medida para mostrar ao lado do nome: "500 g · 12 un", "vendido por kg, peça de cerca de 3,5 kg". */
+export function textoMedida(qtd, un, extra = null) {
+  if (extra?.g) return "vendido por " + (un === "l" ? "litro" : "kg") + (extra.g > 1 ? ", peça de cerca de " + String(+Number(extra.g).toFixed(1)).replace(".", ",") + " kg" : "");
+  return [rotuloMedida(qtd, un), extra?.c ? extra.c + " un" : ""].filter(Boolean).join(" · ");
+}
+
 /** Preço por kg, por litro ou por unidade (só quando a embalagem tem mais de 1 unidade ou peso/volume). */
-export function precoPorBase(centavos, qtd, un) {
-  if (!(qtd > 0) || !un) return "";
+export function precoPorBase(centavos, qtd, un, extra = null) {
+  if (!(qtd > 0) || !un || extra?.i) return ""; // medida em dúvida: sem preço por kg
+  if (extra?.g) return un === "l" ? "o litro" : "o kg";
   if (un === "un" && qtd <= 1) return "";
   if ((un === "kg" || un === "l") && Math.abs(qtd - 1) < 1e-9) return "";
   const v = centavos / qtd;
@@ -166,7 +182,8 @@ export function buscar(produtos, textos, consulta, { limite = 200, dias = [], se
     if (!ok) continue;
     const p = produtos[i];
     const f = p[5];
-    const qtd = p[2] > 0 ? p[2] : 1;
+    // "Caixa com 70" sem confirmação conta pelo tamanho de um: nunca sobe por um total que pode não existir.
+    const qtd = p[2] > 0 ? p[2] / (p[7]?.x || 1) : 1;
     let menor = Number.MAX_SAFE_INTEGER; // sem preço válido: vai para o fim
     for (let k = 1; k < f.length; k += 3) if (f[k] < menor) menor = f[k];
     const primeira = txt.startsWith(pads[0][0]) || pads[0].some((v) => txt.startsWith(v)) ? 1 : 0;
@@ -226,7 +243,7 @@ export function voceQuisDizer(consulta, vocab) {
 }
 
 const juntar = (conjunto) => [...conjunto].sort().join(" ");
-const mesmaMedida = (p, q) => q[3] === p[3] && q[2] > 0 && Math.abs(q[2] / p[2] - 1) <= 0.02;
+const mesmaMedida = (p, q) => q[3] === p[3] && q[2] > 0 && (p[7]?.c || 0) === (q[7]?.c || 0) && Math.abs(q[2] / p[2] - 1) <= 0.02;
 
 /**
  * Produtos equivalentes para a lista: mesma medida (±2%) e as mesmas palavras que identificam
@@ -253,6 +270,10 @@ export function equivalentes(produtos, textos, idx, max = 40) {
   return out;
 }
 
+/** Produto para animal. "Garrafa PET" não conta. */
+const PARA_ANIMAL = /\b(caes|cao|cachorros?|gat[oa]s?|racao|racoes|pet ?shop|pet food)\b/;
+const paraAnimal = (p) => PARA_ANIMAL.test(fold(p[0] + " " + (p[1] || "")));
+
 /**
  * Produto parecido (não igual) da mesma versão e medida, com preço menor. Nunca entra na conta:
  * serve para a pessoa decidir a troca. precoAtual em centavos; validos = produtos só com preços válidos.
@@ -277,6 +298,7 @@ export function parecidoMaisBarato(validos, textos, lojas, idx, idxs, precoAtual
     }
     if (!menor || menor.preco >= precoAtual || (melhor && menor.preco >= melhor.preco)) continue;
     // Abaixo da metade costuma ser erro de cadastro ou outra embalagem.
+    if (paraAnimal(p) !== paraAnimal(q)) continue; // "Arroz para Cães" não substitui arroz
     if (menor.preco < precoAtual * 0.5 || versoes(p[0]) !== versoes(q[0])) continue;
     const outras = palavrasDistintivas(q[0]);
     if (proprias.length && proprias.filter((t) => outras.has(t)).length < proprias.length / 2) continue;
@@ -289,6 +311,8 @@ export function parecidoMaisBarato(validos, textos, lojas, idx, idxs, precoAtual
  * Onde comprar a lista. itens: [{ idx, idxs, qtd }]; lojas: tabela l do índice.
  * Lojas online ficam fora. Devolve { linhas, separado, unica, par, semPreco, total }:
  * linhas[i] diz qual produto, loja, preço e dia entraram na conta, então a soma fecha com o total.
+ * Cada compra é em uma loja só: `unica` e `par` nunca somam unidades. `grupo` dá a rede da loja,
+ * para o par ser de duas redes diferentes.
  */
 export function ondeComprar(produtos, lojas, itens, { incluirOnline = false, grupo = (li) => li } = {}) {
   const porLoja = new Map();
@@ -301,10 +325,9 @@ export function ondeComprar(produtos, lojas, itens, { incluirOnline = false, gru
       for (let k = 0; k < f.length; k += 3) {
         const o = { idx: it.idx, pi, loja: f[k], preco: f[k + 1], dia: f[k + 2] };
         if (!incluirOnline && lojas[o.loja]?.[2] === "online") continue;
-        const g = grupo(o.loja);
-        if (!porLoja.has(g)) porLoja.set(g, new Map());
-        const antes = porLoja.get(g).get(pos);
-        if (!antes || o.preco < antes.preco) porLoja.get(g).set(pos, o);
+        if (!porLoja.has(o.loja)) porLoja.set(o.loja, new Map());
+        const antes = porLoja.get(o.loja).get(pos);
+        if (!antes || o.preco < antes.preco) porLoja.get(o.loja).set(pos, o);
         if (!melhor || o.preco < melhor.preco) melhor = o;
       }
     }
@@ -315,9 +338,8 @@ export function ondeComprar(produtos, lojas, itens, { incluirOnline = false, gru
   const unica = [];
   for (const [loja, precos] of porLoja) {
     let total = 0;
-    const filiais = new Set();
-    for (const [pos, o] of precos) { total += o.preco * itens[pos].qtd; filiais.add(o.loja); }
-    unica.push({ loja, total, cobertos: precos.size, filiais: [...filiais] });
+    for (const [pos, o] of precos) total += o.preco * itens[pos].qtd;
+    unica.push({ loja, total, cobertos: precos.size });
   }
   unica.sort((a, b) => b.cobertos - a.cobertos || a.total - b.total);
   // Melhor par: entre as 60 lojas com mais itens.
@@ -325,6 +347,7 @@ export function ondeComprar(produtos, lojas, itens, { incluirOnline = false, gru
   let par = null;
   for (let a = 0; a < cand.length; a += 1) {
     for (let b = a + 1; b < cand.length; b += 1) {
+      if (grupo(cand[a].loja) === grupo(cand[b].loja)) continue;
       const pa = porLoja.get(cand[a].loja);
       const pb = porLoja.get(cand[b].loja);
       let total = 0, cobertos = 0, usaA = 0, usaB = 0;
@@ -345,10 +368,23 @@ export function ondeComprar(produtos, lojas, itens, { incluirOnline = false, gru
       if (!x && !y) return { idx: it.idx, loja: null };
       const deA = !y || (x && x.preco <= y.preco);
       const o = deA ? x : y;
-      return { idx: it.idx, pi: o.pi, grupo: deA ? par.a : par.b, preco: o.preco, filial: o.loja, dia: o.dia, qtd: it.qtd };
+      return { idx: it.idx, pi: o.pi, preco: o.preco, loja: o.loja, dia: o.dia, qtd: it.qtd };
     });
   }
   return { linhas, unica, par, separado, semPreco, total: itens.length };
+}
+
+/** O sufixo antigo é a medida atual multiplicada por um número do nome ("51", "12 unidades") ou o peso da peça? */
+function medidaAntiga(sufixo, p, nomeSalvo) {
+  const m = String(sufixo).match(/^([\d.]+)(kg|l|un)/);
+  if (!m || !(p[2] > 0)) return false;
+  const q = Number(m[1]);
+  if (p[7]?.g) return m[2] === "kg" && (q === p[7].g || q > 1);
+  if (m[2] !== p[3] && m[2] !== "un" && p[3] !== "un") return Math.abs(q / p[2] - 1) < 0.01; // leite em pó "300ml" e "300g": o mesmo pacote
+  if (m[2] !== p[3]) return Boolean(p[3] === "un" && p[2] > 1); // copo e saco de lixo: antes em litros, agora em unidades
+  const vezes = q / p[2];
+  const n = Math.round(vezes);
+  return n > 1 && Math.abs(vezes / n - 1) < 0.01 && new RegExp("(?<!\\d)" + n + "(?!\\d)").test(fold(p[0]) + (Math.abs((lerMedida(nomeSalvo)?.qtd || 0) / p[2] - 1) < 0.02 ? " " + nomeSalvo : ""));
 }
 
 /**
@@ -364,6 +400,13 @@ export function resolverItem(item, produtos, { porChave, porEan, porNome }) {
     const certos = m[2] ? todos.filter((i) => sufixoMedida(produtos[i][2], produtos[i][3]) === m[2]) : todos;
     if (certos.length === 1) return { idx: certos[0] };
     if (certos.length > 1) return { opcoes: certos };
+    // Chave de antes da v3.3, com a medida errada ("ean:…:49.215l"): vale quando a medida antiga se
+    // explica pela atual. Se não, a pessoa escolhe; o app não troca caixa por unidade em silêncio.
+    if (m[2] && todos.length) {
+      const nomeSalvo = fold(item?.nome || "").trim();
+      const mesmo = todos.filter((i) => (nomeSalvo && fold(produtos[i][0]).trim() === nomeSalvo) || medidaAntiga(m[2], produtos[i], nomeSalvo));
+      return mesmo.length === 1 ? { idx: mesmo[0] } : { opcoes: mesmo.length ? mesmo : todos };
+    }
   }
   // Código que saiu do catálogo ou item sem código: procura pelo nome guardado.
   const nome = fold(item?.nome || (k.startsWith("nome:") ? k.slice(5) : "")).trim();
@@ -472,14 +515,33 @@ function ofertasDaLinha(p) {
  * Busca com filtro de supermercado. Sem consulta e com filtro: produtos disponíveis
  * no supermercado (mais presentes em Manaus primeiro). `precos` ordena só pelos preços válidos. Cada item traz:
  * ofertas (todas), noFiltro (a mais barata no filtro), menorFora (a menor fora do filtro, física).
+ * `aceita(i)` deixa passar só parte dos produtos; `ordem`: "" (relevância), "preco", "base" ou "perto"
+ * (`distancia(li)` em km).
  */
-export function buscarComFiltro(produtos, textos, consulta, lojas, filtro, chaveRedeDe, { limite = 400, dias = [], semanais = [], hoje = "", precos = produtos } = {}) {
+export function buscarComFiltro(produtos, textos, consulta, lojas, filtro, chaveRedeDe, { limite = 400, dias = [], semanais = [], hoje = "", precos = produtos, aceita = null, ordem = "", distancia = () => null } = {}) {
   const q = String(consulta || "").trim();
   let idxs;
   if (q) idxs = buscar(precos, textos, q, { limite: 20000, dias, semanais, hoje });
   else {
     idxs = produtos.map((_, i) => i);
     idxs.sort((a, b) => precos[b][5].length - precos[a][5].length || a - b);
+  }
+  if (aceita) idxs = idxs.filter(aceita);
+  if (ordem) {
+    // O menor valor entre as ofertas que contam: as do supermercado escolhido, se houver um, e nunca as online.
+    const menor = (i) => {
+      const p = precos[i];
+      let v = Infinity;
+      for (let k = 0; k < p[5].length; k += 3) {
+        const li = p[5][k];
+        if (lojas[li]?.[2] === "online" || !lojaNoFiltro(li, lojas, filtro, chaveRedeDe)) continue;
+        const o = ordem === "perto" ? distancia(li) ?? Infinity : p[5][k + 1];
+        if (o < v) v = o;
+      }
+      if (ordem !== "base") return v;
+      return p[2] > 0 && p[3] && !p[7]?.i ? v / (p[7]?.g ? 1 : p[2] / (p[7]?.x || 1)) : Infinity;
+    };
+    idxs = idxs.map((i, pos) => [menor(i), pos, i]).sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0])).map((v) => v[2]);
   }
   if (!filtro) return { total: idxs.length, idxs: idxs.slice(0, limite) };
   const saida = [];
@@ -515,15 +577,14 @@ function medianaDe(valores) {
 }
 
 /**
- * Preços de cada item da lista por unidade e por rede (menor preço entre equivalentes).
- * itens: [{ idx, idxs, qtd }]. Devolve também a mediana de Manaus e o menor preço de cada item.
+ * Preços de cada item da lista por loja e por rede (menor preço entre equivalentes).
+ * itens: [{ idx, idxs, qtd }]. Uma compra acontece em uma loja só: `porRede` traz os preços da melhor
+ * loja de cada rede, nunca a soma de várias. `redes` diz qual é ela e em quantas lojas da rede há preço.
+ * Devolve também a mediana de Manaus e o menor preço de cada item.
  */
 export function precosDaLista(produtos, lojas, itens, chaveRedeDe) {
   const porUnidade = new Map();
-  const porRede = new Map();
   const info = [];
-  const porItemUnidade = [];
-  const porItemRede = [];
   itens.forEach((it, pos) => {
     const idxs = it.idxs && it.idxs.length ? it.idxs : [it.idx];
     const u = new Map();
@@ -537,53 +598,72 @@ export function precosDaLista(produtos, lojas, itens, chaveRedeDe) {
         todos.push(o[1]);
       }
     }
-    const r = new Map();
     for (const [li, [preco, pi, dia]] of u) {
-      const ch = chaveRedeDe(li);
-      const antes = r.get(ch);
-      if (!antes || preco < antes[0]) r.set(ch, [preco, li, pi, dia]);
       if (!porUnidade.has(li)) porUnidade.set(li, new Map());
       porUnidade.get(li).set(pos, [preco, li, pi, dia]);
     }
-    for (const [ch, v] of r) {
-      if (!porRede.has(ch)) porRede.set(ch, new Map());
-      porRede.get(ch).set(pos, v);
-    }
-    porItemUnidade.push(u);
-    porItemRede.push(r);
     const mediana = medianaDe(todos);
     const menor = todos.length ? Math.min(...todos) : null;
     let menorLoja = null, menorDia = null;
     if (menor != null) for (const [li, [preco, , dia]] of u) if (preco === menor) { menorLoja = li; menorDia = dia; break; }
-    info.push({ mediana, menor, menorLoja, menorDia, ofertas: todos.length });
+    info.push({ mediana, menor, menorLoja, menorDia, ofertas: todos.length, diverge: idxs.some((pi) => produtos[pi]?.[7]?.d) });
   });
-  return { porUnidade, porRede, info, porItemUnidade, porItemRede };
+  const precos = { porUnidade, porRede: new Map(), redes: new Map(), info };
+  for (const [li, m] of porUnidade) {
+    const ch = chaveRedeDe(li);
+    const nova = { li, cobertos: m.size, indice: indiceDe(m, itens, info), total: [...m].reduce((t, [pos, v]) => t + v[0] * itens[pos].qtd, 0) };
+    const r = precos.redes.get(ch);
+    if (!r) { precos.redes.set(ch, { ...nova, lojas: 1, itens: new Set(m.keys()) }); continue; }
+    r.lojas += 1;
+    for (const pos of m.keys()) r.itens.add(pos);
+    if (nova.cobertos > r.cobertos || (nova.cobertos === r.cobertos && ((nova.indice ?? 9) < (r.indice ?? 9) || (nova.indice === r.indice && nova.total < r.total)))) Object.assign(r, nova);
+  }
+  for (const [ch, r] of precos.redes) precos.porRede.set(ch, porUnidade.get(r.li));
+  return precos;
+}
+
+/** Total da loja ÷ soma das medianas dos mesmos itens. Preço em dúvida não entra. */
+function indiceDe(m, itens, info) {
+  let total = 0, medianas = 0;
+  for (const [pos, v] of m) {
+    if (!info[pos].mediana || info[pos].diverge) continue;
+    total += v[0] * itens[pos].qtd;
+    medianas += info[pos].mediana * itens[pos].qtd;
+  }
+  return medianas ? total / medianas : null;
 }
 
 /** Cobertura mínima, em relação à maior, para concorrer a "Mais barato na média". */
 export const COBERTURA_MINIMA = 0.8;
+/** Diferença mínima nos itens em comum: menos que isso são "preços parecidos". */
+export const DIFERENCA_MINIMA = 0.02;
 
 /**
  * seloCobertura: quem tem mais itens da lista (o primeiro do ranking).
- * seloMedia: menor índice entre as lojas com pelo menos 80% da maior cobertura, só se ficar
- * abaixo da mediana de Manaus e não perder para a de maior cobertura nos itens que as duas têm.
- * Se ninguém cumprir, nenhum selo de preço.
+ * seloMedia: menor índice entre as lojas com pelo menos 80% da maior cobertura, abaixo da mediana de
+ * Manaus, com ao menos uma concorrente de outra rede e 2% mais barata que cada uma nos itens em comum.
+ * Sem isso, nenhum selo; `parecidos` diz que havia concorrentes e a diferença é pequena.
  */
-function marcarSelos(linhas, mapa, itens) {
+function marcarSelos(linhas, mapa, itens, info, redeDe) {
   if (!linhas.length) return;
   const maior = linhas[0];
   maior.seloCobertura = true;
-  const candidatas = linhas.filter((l) => l.cobertos >= maior.cobertos * COBERTURA_MINIMA && l.indice != null && l.indice < 1)
-    .sort((a, b) => a.indice - b.indice || b.cobertos - a.cobertos);
-  const daMaior = mapa.get(maior.id);
-  for (const l of candidatas) {
+  const concorrem = linhas.filter((l) => l.cobertos >= maior.cobertos * COBERTURA_MINIMA && l.indice != null).sort((a, b) => a.indice - b.indice || b.cobertos - a.cobertos);
+  const melhor = concorrem[0];
+  const rivais = concorrem.filter((l) => redeDe(l) !== redeDe(melhor));
+  if (!rivais.length) return;
+  let comparou = false;
+  const vence = rivais.every((r) => {
     let minha = 0, dela = 0;
-    for (const [pos, v] of mapa.get(l.id)) {
-      const o = daMaior.get(pos);
-      if (o) { minha += v[0] * itens[pos].qtd; dela += o[0] * itens[pos].qtd; }
+    for (const [pos, v] of mapa.get(melhor.id)) {
+      const o = mapa.get(r.id).get(pos);
+      if (o && !info[pos].diverge) { minha += v[0] * itens[pos].qtd; dela += o[0] * itens[pos].qtd; }
     }
-    if (l === maior || minha <= dela) { l.seloMedia = true; return; }
-  }
+    if (dela) comparou = true;
+    return !dela || minha <= dela * (1 - DIFERENCA_MINIMA);
+  });
+  if (vence && comparou && melhor.indice < 1) melhor.seloMedia = true;
+  else if (!vence) maior.parecidos = true;
 }
 
 /**
@@ -594,32 +674,35 @@ export function rankingLojaUnica(precos, itens, lojas, redes, { tipo = "rede", l
   const mapa = tipo === "rede" ? precos.porRede : precos.porUnidade;
   const linhas = [];
   for (const [id, m] of mapa) {
-    let total = 0, somaMediana = 0, somaRazao = 0, cobertos = 0, abaixo = 0;
-    const filiais = new Set();
+    let total = 0, somaMediana = 0, cobertos = 0, abaixo = 0;
     for (const [pos, v] of m) {
       const qtd = itens[pos].qtd;
       total += v[0] * qtd;
       const med = precos.info[pos].mediana;
-      if (med) { somaMediana += med * qtd; somaRazao += (v[0] / med) * qtd; }
+      if (med) somaMediana += med * qtd;
       if (precos.info[pos].menor != null && v[0] <= precos.info[pos].menor) abaixo += 1;
       cobertos += 1;
-      filiais.add(v[1]);
     }
-    const qtdCoberta = [...m.keys()].reduce((s, pos) => s + itens[pos].qtd, 0);
     const linha = {
-      id, tipo, cobertos, total, filiais: [...filiais],
-      indice: somaMediana ? total / somaMediana : null, // total da loja ÷ soma das medianas dos mesmos itens
+      id, tipo, cobertos, total,
+      indice: indiceDe(m, itens, precos.info),
       mediana: Math.round(somaMediana), abaixo,
     };
     if (tipo === "rede") {
       const r = redes.get(id);
+      const melhor = precos.redes.get(id);
       linha.nome = r ? r.nome : String(id);
+      linha.li = melhor.li;
+      linha.lojasVistas = melhor.lojas; // lojas da rede com preço de algum item da lista
+      linha.cobertosRede = melhor.itens.size; // itens que a rede tem somando todas as lojas
     } else {
+      linha.li = id;
       linha.nome = lojas[id]?.[0] || "";
       linha.bairro = lojas[id]?.[1] || "";
     }
     linhas.push(linha);
   }
+  for (const l of linhas) { l.economiaMediana = l.mediana - l.total; l.economiaMedianaPct = l.indice != null ? (1 - l.indice) * 100 : null; }
   linhas.sort((a, b) => b.cobertos - a.cobertos || (a.indice ?? 9) - (b.indice ?? 9) || a.total - b.total);
   // referência: a mais cara (maior índice) entre as que têm a mesma cobertura
   const piorPorCobertura = new Map();
@@ -628,8 +711,6 @@ export function rankingLojaUnica(precos, itens, lojas, redes, { tipo = "rede", l
     if (!p || (l.indice ?? 0) > (p.indice ?? 0)) piorPorCobertura.set(l.cobertos, l);
   }
   for (const l of linhas) {
-    l.economiaMediana = l.mediana - l.total;
-    l.economiaMedianaPct = l.mediana ? (l.economiaMediana / l.mediana) * 100 : null;
     const pior = piorPorCobertura.get(l.cobertos);
     l.maisCara = null;
     l.economiaMaisCara = 0;
@@ -652,7 +733,7 @@ export function rankingLojaUnica(precos, itens, lojas, redes, { tipo = "rede", l
       }
     }
   }
-  marcarSelos(linhas, mapa, itens);
+  marcarSelos(linhas, mapa, itens, precos.info, (l) => (tipo === "rede" ? l.id : redeDaLoja(l.nome).chave));
   return limite ? linhas.slice(0, limite) : linhas;
 }
 

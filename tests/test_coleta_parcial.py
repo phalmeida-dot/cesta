@@ -126,14 +126,16 @@ class _Resposta:
 def _vtex(i):
     oferta = {"Price": 5, "ListPrice": 5, "IsAvailable": True}
     item = {"itemId": str(i), "name": f"Item {i} 1kg", "sellers": [{"commertialOffer": oferta}]}
-    return {"productName": f"Item {i} 1kg", "brand": "T", "link": "", "items": [item]}
+    nome = f"Item{chr(97 + i // 26)}{chr(97 + i % 26)}zz 1kg"
+    item["name"] = nome
+    return {"productName": nome, "brand": "T", "link": "", "items": [item]}
 
 
 class _Loja:
     """Loja de exemplo com 120 produtos em três páginas."""
 
-    def __init__(self, com_total=True, pagina_ruim=None):
-        self.com_total, self.pagina_ruim = com_total, pagina_ruim
+    def __init__(self, com_total=True, pagina_ruim=None, pagina_vazia=None):
+        self.com_total, self.pagina_ruim, self.pagina_vazia = com_total, pagina_ruim, pagina_vazia
 
     def get(self, url, params=None):
         if "category/tree" in url:
@@ -141,6 +143,8 @@ class _Loja:
         inicio = params["_from"]
         if inicio == self.pagina_ruim:
             return _Resposta([], status=500)
+        if inicio == self.pagina_vazia:
+            return _Resposta([], {"resources": f"{inicio}-{inicio + 49}/120"})
         dados = [_vtex(i) for i in range(inicio, min(inicio + 50, 120))]
         return _Resposta(dados, {"resources": f"{inicio}-{inicio + 49}/120"} if self.com_total else {})
 
@@ -173,3 +177,38 @@ def test_veneza_sem_total_de_paginas_continua():
 
     coleta = Veneza().coletar(Woo())
     assert len(coleta.itens) == 105 and coleta.status == "parcial"
+
+
+def test_pagina_vazia_antes_do_total_e_parcial_e_preserva_os_anteriores():
+    completa = NovaEra().coletar(_Loja())
+    assert completa.status == "ok" and len(completa.itens) == 120
+    antes = mesclar(None, [completa], "2026-12-19T05:00:00-04:00")
+    assert antes["produtos"]
+    cortada = NovaEra().coletar(_Loja(pagina_vazia=50))
+    assert cortada.status == "parcial" and len(cortada.itens) == 50 and "2 página" in cortada.aviso
+    doc = mesclar(antes, [cortada], "2026-12-20T05:00:00-04:00")
+    datas = [o["coletado_em"] for p in doc["produtos"] for o in p["ofertas"]]
+    assert datas.count("2026-12-20") == 50 and datas.count("2026-12-19") == 70
+
+
+def test_queda_de_dez_por_cento_avisa_e_de_trinta_e_cinco_vira_parcial():
+    def item(i):
+        return _novo(f"Item{chr(97 + i // 10)}{chr(97 + i % 10)}zz 1kg", 5, str(i))
+
+    def doc(n):
+        antes = mesclar(None, [Coleta("nova_era", "ok", [item(i) for i in range(100)])], "2026-12-19T05:00:00-04:00")
+        novos = [item(i) for i in range(n)]
+        return mesclar(antes, [Coleta("nova_era", "ok", novos)], "2026-12-20T05:00:00-04:00")["fontes"]["nova_era"]
+
+    assert "aviso" not in doc(95)
+    assert doc(80)["status"] == "ok" and "20% menos" in doc(80)["aviso"]
+    assert doc(60)["status"] == "parcial"
+
+
+def test_catalogo_antigo_e_relido_pelo_nome():
+    antigo = _doc([dict(_antigo("Melancia REG kg", 599), quantidade=11.0), dict(_antigo("Salsicha Perdigão 12 unidades 500g", 1209), quantidade=6.0)])
+    doc = mesclar(antigo, [Coleta("nova_era", "falhou", [], erro="x")], "2026-12-20T05:00:00-04:00")
+    por = {p["nome"]: p for p in doc["produtos"]}
+    assert doc["medida_versao"] == 2
+    assert (por["Melancia REG kg"]["quantidade"], por["Melancia REG kg"]["peso_peca"]) == (1.0, 11.0)
+    assert por["Salsicha Perdigão 12 unidades 500g"]["quantidade"] == 0.5

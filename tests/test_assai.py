@@ -183,3 +183,28 @@ def test_digito_desconhecido_nao_e_aceito():
     digitos = leitor.LeitorDigitos()
     d, _, _ = digitos.ler(np.ones((40, 32), dtype=np.float32))
     assert d is None
+
+
+def test_erro_por_pagina_guarda_so_o_tipo(tmp_path, monkeypatch):
+    from collector.fontes import assai as modulo
+
+    class Resposta:
+        def __init__(self, codigo, doc=None):
+            self.status_code, self._doc, self.content = codigo, doc, b""
+
+        def json(self):
+            return self._doc
+
+    class Sessao:
+        def get(self, url, **_):
+            return Resposta(200, {"ofertas": []}) if "ofertas_assai.json" in url else Resposta(403)
+
+    encarte = {"id": "1-602", "imagens": ["https://img.exemplo/segredo-1.jpeg", "https://img.exemplo/segredo-2.jpeg"], "valido_de": "2026-12-26", "valido_ate": "2026-12-29", "lojas": []}
+    monkeypatch.setattr(modulo, "encartes_vigentes", lambda doc, hoje: [encarte])
+    monkeypatch.setattr(modulo, "lojas_manaus", lambda doc: {})
+    monkeypatch.setattr(modulo, "PAUSA_ROBOTS", 0)
+    pytest.importorskip("cv2")
+    doc = atualizar(tmp_path / "assai.json", date(2026, 12, 27), coletor=Assai(tmp_path / "assai.json", date(2026, 12, 27), Sessao()))
+    assert doc["status"] == "parcial" and doc["aviso"] == "0 de 2 páginas do encarte lidas. Motivo: HTTP 403."
+    assert doc["erros"] == [{"encarte": "1-602", "pagina": 1, "tipo": "HTTP 403"}, {"encarte": "1-602", "pagina": 2, "tipo": "HTTP 403"}]
+    assert "segredo" not in json.dumps(doc["erros"]) + str(doc["aviso"])

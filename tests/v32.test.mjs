@@ -10,7 +10,6 @@ import { fileURLToPath } from "node:url";
 import {
   chaveDaLinha, criarBusca, equivalentes, mapasDeChave, ondeComprar, precosDaLista, rankingLojaUnica, catalogoLojas, redeDaLoja, resolverItem, soPrecosValidos,
 } from "../js/v3/nucleo.js";
-import { dataDaOferta, produtosParaConta } from "../js/idade_preco.js";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ler = (f) => readFileSync(join(raiz, f), "utf8");
@@ -43,6 +42,28 @@ test("selo: loja com um item só, muito barato, não recebe selo de preço", () 
   assert.ok(!ranking(lojas, produtos).find((l) => l.nome === "Vitória").seloMedia);
 });
 
+test("selo: diferença pequena nos itens em comum vira \"preços parecidos\", sem selo", () => {
+  const lojas = [["Super Nova Era", "", "site"], ["Atacadão", "", "site"], ["Carrefour", "", "site"]];
+  // Nova Era ganha do Atacadão por 44 centavos em 15 itens; o Carrefour é o caro que puxa a mediana.
+  const produtos = Array.from({ length: 15 }, (_, i) => ["Item " + i, "", 1, "kg", "", [0, i ? 1000 : 956, 0, 1, 1000, 0, 2, 1300, 0]]);
+  const rk = ranking(lojas, produtos);
+  assert.ok(!rk.some((l) => l.seloMedia));
+  assert.equal(rk[0].parecidos, true);
+});
+
+test("selo: sem concorrente de outra rede não há disputa", () => {
+  const lojas = [["Super Nova Era", "", "site"], ["Super Nova Era", "Da Paz", "nota"], ["Atacadão", "", "site"]];
+  const produtos = Array.from({ length: 10 }, (_, i) => ["Item " + i, "", 1, "kg", "", i ? [0, 800, 0, 1, 1200, 0] : [0, 800, 0, 1, 1200, 0, 2, 1500, 0]]);
+  assert.ok(!ranking(lojas, produtos).some((l) => l.seloMedia));
+  assert.ok(!ranking(lojas, produtos, "loja").some((l) => l.seloMedia), "duas unidades da mesma rede não disputam entre si");
+});
+
+test("selo: preço em dúvida não decide quem é mais barato", () => {
+  const lojas = [["Assaí", "", "site"], ["Atacadão", "", "site"]];
+  const produtos = Array.from({ length: 5 }, (_, i) => ["Item " + i, "", 1, "kg", "", i ? [0, 1000, 0, 1, 1000, 0] : [0, 100, 0, 1, 2000, 0], ...(i ? [] : ["", { d: 1 }])]);
+  assert.ok(!ranking(lojas, produtos).some((l) => l.seloMedia));
+});
+
 test("caixa e unidade com o mesmo código são dois itens, cada um com o próprio preço", () => {
   const ean = "7896423421118";
   const produtos = [
@@ -63,19 +84,6 @@ test("preço um dia além do limite sai da conta; no limite, fica; sem data, sai
   const p = [["Arroz", "", 1, "kg", "", [0, 100, 0, 1, 200, 1, 2, 300, 2, 3, 50, -1]]];
   assert.deepEqual(soPrecosValidos(p, { dias, hoje: "2026-12-21" })[0][5], [1, 200, 1, 2, 300, 2]);
   assert.deepEqual(soPrecosValidos(p, { dias, hoje: "2026-12-21", x: { "0:2": ["", "2026-12-20"] } })[0][5], [1, 200, 1], "encarte vencido também sai");
-});
-
-test("clássica usa o mesmo limite de idade", () => {
-  const contexto = { fontes: { nova_era: { status: "ok", coletado_em: "2026-12-21T09:00:00-04:00" }, veneza: { status: "parcial", coletado_em: "2026-12-21T09:00:00-04:00" } } };
-  const ofertas = [
-    { mercado: "a", fonte: "nova_era", preco: 1 },
-    { mercado: "b", fonte: "nova_era", preco: 2, coletado_em: "2026-12-10" },
-    { mercado: "c", fonte: "veneza", preco: 3 },
-    { mercado: "d", fonte: "nova_era", preco: 4, coletado_em: "2026-12-11" },
-  ];
-  const conta = produtosParaConta(new Map([["x", { id: "x", ofertas }]]), contexto, "2026-12-21");
-  assert.deepEqual(conta.get("x").ofertas.map((o) => o.mercado), ["a", "d"]);
-  assert.equal(dataDaOferta(ofertas[2], contexto), "", "coleta parcial antiga não diz a data de cada preço");
 });
 
 test("produto parecido exige a mesma linha e o mesmo tamanho", () => {
@@ -139,28 +147,59 @@ test("catálogo em partes dá o mesmo índice; parte ausente derruba a montagem"
 });
 
 // ---------- arquivos do app ----------
-test("a versão é a mesma em todos os arquivos", () => {
-  const versao = "v3.2.1 · 27/12/2026";
-  for (const f of ["index.html", "classico.html", "js/v3/app.js"]) assert.ok(ler(f).includes(versao), f);
-  assert.match(ler("sw.js"), /"cesta-v3\.2\.1-2026-12-27-"/);
+test("a versão vive só em versao.json e a montagem a escreve no app", () => {
+  const v = JSON.parse(ler("versao.json"));
+  assert.match(v.numero, /^\d+\.\d+\.\d+$/);
+  assert.match(v.data, /^\d{4}-\d{2}-\d{2}$/);
+  for (const f of ["index.html", "js/v3/app.js", "sw.js", "package.json", "README.md"]) assert.ok(!ler(f).includes(v.numero), f + " traz a versão escrita à mão");
+  const pasta = mkdtempSync(join(tmpdir(), "cesta-"));
+  try {
+    for (const f of ["index.html", "sw.js"]) cpSync(join(raiz, f), join(pasta, f));
+    const r = spawnSync(process.execPath, ["--no-warnings", join(raiz, "scripts/build_app.mjs"), pasta], { encoding: "utf8", env: { ...process.env, CESTA_DADOS: recorte, CESTA_AGORA: "2026-12-21T20:00:00Z", CESTA_MINIMO: "500" } });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const html = readFileSync(join(pasta, "index.html"), "utf8"), sw = readFileSync(join(pasta, "sw.js"), "utf8");
+    assert.ok(html.includes(">v" + v.numero + " · " + v.data.split("-").reverse().join("/") + "<"));
+    assert.ok(sw.includes('"cesta-v' + v.numero + "-" + v.data + '-"'));
+    assert.doesNotMatch(html, /__(VERSAO|BUILD)__/);
+    assert.match(sw, /const BUILD = "[0-9a-f]{10}"/);
+  } finally { rmSync(pasta, { recursive: true, force: true }); }
 });
 
-test("nenhuma letra menor que 14 px nas duas versões", () => {
-  for (const f of ["css/v3.css", "css/app.css"]) {
+test("uma interface só: classico.html apenas redireciona e nada aponta para ele", () => {
+  assert.match(ler("classico.html"), /http-equiv="refresh" content="0; url=\.\/index\.html"/);
+  assert.doesNotMatch(ler("classico.html"), /stylesheet|type="module"/);
+  for (const f of ["index.html", "js/v3/app.js", "sw.js"]) assert.doesNotMatch(ler(f), /classico\.html|versão clássica/, f);
+});
+
+test("sem rede: o service worker guarda todo o código que o app importa", () => {
+  const sw = ler("sw.js");
+  const vistos = new Set(), fila = ["js/v3/app.js", "js/v3/worker.js"];
+  while (fila.length) {
+    const f = fila.pop();
+    if (vistos.has(f)) continue;
+    vistos.add(f);
+    for (const m of ler(f).matchAll(/from "(\.[^"]+)"/g)) fila.push(join(dirname(f), m[1]));
+  }
+  for (const f of vistos) assert.ok(sw.includes('"./' + f + '"'), f + " fora de ESSENCIAIS");
+});
+
+test("nenhuma letra menor que 14 px", () => {
+  for (const f of ["css/v3.css"]) {
     const css = ler(f).replace(/\/\*[\s\S]*?\*\//g, "");
     for (const [regra, n, un] of css.matchAll(/font(?:-size)?:[^;}]*?([\d.]+)(px|rem|em)\b/g)) assert.ok(Number(n) * (un === "px" ? 1 : 16) >= 14, f + ": " + regra);
   }
 });
 
 test("nenhuma tela garante produto sem glúten ou sem lactose", () => {
-  const arquivos = ["index.html", "classico.html", ...["js", "js/v3", "js/comum"].flatMap((d) => readdirSync(join(raiz, d)).filter((f) => f.endsWith(".js") && f !== "regras.js").map((f) => d + "/" + f))];
+  const arquivos = ["index.html", ...["js/v3", "js/comum"].flatMap((d) => readdirSync(join(raiz, d)).filter((f) => f.endsWith(".js") && f !== "regras.js").map((f) => d + "/" + f))];
   for (const f of arquivos) assert.doesNotMatch(ler(f).replace(/^\s*(\/\/|\*).*$/gm, ""), /(["'`>])\s*sem (gl[uú]ten|lactose)|seguro para (cel|al[eé]rg|dieta)|livre de (gl[uú]ten|leite|lactose)/i, f);
 });
 
 test("contraste: texto com 4,5:1 e borda de controle com 3:1 nos dois temas", () => {
   const seis = (h) => (h.length === 4 ? "#" + [...h.slice(1)].map((c) => c + c).join("") : h);
-  const blocos = [...ler("css/v3.css").matchAll(/:root\{([^}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+):(#[0-9a-f]{3,6})\b/gi)].map((x) => [x[1], seis(x[2])])));
-  assert.equal(blocos.length, 2, "temas claro e escuro");
+  const blocos = [...ler("css/v3.css").matchAll(/:root(?:\{|:not\(\[data-tema=claro\]\)\{|\[data-tema=escuro\]\{)([^}]*--[^}]*)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+):(#[0-9a-f]{3,6})\b/gi)].map((x) => [x[1], seis(x[2])])));
+  assert.equal(blocos.length, 3, "claro, escuro do aparelho e escuro escolhido");
+  assert.deepEqual(blocos[2], blocos[1], "o tema escuro é o mesmo nos dois casos");
   const lum = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, k) => t + v * [0.2126, 0.7152, 0.0722][k], 0);
   const razao = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const pares = [["txt", "fundo"], ["txt", "card"], ["sub", "fundo"], ["sub", "card"], ["txt", "realce"], ["sobre-acao", "acao"], ["acao", "card"], ["nota", "card"], ["antigo", "card"],

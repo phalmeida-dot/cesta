@@ -1,6 +1,7 @@
 // Notas fiscais do Busca Preço AM (SEFAZ-AM), em data/buscapreco.json.
 // O arquivo é gerado por uma rotina separada e pode não existir.
 import { fold, medidaDaConsulta } from "./busca.js";
+import { IDADE_MAXIMA_DIAS } from "./regras.js";
 
 const PARADAS = new Set(["de", "da", "do", "das", "dos", "e", "em", "com", "para", "por", "tipo", "a", "o"]);
 
@@ -45,7 +46,10 @@ export function itensPorConsulta(itens, consulta) {
   });
 }
 
-const PET = /\b(caes|cao|cachorro|gato|pet|racao)\b/;
+// "PET" sozinho também é a garrafa ("OLEO SOJA PET 900ML"): só vale com ração, areia ou loja de animais.
+const PET = /\b(caes|cao|cachorros?|gatos?|racao|racoes|petisco|pet ?shop|pet food|areia (?:p\/ ?|para )?(?:gato|pet))\b/;
+const PRAZO_HORAS = IDADE_MAXIMA_DIAS * 24;
+const MINIMO_DE_LOJAS = 3;
 
 export function horasDaNota(ha) {
   const texto = fold(ha || "");
@@ -70,33 +74,28 @@ function mediana(valores) {
   return lista.length % 2 ? lista[meio] : (lista[meio - 1] + lista[meio]) / 2;
 }
 
+/**
+ * Notas de uma busca que podem ser mostradas. A mediana usa todas as notas dentro do prazo e só vale
+ * com 3 lojas ou mais; ração fica de fora com ou sem mediana. `descartes` conta cada motivo.
+ */
 export function resultadosConfiaveis(item, consulta = "") {
   const consultaPet = PET.test(fold(consulta || item.busca || "").replace(/[^a-z0-9]+/g, " "));
-  const brutos = [...(item.resultados || [])].filter((r) => Number.isFinite(Number(r.preco)) && Number(r.preco) > 0);
-  const recentes = [];
-  let ocultos = 0;
-  for (const resultado of brutos) {
-    const horas = horasDaNota(resultado.ha);
-    if (horas != null && horas > 24) {
-      ocultos += 1;
-      continue;
-    }
-    const texto = fold(`${resultado.descricao || ""} ${resultado.estabelecimento || ""}`);
-    if (!consultaPet && PET.test(texto)) {
-      ocultos += 1;
-      continue;
-    }
-    recentes.push({ ...resultado, horas });
+  const descartes = { pet: 0, faixa: 0, antiga: 0 };
+  const servem = [];
+  for (const r of item.resultados || []) {
+    if (!(Number(r.preco) > 0)) continue;
+    if (!consultaPet && PET.test(fold(`${r.descricao || ""} ${r.estabelecimento || ""}`))) { descartes.pet += 1; continue; }
+    const horas = horasDaNota(r.ha);
+    servem.push({ ...r, horas, antiga: horas != null && horas > PRAZO_HORAS });
   }
-  const base = mediana(recentes.map((r) => Number(r.preco)));
-  const visiveis = recentes.filter((r) => {
-    if (base == null) return true;
-    const preco = Number(r.preco);
-    return preco >= base / 3 && preco <= base * 3;
-  });
-  ocultos += recentes.length - visiveis.length;
-  visiveis.sort((a, b) => Number(a.preco) - Number(b.preco));
-  return { visiveis, mediana: mediana(visiveis.map((r) => Number(r.preco))), ocultos };
+  const noPrazo = servem.filter((r) => !r.antiga);
+  const lojas = new Set(noPrazo.map((r) => fold(r.estabelecimento || "") + "|" + fold(r.endereco || "")));
+  const base = lojas.size >= MINIMO_DE_LOJAS ? mediana(noPrazo.map((r) => Number(r.preco))) : null;
+  const naFaixa = servem.filter((r) => base == null || (Number(r.preco) >= base / 3 && Number(r.preco) <= base * 3));
+  descartes.faixa = servem.length - naFaixa.length;
+  const visiveis = naFaixa.filter((r) => !r.antiga).sort((a, b) => Number(a.preco) - Number(b.preco));
+  descartes.antiga = naFaixa.length - visiveis.length;
+  return { visiveis, antigas: naFaixa.filter((r) => r.antiga), mediana: mediana(visiveis.map((r) => Number(r.preco))), ocultos: descartes.pet + descartes.faixa + descartes.antiga, descartes };
 }
 
 export function resultadosOrdenados(item) {
@@ -363,18 +362,21 @@ export function prepararNotas(doc) {
   if (!sefazDisponivel(doc)) return { mercados: [], outros: [], gerado_em: null };
   const porChave = new Map();
   const vistos = new Map();
+  const descartes = { pet: 0, faixa: 0 };
+  const chaveNota = (r) => `${r.estabelecimento}|${r.endereco}|${r.descricao}|${r.preco}|${r.ha}`;
   for (const item of doc.itens) {
     const resumo = resultadosConfiaveis(item, item.busca || "");
-    const confiaveis = new Set(resumo.visiveis.map((resultado) => `${resultado.estabelecimento}|${resultado.descricao}|${resultado.preco}`));
+    descartes.pet += resumo.descartes.pet;
+    descartes.faixa += resumo.descartes.faixa;
+    const confiaveis = new Set(resumo.visiveis.map(chaveNota));
+    const antigas = new Set(resumo.antigas.map(chaveNota));
     for (const bruto of item.resultados || []) {
       if (!(Number(bruto.preco) > 0) || !bruto.estabelecimento) continue;
       const resultado = { ...bruto, horas: horasDaNota(bruto.ha) };
-      const naFaixa = confiaveis.has(`${resultado.estabelecimento}|${resultado.descricao}|${resultado.preco}`);
-      const antiga = resultado.horas != null && resultado.horas > 24;
-      const preco = Number(resultado.preco);
-      const faixa = resumo.mediana == null || (preco >= resumo.mediana / 3 && preco <= resumo.mediana * 3);
-      const confiavel = naFaixa;
-      const exibir = confiavel || (antiga && faixa);
+      // Nota fora do prazo aparece como preço antigo, nunca como o menor.
+      const confiavel = confiaveis.has(chaveNota(bruto));
+      const antiga = antigas.has(chaveNota(bruto));
+      const exibir = confiavel || antiga;
       const razao = resultado.estabelecimento || "Estabelecimento";
       const rede = redeDe(razao);
       const bairro = bairroDe(resultado.endereco);
@@ -427,6 +429,7 @@ export function prepararNotas(doc) {
   return {
     mercados: todos.filter((mercado) => !mercado.outro),
     outros: todos.filter((mercado) => mercado.outro),
+    descartes,
     gerado_em: doc.gerado_em,
   };
 }

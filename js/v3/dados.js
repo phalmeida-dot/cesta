@@ -1,8 +1,8 @@
 // Cesta v3 — montagem dos dados compactos (roda no build, em Node; é puro e testável).
-import { ITENS_CESTA_BASICA, escolherItemCesta } from "../comum/cesta_basica.js";
-import { medidaDaConsulta } from "../comum/busca.js";
+import { GENERICO, ITENS_CESTA_BASICA, escolherItemCesta } from "../comum/cesta_basica.js";
+import { medidaDoProduto } from "../comum/medida.js";
 import { eanValido, limiteDeIdade } from "../comum/regras.js";
-import { fold, normalizarMedida, chaveLoja, diaMenos, chaveDaLinha, sufixoMedida, VERSAO_INDICE } from "./nucleo.js";
+import { fold, chaveLoja, diaMenos, chaveDaLinha, sufixoMedida, redeDaLoja, VERSAO_INDICE } from "./nucleo.js";
 
 // Bairros de Manaus com a grafia oficial (os dados da SEFAZ vêm sem acento e em caixa alta).
 const BAIRROS = [
@@ -109,6 +109,8 @@ function diaDe(iso) {
 
 export const LIMITE_BAIXO = 0.5;
 export const LIMITE_ALTO = 2.5;
+/** Com duas redes ninguém desempata: a partir desta razão os dois preços ficam, com a marca. */
+export const RAZAO_DIVERGENTE = 2;
 
 function mediana(valores) {
   const v = [...valores].sort((a, b) => a - b);
@@ -117,23 +119,48 @@ function mediana(valores) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-const PACOTE = /\d+\s*x\s*\d|\b\d+\s*(un|und|unid|unidades|rolos|saches|sachets|latas|garrafas)\b|\bpack\b|\bkit\b|\bc\/\s*\d+/;
-/**
- * Medida do produto. O coletor às vezes multiplica um número do nome pela medida
- * ("Cachaça 51 965ml" -> 49 L). Se o nome traz uma medida única e o catálogo diverge
- * 5x ou mais sem indício de pacote, vale a do nome.
- */
+/** Medida do produto: a que a montagem já corrigiu ou, sem ela, a do nome e depois a do catálogo. */
 export function medidaConfiavel(prod) {
-  const nome = fold(prod.nome || "");
-  const doNome = medidaDaConsulta(nome);
-  const nm = doNome ? normalizarMedida(doNome.quantidade, doNome.unidade) : null;
-  const cat = normalizarMedida(prod.quantidade, prod.unidade);
-  if (!cat) return nm;
-  if (nm && nm.un === cat.un && !PACOTE.test(nome)) {
-    const razao = cat.qtd / nm.qtd;
-    if (razao >= 5 || razao <= 0.2) return nm;
-  }
-  return cat;
+  const { qtd, un } = medidaCompleta(prod) || {};
+  return qtd > 0 ? { qtd, un } : null;
+}
+const medidaCompleta = (prod) => prod.medida || medidaDoProduto(prod);
+
+/**
+ * Trava de preço. ofertas: [[loja, centavos, dia]]; tipoDe e redeDe: loja -> tipo e chave da rede.
+ *  - cada rede vale um voto, com quantas lojas tiver;
+ *  - com 3 redes ou mais, sai o que fica abaixo da metade ou acima de 2,5 vezes a mediana dos votos;
+ *    a referência são os sites (embalagem conhecida), menos quando há só dois e eles discordam;
+ *  - preço baixo de site fica quando 2 redes confirmam cobrando até 50% a mais; da própria rede,
+ *    só vale nota de outra filial;
+ *  - com menos de 3 redes nada sai: preços muito diferentes ficam os dois, com a marca `diverge`;
+ *  - oferta online não vota, e sai quando foge da faixa das lojas físicas.
+ */
+export function travarPrecos(ofertas, tipoDe, redeDe) {
+  const descartes = { abaixo: 0, acima: 0, online: 0 };
+  const fisicas = ofertas.filter((o) => tipoDe(o[0]) !== "online");
+  const votosDe = (lista) => {
+    const redes = new Map();
+    for (const o of lista) { const r = redeDe(o[0]); redes.set(r, [...(redes.get(r) || []), o[1]]); }
+    return [...redes.values()].map(mediana);
+  };
+  const votos = votosDe(fisicas);
+  if (!votos.length) return { ofertas, diverge: false, descartes };
+  const sites = votosDe(fisicas.filter((o) => tipoDe(o[0]) === "site"));
+  const discordam = sites.length === 2 && Math.max(...sites) / Math.min(...sites) >= RAZAO_DIVERGENTE;
+  const med = mediana(sites.length && !discordam ? sites : votos);
+  const online = (o) => tipoDe(o[0]) === "online";
+  // Só vale para site, que diz qual é a embalagem: notas baratas podem ser da unidade avulsa.
+  const confirmado = (o) => tipoDe(o[0]) === "site"
+    && new Set(fisicas.filter((v) => v[1] <= o[1] * 1.5 && !(tipoDe(v[0]) === "site" && redeDe(v[0]) === redeDe(o[0]))).map((v) => redeDe(v[0]))).size >= 2;
+  const saida = ofertas.filter((o) => {
+    if (!online(o) && votos.length < 3) return true;
+    const motivo = o[1] < med * LIMITE_BAIXO ? (confirmado(o) ? "" : "abaixo") : o[1] > med * LIMITE_ALTO ? "acima" : "";
+    if (motivo) descartes[online(o) ? "online" : motivo] += 1;
+    return !motivo;
+  });
+  const precos = saida.filter((o) => !online(o)).map((o) => o[1]);
+  return { ofertas: saida, diverge: votos.length < 3 && precos.length > 1 && Math.max(...precos) / Math.min(...precos) >= RAZAO_DIVERGENTE, descartes };
 }
 
 /** Ofertas do produto no índice compacto: [[loja, centavos, dia], ...]. */
@@ -170,9 +197,24 @@ function melhorRepetida(a, b, dias) {
 }
 
 /**
+ * O que a linha precisa dizer além do básico: g = vendido por kg (peca em kg); i = medida em dúvida, sem
+ * preço por kg; c = unidades na embalagem; x = N de "N x medida"; d = preços muito diferentes; n = lojas com nota.
+ */
+function extrasDaLinha(m, diverge, lojasNota) {
+  const e = {};
+  if (m?.granel) e.g = m.peca || 1;
+  if (m?.incerta) e.i = 1;
+  if (m?.contagem) e.c = m.contagem;
+  if (m?.incerta && m?.caixa) e.x = m.caixa;
+  if (diverge) e.d = 1;
+  if (lojasNota > 0) e.n = lojasNota;
+  return Object.keys(e).length ? e : null;
+}
+
+/**
  * fusao: saída de scripts/fundir.mjs. Devolve { indice, inicio }.
  * Índice compacto: l = lojas [nome, bairro, tipo, endereço, obs];
- * p = produtos [nome, marca, qtd, un, ean, ofertas achatadas [loja, centavos, dia, ...], chave?];
+ * p = produtos [nome, marca, qtd, un, ean, ofertas achatadas [loja, centavos, dia, ...], chave?, extras?];
  * a chave só é gravada quando difere da padrão ("ean:<código>" ou "nome:<nome>");
  * x["produto:loja"] = [link da Amazon, validade do encarte]. Dia -1 = data não informada.
  * semanais = posições de dias usadas só por notas dos dados abertos da SEFAZ, que têm prazo próprio.
@@ -227,21 +269,22 @@ export function montarDados(fusao, agora = Date.now()) {
     return idxLoja.get(chave);
   };
 
-  const stats = { produtos: 0, ofertas: 0, outliers: 0, semLoja: 0 };
+  const stats = { produtos: 0, ofertas: 0, outliers: 0, semLoja: 0, descartes: { abaixo: 0, acima: 0, online: 0, vencido: 0, busca_faixa: fusao.descartesNotas?.faixa || 0, busca_pet: fusao.descartesNotas?.pet || 0 } };
   const p = [];
   const x = {};
+  const paginas = {}; // página do produto no site de cada loja: vai para os detalhes, não para o índice
   const porId = new Map();
   const sufixos = [];
   const hoje = diaDe(new Date(agora).toISOString());
   for (const prod of produtos) {
-    const medida = medidaConfiavel(prod);
+    const medida = medidaCompleta(prod);
     const ofertas = [];
     for (const o of prod.ofertas || []) {
       if (o.pago || !(o.preco > 0)) continue;
       const li = loja(o.amazon ? "amazon" : o.mercado);
       if (li < 0) { stats.semLoja += 1; continue; }
       const info = lojaInfo.get(o.amazon ? "amazon" : o.mercado);
-      if (o.valido_ate && o.valido_ate < hoje) continue; // encarte vencido
+      if (o.valido_ate && o.valido_ate < hoje) { stats.descartes.vencido += 1; continue; } // encarte vencido
       let d = diaDe(o.coletado_em) || info.dia || null;
       if (o.data_nota) d = diaDe(o.data_nota);
       else if (o.sefaz && Number.isFinite(o.horas) && Number.isFinite(tSefaz)) d = diaDe(new Date(tSefaz - o.horas * 3600000).toISOString());
@@ -253,6 +296,9 @@ export function montarDados(fusao, agora = Date.now()) {
       // Extras só onde fazem diferença: link da Amazon e validade do encarte.
       if (o.amazon && o.url && /^https:\/\//.test(o.url)) linha.url = o.url;
       if (o.valido_ate) linha.ate = o.valido_ate;
+      // "De R$ X" do site: até 70% de desconto. Acima disso costuma ser cadastro errado.
+      if (!o.sefaz && !o.amazon && o.lista > o.preco && o.preco >= o.lista * 0.3) linha.lista = Math.round(o.lista);
+      if (!o.sefaz && !o.amazon && /^https:\/\//.test(o.url || "")) linha.pagina = o.url;
       ofertas.push(linha);
     }
     // Mesma filial repetida (fontes diferentes): fica a que está no prazo e, entre elas, a mais recente.
@@ -262,33 +308,28 @@ export function montarDados(fusao, agora = Date.now()) {
       const atual = unicas.get(k);
       if (!atual || melhorRepetida(o, atual, dias) < 0) unicas.set(k, o);
     }
-    let lista = [...unicas.values()];
-    // Trava de precisão: preço abaixo da metade ou acima de 2,5x da referência do
-    // próprio produto (caixa fechada x unidade, centavos trocados, cadastro errado) não entra.
-    // Referência = mediana dos preços de site (embalagem conhecida) quando houver; senão a de todos.
-    const doSite = lista.filter((o) => lojas[o[0]][2] === "site");
-    if (lista.length >= 3 || (doSite.length && lista.length >= 2)) {
-      const med = mediana((doSite.length ? doSite : lista).map((o) => o[1]));
-      const antes = lista.length;
-      lista = lista.filter((o) => o[1] >= med * LIMITE_BAIXO && o[1] <= med * LIMITE_ALTO);
-      stats.outliers += antes - lista.length;
-    }
+    const trava = travarPrecos([...unicas.values()], (li) => lojas[li][2], (li) => redeDaLoja(lojas[li][0]).chave);
+    const lista = trava.ofertas;
+    for (const [motivo, n] of Object.entries(trava.descartes)) { stats.descartes[motivo] += n; stats.outliers += n; }
     if (!lista.length) continue;
     lista.sort((a, b) => a[1] - b[1]);
     stats.produtos += 1;
     stats.ofertas += lista.length;
     porId.set(prod.id, p.length);
     for (const o of lista) {
-      if (o.url || o.ate) x[p.length + ":" + o[0]] = [o.url || "", o.ate || ""];
+      if (o.url || o.ate || o.lista) x[p.length + ":" + o[0]] = [o.url || "", o.ate || "", ...(o.lista ? [o.lista] : [])];
+      if (o.pagina) (paginas[p.length] = paginas[p.length] || {})[o[0]] = o.pagina;
     }
     p.push([prod.nome, prod.marca || "", medida ? +medida.qtd.toFixed(4) : 0, medida ? medida.un : "", eanValido(prod.ean), lista.flatMap((o) => [o[0], o[1], o[2]])]);
+    const extra = extrasDaLinha(medida, trava.diverge, prod.lojasNota);
+    if (extra) { p[p.length - 1][6] = ""; p[p.length - 1][7] = extra; }
     sufixos.push((String(prod.id || "").match(/^ean:\d+:(.+)$/) || [])[1] || "");
   }
   definirChaves(p, sufixos);
 
   const indice = { v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dias, semanais, l: lojas, p, x };
   const inicio = montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora });
-  return { indice, inicio, stats };
+  return { indice, inicio, stats, porId, paginas, lojaDoMercado: (id) => (lojaInfo.has(id) ? idxLoja.get(chaveLoja(lojaInfo.get(id))) ?? -1 : -1) };
 }
 
 // Como comparar cada item essencial sem misturar embalagens:
@@ -308,20 +349,32 @@ export function precoComparavel(item, linha, oferta, tipoLoja) {
   if (EXCLUI_EXTRA[item.nome] && EXCLUI_EXTRA[item.nome].test(nome)) return null;
   if (tipoLoja === "online" && KIT.test(nome) && item.nome !== "Ovos (bandeja)" && item.nome !== "Papel higiênico") return null;
   const base = BASE_ITEM[item.nome] || "embalagem";
-  if (base === "kg") return /\bkg\b/.test(nome) && !/\b\d+(\.\d+)?\s*kg\b/.test(nome.replace(/\b1\s*kg\b/, "")) ? { valor: oferta[1], base: "kg" } : null;
+  if (base === "kg") return linha[7]?.g || (/\bkg\b/.test(nome) && !/\b\d+(\.\d+)?\s*kg\b/.test(nome.replace(/\b1\s*kg\b/, ""))) ? { valor: oferta[1], base: "kg" } : null;
   if (base === "un") return un === "un" && qtd >= 6 ? { valor: oferta[1] / qtd, base: "un" } : null;
   if (base === "embalagem-un") return un === "un" && qtd >= 4 ? { valor: oferta[1] / qtd, base: "un" } : null;
-  if (base === "medida") return qtd > 0 && (un === "kg" || un === "l") ? { valor: oferta[1] / qtd, base: un } : null;
+  if (base === "medida") return qtd > 0 && !linha[7]?.i && (un === "kg" || un === "l") ? { valor: oferta[1] / qtd, base: un } : null;
   return { valor: oferta[1], base: "embalagem" };
 }
 
 /** Situação de cada fonte: quando foi lida e de que dia é o dado mais novo dela. */
 export function montarFontes({ doc, sefaz, amazon, aberto }) {
   const fontes = [];
+  // Itens e data de cada loja, contados nas próprias ofertas: as duas lojas do Atacadão têm números diferentes.
+  const porLoja = new Map();
+  for (const p of doc.produtos || []) for (const o of p.ofertas || []) {
+    if (!o.mercado || o.sefaz || o.amazon) continue;
+    const id = o.mercado === "assai_app" ? "assai" : o.mercado;
+    const s = porLoja.get(id) || { n: 0, dia: "" };
+    s.n += 1;
+    if ((o.coletado_em || "") > s.dia) s.dia = o.coletado_em;
+    porLoja.set(id, s);
+  }
   for (const m of doc.mercados || []) {
     const c = m.coleta || {};
+    const visto = porLoja.get(m.id);
+    const itens = doc.produtos ? visto?.n || 0 : c.itens || 0;
     fontes.push({
-      nome: m.nome, tipo: "site", quando: c.coletado_em || null, dia: diaDe(c.coletado_em), status: c.status || null, itens: c.itens || null,
+      nome: m.nome, tipo: "site", quando: c.coletado_em || null, dia: itens ? diaDe(visto?.dia) || diaDe(c.coletado_em) : null, status: c.status || null, itens, vazia: !itens,
       aviso: c.aviso || (c.status === "falhou" ? "A última coleta falhou; preços anteriores mantidos com a própria data." : ""),
     });
   }
@@ -344,7 +397,9 @@ export function montarFontes({ doc, sefaz, amazon, aberto }) {
   if (amazon?.gerado_em) fontes.push({ nome: "Amazon Brasil", tipo: "online", quando: amazon.gerado_em, dia: diaDe(amazon.gerado_em), status: "ok" });
   if (doc.assai) {
     const a = doc.assai;
-    fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: a.gerado_em || null, dia: diaDe(a.gerado_em), status: a.status || "ok", itens: (a.ofertas_encarte || 0) + (a.ofertas_app || 0), aviso: doc.fontes?.assai?.aviso || a.erro || (a.status === "ok" && !(a.ofertas_encarte || a.ofertas_app) ? "Nenhuma oferta vigente lida no encarte." : "") });
+    // A hora da leitura não é data de preço: sem nenhuma oferta, a fonte está sem preços.
+    const itens = (a.ofertas_encarte || 0) + (a.ofertas_app || 0);
+    fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: a.gerado_em || null, dia: itens ? diaDe(porLoja.get("assai")?.dia) || diaDe(a.gerado_em) : null, status: a.status || "ok", itens, vazia: !itens, aviso: doc.fontes?.assai?.aviso || a.erro || (a.status === "ok" && !(a.ofertas_encarte || a.ofertas_app) ? "Nenhuma oferta vigente lida no encarte." : "") });
   }
   return fontes;
 }
@@ -363,7 +418,7 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
     for (let pi = 0; pi < p.length; pi += 1) {
       const linha = p[pi];
       const nome = fold(linha[0]);
-      if (/racao|cachorro|\bcaes\b|\bgato|pet\b|infantil|brinquedo/.test(nome)) continue;
+      if (GENERICO.test(nome) || linha[7]?.d) continue; // preço em dúvida não vira o menor do início
       if (!item.inclui.every((r) => r.test(nome))) continue;
       if ((item.exclui || []).some((r) => r.test(nome))) continue;
       for (const o of ofertasDe(linha)) {
@@ -405,6 +460,6 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
   return {
     v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias, semanais,
     lojas: Object.fromEntries([...new Set(itens.flatMap((i) => [...i.top, i.amazon].filter(Boolean).map((c) => c.loja)))].map((i) => [i, l[i]])),
-    itens, fontes, totais: { produtos: stats.produtos, ofertas: stats.ofertas, lojas: l.length, outliers: stats.outliers },
+    itens, fontes, totais: { produtos: stats.produtos, ofertas: stats.ofertas, lojas: l.length, outliers: stats.outliers, descartes: stats.descartes },
   };
 }

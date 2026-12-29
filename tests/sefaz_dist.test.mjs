@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { linkMapsEndereco } from "../js/comum/sefaz.js";
-import { temCoordenada, haversineKm, formatarDistancia } from "../js/lojas.js";
+import { temCoordenada, haversineKm, formatarDistancia } from "../js/comum/lojas.js";
 
 test("resultado SEFAZ sem coordenada usa busca do Maps pelo endereço", () => {
   const r = { estabelecimento: "MERCADO EXEMPLO B", endereco: "RUA EXEMPLO, 20, BAIRRO", cep: "69000-000" };

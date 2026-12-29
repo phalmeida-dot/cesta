@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { buscar as buscarV3, criarBusca as criarBuscaV3, precoPorBase } from "../js/v3/nucleo.js";
 import { buscar, criarIndice, relevancia } from "../js/comum/busca.js";
 
 const doc = JSON.parse(readFileSync(new URL("./fixtures/catalogo/precos.json", import.meta.url), "utf8"));
@@ -73,4 +74,18 @@ test("relevância: ingrediente e complemento ficam depois do produto principal",
   assert.equal(relevancia({ nome: "Arroz Bulnez Agulhinha Tipo 1 5kg" }, "arroz 5kg"), 0);
   assert.equal(relevancia({ nome: "Arroz para Cães Au! Au! 5kg" }, "arroz 5kg"), 10);
   assert.equal(relevancia({ nome: "Brilhante Sabão em Pó Alta Performance 4kg", marca: "Brilhante" }, "sabão em pó"), 0);
+});
+
+test("ordem da v3: item vendido por kg não passa na frente por ter peso médio na conta", () => {
+  // Como no catálogo de 27/12: o preço da melancia é de 1 kg e a peça pesa 11 kg.
+  const produtos = [
+    ["Presunto Cozido Sadia kg", "", 1, "kg", "", [0, 3899, 0, 1, 3999, 0], "", { g: 3.5 }],
+    ["Presunto Cozido Fatiado 200g", "", 0.2, "kg", "", [0, 699, 0, 1, 749, 0]],
+    ["Presunto Cozido Perdigão 1kg", "", 1, "kg", "", [0, 3299, 0, 1, 3399, 0]],
+    ["Presunto Caixa 70x130g", "", 9.1, "kg", "", [0, 899, 0, 1, 999, 0], "", { x: 70, i: 1 }],
+  ];
+  const ordem = buscarV3(produtos, criarBuscaV3(produtos), "presunto", { dias: ["2026-12-27"], hoje: "2026-12-27" });
+  assert.deepEqual(ordem, [2, 1, 0, 3]);
+  assert.equal(precoPorBase(3899, 1, "kg", { g: 3.5 }), "o kg", "não divide pelo peso da peça");
+  assert.equal(precoPorBase(899, 9.1, "kg", { x: 70, i: 1 }), "", "medida em dúvida não mostra preço por kg");
 });

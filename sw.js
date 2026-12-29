@@ -3,15 +3,16 @@
 //   nova não termina de instalar, a anterior continua funcionando.
 // Dados: rede primeiro, em cache separado que sobrevive à troca de versão. Um pedido a /data/
 //   nunca recebe HTML.
-// __BUILD__ é trocado pelo resumo do código em scripts/build_app.mjs.
+// __BUILD__ (resumo do código) e __VERSAO__ (versao.json) são trocados em scripts/build_app.mjs.
 const BUILD = "__BUILD__";
-const CACHE = "cesta-v3.2.1-2026-12-27-" + BUILD;
+const CACHE = "cesta-v__VERSAO__-" + BUILD;
 const DADOS = "cesta-dados";
 const ESSENCIAIS = [
   "./index.html", "./css/v3.css", "./js/v3/app.js", "./js/v3/nucleo.js", "./js/v3/tela.js", "./js/v3/worker.js",
-  "./js/comum/regras.js", "./js/comum/emblema.js", "./manifest.webmanifest", "./icons/favicon-32.png", "./icons/icon-192.png",
+  "./js/v3/aparelho.js", "./js/v3/telas.js", "./js/v3/ficha.js", "./js/comum/regras.js", "./js/comum/emblema.js", "./js/comum/medida.js",
+  "./js/comum/lojas.js", "./js/comum/composicao.js", "./js/comum/historico.js", "./manifest.webmanifest", "./icons/favicon-32.png", "./icons/icon-192.png",
 ];
-const DADOS_V3 = ["./data/v3/indice.json", "./data/v3/inicio.json"];
+const DADOS_V3 = ["./data/v3/indice.json", "./data/v3/inicio.json", "./data/v3/ofertas.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {

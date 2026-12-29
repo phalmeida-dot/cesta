@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 
-import { apresentar, fichaDeProdutoOff, formatarNutriente, ingredientesRuins, temAlergeno } from "../js/composicao.js";
+import { apresentar, fichaDeProdutoOff, formatarNutriente, ingredientesRuins, temAlergeno } from "../js/comum/composicao.js";
 
 const OCR = "ANUTRICIONAL: Porc\uFFFDo de 30 g (3 biscoitos): Vator energetico 145 kcal = oidratos. Fabricado por: MONDELE28, Zona Rural, km51. CONTEM DERIVADOS DE TRIGO E SOJA. CEVADA, AVEIA E CENTEIO CONTEM GLUTEN. CEANONIO FOUICE POACUGRINVE";
 

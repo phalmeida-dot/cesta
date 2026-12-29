@@ -22,8 +22,9 @@ const noTopo = (p, sel) => p.locator(sel).evaluate((n) => window.scrollTo(0, n.g
   await new Promise((ok) => setTimeout(ok, 800));
   const navegador = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ["--no-sandbox"] });
   try {
-    await Promise.all([390, 1440].flatMap((w) => [
-      sessao(navegador, w, "light", async (p, foto) => {
+    // Uma página por vez: a máquina não aguenta várias.
+    for (const w of [390, 1440]) {
+      await sessao(navegador, w, "light", async (p, foto) => {
         await pronta(p);
         await foto("inicio");
         await p.fill("#q", "leite integral");
@@ -33,35 +34,52 @@ const noTopo = (p, sel) => p.locator(sel).evaluate((n) => window.scrollTo(0, n.g
         await p.waitForSelector("#dlg-lojas .opcao-loja");
         await foto("filtro");
         await p.keyboard.press("Escape");
+        await p.click("#abrir-filtros");
+        await foto("filtros");
+        await p.keyboard.press("Escape");
+        await p.fill("#q", "leite condensado moça");
+        await p.waitForTimeout(500);
+        await p.locator("#resultados .detalhes").first().click();
+        await p.waitForSelector("#ficha svg.grafico, #ficha .ficha-parte >> nth=2");
+        await p.waitForTimeout(500);
+        await foto("ficha");
+        await p.keyboard.press("Escape");
+        await p.fill("#q", "");
+        await p.waitForTimeout(300);
+        await p.click('[data-aba="ofertas"]');
+        await p.waitForSelector("#ofertas .oferta");
+        await foto("ofertas");
+        await p.click('[data-aba="mercados"]');
+        await p.waitForSelector("#mercados .card:not(.esqueleto)");
+        await foto("mercados");
         await p.click('[data-aba="lista"]');
         await foto("lista-vazia");
         await cesta(p);
         await foto("lista");
+        await p.click("#modo-compra");
+        await p.locator(".marcar input").first().check();
+        await p.waitForTimeout(300);
+        await foto("compra");
+        await p.click("#modo-compra");
+        await p.waitForSelector("#ranking-lojas");
         await noTopo(p, "#ranking-lojas");
         await foto("ranking");
         await noTopo(p, "#comparativo");
         await foto("comparativo");
+        await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
+        await foto("rodape");
         await p.click("#abrir-fontes");
+        await p.locator("#fontes .versao").scrollIntoViewIfNeeded();
         await foto("fontes");
-      }),
-      sessao(navegador, w, "dark", async (p, foto) => { await pronta(p); await foto("escuro"); await cesta(p); await noTopo(p, "#ranking-lojas"); await foto("escuro-ranking"); }),
-      sessao(navegador, w, "light", async (p, foto) => {
+      });
+      await sessao(navegador, w, "dark", async (p, foto) => { await pronta(p); await foto("escuro"); await cesta(p); await noTopo(p, "#ranking-lojas"); await foto("escuro-ranking"); });
+      await sessao(navegador, w, "light", async (p, foto) => {
         await p.route("**/indice.json*", (r) => r.fulfill({ status: 500, body: "" }));
         await p.goto(URL_SITE);
         await p.fill("#q", "arroz");
         await p.waitForSelector("text=Tentar de novo");
         await foto("erro");
-      }),
-      sessao(navegador, w, "light", async (p, foto) => {
-        await pronta(p, "classico.html");
-        await p.waitForTimeout(500);
-        await foto("classica");
-        await p.fill("#q", "biscoff");
-        await p.click("#abrir-filtros");
-        await p.click("text=Rótulo não cita leite");
-        await p.waitForTimeout(500);
-        await foto("classica-rotulo");
-      }),
-    ]));
+      });
+    }
   } finally { await navegador.close(); servidor.kill(); }
 })();

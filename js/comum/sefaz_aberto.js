@@ -1,10 +1,11 @@
 // Dados abertos do Busca Preço AM (SEFAZ-AM): data/sefaz_aberto.json.
 // Produtos vendidos em pelo menos 4 supermercados, mercadinhos, açougues, hortifrutis
-// ou padarias de Manaus, com até 5 preços de nota mais recentes por produto (um por loja).
+// ou padarias de Manaus, com os 5 menores preços de nota e os 3 mais recentes por produto (um por loja).
 // Formato compacto: l = [[razão social, endereço], ...];
-// p = [[nome, gtin, [[índice da loja, preço em reais, data AAAA-MM-DD], ...]], ...].
+// p = [[nome, gtin, [[índice da loja, preço em reais, data AAAA-MM-DD], ...], lojas vistas na semana], ...].
+// O arquivo anterior à v3.3 não tem o último campo.
 import { redeDe, bairroDe } from "./sefaz.js";
-import { eanValido } from "./regras.js";
+import { eanValido, IDADE_MAXIMA_SEMANAL_DIAS } from "./regras.js";
 
 export async function carregarSefazAberto() {
   try {
@@ -96,7 +97,7 @@ export function aplicarSefazAberto(produtos, doc, agora = Date.now()) {
   }
   const novos = [];
   let anexadas = 0;
-  doc.p.forEach(([nome, gtin, ofertas], indice) => {
+  doc.p.forEach(([nome, gtin, ofertas, lojasVistas], indice) => {
     // Mesma regra das notas da busca diária: preço fora de 1/3 a 3x a mediana
     // do produto fica de fora (erro de digitação ou de unidade na nota).
     const validas = (ofertas || []).filter((o) => lojas[o[0]] && Number(o[1]) > 0);
@@ -115,7 +116,7 @@ export function aplicarSefazAberto(produtos, doc, agora = Date.now()) {
           descricao: nome,
           data_nota: data,
           horas,
-          antiga: horas != null && horas > 24,
+          antiga: horas != null && horas > IDADE_MAXIMA_SEMANAL_DIAS * 24,
         };
       });
     if (!lista.length) return;
@@ -124,6 +125,7 @@ export function aplicarSefazAberto(produtos, doc, agora = Date.now()) {
     if (alvos && alvos.length) {
       for (const oferta of lista) {
         const alvo = alvoMaisProximo(alvos, oferta.preco);
+        if (lojasVistas > 0) alvo.lojasNota = lojasVistas;
         if (alvo.ofertas.some((o) => o.mercado === oferta.mercado && o.sefaz)) continue;
         alvo.ofertas.push({ ...oferta });
         anexadas += 1;
@@ -140,6 +142,7 @@ export function aplicarSefazAberto(produtos, doc, agora = Date.now()) {
       ofertas: lista,
       avulso: true,
       aberto: true,
+      ...(lojasVistas > 0 ? { lojasNota: lojasVistas } : {}),
     });
   });
   return { novos, lojas, anexadas, produtosNovos: novos.length };

@@ -1,18 +1,7 @@
 // Radar de quedas reais: compara o preço atual de cada produto em cada mercado
 // com a coleta anterior do mesmo mercado e com a média recente da mesma série.
 // Fonte: data/historico/series_mercados.json (snapshots diários reais).
-
-export async function carregarSeries() {
-  try {
-    const r = await fetch("data/historico/series_mercados.json", { cache: "no-cache" });
-    if (!r.ok) return null;
-    const doc = await r.json();
-    if (!doc || !Array.isArray(doc.dias)) return null;
-    return doc;
-  } catch {
-    return null;
-  }
-}
+// Roda na montagem do site (scripts/extras.mjs).
 
 // Opções: queda mínima de 3% e máxima de 60% (acima disso costuma ser erro de coleta/embalagem).
 export function calcularQuedas(seriesDoc, porId, { minimoPct = 3, maximoPct = 60, referenciaDia = null } = {}) {

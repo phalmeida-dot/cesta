@@ -1,6 +1,4 @@
-// Histórico diário de preços (carregado sob demanda e em paralelo).
-
-let promessaHistorico = null;
+// Histórico diário de preços: gráfico e queda em 7 dias. Os pontos chegam prontos em data/v3/detalhes.
 
 export function formatarDiaBr(iso) {
   if (!iso || typeof iso !== "string") return "";
@@ -16,41 +14,6 @@ function hojeEmManaus(hoje = new Date()) {
     day: "2-digit",
   }).format(hoje);
   return partes; // YYYY-MM-DD
-}
-
-export async function carregarHistorico() {
-  if (promessaHistorico) return promessaHistorico;
-  promessaHistorico = (async () => {
-    try {
-      const resposta = await fetch("data/historico/indice.json", { cache: "no-cache" });
-      if (!resposta.ok) return { dias: [], series: {} };
-      const indice = await resposta.json();
-      const dias = Array.isArray(indice?.dias) ? indice.dias.slice(-30) : [];
-      const arquivos = await Promise.all(
-        dias.map(async (dia) => {
-          try {
-            const arq = await fetch(`data/historico/${dia}.json`, { cache: "no-cache" });
-            if (!arq.ok) return [dia, null];
-            return [dia, await arq.json()];
-          } catch {
-            return [dia, null];
-          }
-        }),
-      );
-      const series = {};
-      for (const [dia, mapa] of arquivos) {
-        if (!mapa) continue;
-        for (const [id, ponto] of Object.entries(mapa)) {
-          if (!series[id]) series[id] = [];
-          series[id].push({ dia, preco: ponto.n, mercado: ponto.m });
-        }
-      }
-      return { dias, series };
-    } catch {
-      return { dias: [], series: {} };
-    }
-  })();
-  return promessaHistorico;
 }
 
 export function quedaPercentual(serie, atualCentavos, hoje = new Date()) {
@@ -94,7 +57,7 @@ export function svgGrafico(pontos) {
     g.setAttribute("x2", "322");
     g.setAttribute("y1", String(yGrid));
     g.setAttribute("y2", String(yGrid));
-    g.style.stroke = "var(--line)";
+    g.style.stroke = "var(--linha)";
     g.setAttribute("stroke-width", "1");
     svg.append(g);
   }
@@ -107,7 +70,7 @@ export function svgGrafico(pontos) {
 
   const linha = document.createElementNS(ns, "polyline");
   linha.setAttribute("fill", "none");
-  linha.style.stroke = "var(--green-2)";
+  linha.style.stroke = "var(--acao)";
   linha.setAttribute("stroke-width", "2.5");
   linha.setAttribute("stroke-linejoin", "round");
   linha.setAttribute("points", coords.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" "));
@@ -119,7 +82,7 @@ export function svgGrafico(pontos) {
     circulo.setAttribute("cx", x.toFixed(1));
     circulo.setAttribute("cy", y.toFixed(1));
     circulo.setAttribute("r", "4");
-    circulo.style.fill = "var(--green-2)";
+    circulo.style.fill = "var(--acao)";
     svg.append(circulo);
 
     if (i === 0 || i === coords.length - 1 || coords.length <= 5) {
@@ -128,7 +91,7 @@ export function svgGrafico(pontos) {
       label.setAttribute("y", "144");
       label.setAttribute("text-anchor", i === 0 ? "start" : i === coords.length - 1 ? "end" : "middle");
       label.setAttribute("font-size", "14");
-      label.style.fill = "var(--muted)";
+      label.style.fill = "var(--sub)";
       label.textContent = formatarDiaBr(ponto.dia);
       svg.append(label);
     }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { calcularQuedas } from "../js/radar.js";
+import { calcularQuedas } from "../js/comum/radar.js";
 
 const series = {
   dias: ["2026-12-18", "2026-12-19", "2026-12-20"],

@@ -13,8 +13,9 @@ esac
 rm -rf "$SAIDA"
 mkdir -p "$SAIDA/data"
 cp index.html classico.html sw.js manifest.webmanifest "$SAIDA/"
-cp -r css js vendor icons "$SAIDA/"
+cp -r css js icons "$SAIDA/"
 cp -r "$DADOS"/. "$SAIDA/data/"
+# classico.html só redireciona quem guardou o endereço antigo.
 # Arquivos de trabalho do coletor: não são lidos pelo app.
 rm -f "$SAIDA/data/historico/ultimos_precos.json" "$SAIDA/data/partes/.gitkeep"
 node --no-warnings scripts/build_app.mjs "$SAIDA"

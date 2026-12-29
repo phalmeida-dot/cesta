@@ -17,10 +17,16 @@ test("início, busca e Lista abrem com os dados atuais", async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
-test("a clássica abre com os dados atuais", async ({ page }) => {
-  const erros = await abrir(page, "/classico.html");
-  await page.locator("#q").fill("arroz 5kg");
-  await expect(page.locator("#resultados .card").first()).toBeVisible();
+test("Ofertas, Mercados e ficha abrem com os dados atuais", async ({ page }) => {
+  const erros = await abrir(page);
+  await page.locator('[data-aba="ofertas"]').click();
+  await page.locator('[data-oferta="promocoes"]').click();
+  await expect(page.locator("#ofertas .oferta").first()).toBeVisible();
+  await page.locator("#ofertas .nome-link").first().click();
+  await expect(page.locator("#ficha .ofertas li").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator('[data-aba="mercados"]').click();
+  await expect(page.locator("#mercados .mercados-grade .card")).not.toHaveCount(0);
   await semEstouro(page);
   expect(erros).toEqual([]);
 });

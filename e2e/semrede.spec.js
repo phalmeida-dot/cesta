@@ -48,6 +48,8 @@ test("depois da primeira visita, a busca e a Lista funcionam sem rede e /data/ n
   await page.locator("#resultados [data-add]").first().click();
   await page.locator('[data-aba="lista"]').click();
   await expect(page.locator("#total-lista")).toBeVisible();
+  await page.locator('[data-aba="ofertas"]').click();
+  await expect(page.locator("#ofertas .oferta, #ofertas .vazio").first()).toBeVisible();
   const r = await page.evaluate(async () => { const x = await fetch("data/nao-guardado.json"); return [x.status, x.headers.get("content-type"), await x.text()]; });
   expect(r[0]).toBe(503);
   expect(r[1]).toContain("json");

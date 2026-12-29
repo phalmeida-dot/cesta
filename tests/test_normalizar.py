@@ -1,5 +1,8 @@
 """Dados de exemplo, só para teste. Não são o catálogo do app."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from collector.normalizar import (
@@ -29,7 +32,7 @@ from collector.normalizar import (
         ("Iogurte Natural 170 g", 0.17, "kg"),
         ("Ovos Brancos 30 un", 30, "un"),
         ("Papel Higiênico Folha Dupla 12 rolos", 12, "un"),
-        ("Cerveja Lata 350ml com 12 unidades", 4.2, "l"),
+        ("Cerveja Lata 12 unidades de 350ml", 4.2, "l"),
         ("Leite Fermentado 6x80g", 0.48, "kg"),
     ],
 )
@@ -61,7 +64,8 @@ def test_nome_vence_a_unidade_generica_da_vtex():
     assert medida.quantidade == pytest.approx(1)
     granel = extrair_medida("Produto a granel", "kg", 5)
     assert granel.unidade == "kg"
-    assert granel.quantidade == pytest.approx(5)
+    assert granel.quantidade == pytest.approx(1)
+    assert granel.peca == pytest.approx(5)
     assert extrair_medida("Produto sem tamanho", "un", 1) is None
 
 
@@ -105,3 +109,25 @@ def test_separador_milhar_gramas_e_ml():
     assert m1 is not None and m1.unidade == "kg" and abs(m1.quantidade - 1.15) < 1e-4
     m2 = extrair_medida("Suco Integral Campo Largo 1.350ml")
     assert m2 is not None and m2.unidade == "l" and abs(m2.quantidade - 1.35) < 1e-4
+
+
+CASOS = json.loads((Path(__file__).parent / "fixtures" / "casos_medida.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("caso", CASOS, ids=lambda c: c["nome"])
+def test_casos_iguais_aos_do_app(caso):
+    m = extrair_medida(caso["nome"])
+    if caso["qtd"] is None:
+        assert m is None
+        return
+    assert m.unidade == caso["un"] and m.quantidade == pytest.approx(caso["qtd"], abs=1e-4)
+    for campo in ("granel", "incerta", "contagem", "caixa"):
+        assert (getattr(m, campo) or None) == caso.get(campo), campo
+
+
+@pytest.mark.parametrize("mult", [0.2, 1, 1.5, 3.5, 11])
+@pytest.mark.parametrize("nome", ["Melancia REG kg", "Ave Fiesta Temperada Seara"])
+def test_multiplicador_nao_vira_peso(nome, mult):
+    m = extrair_medida(nome, "kg", mult)
+    assert (m.quantidade, m.unidade, m.granel) == (1.0, "kg", True)
+    assert m.peca == (mult if mult > 1 else None)

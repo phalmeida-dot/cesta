@@ -116,8 +116,10 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+      # Avisar não pode impedir a publicação: com o serviço de alertas fora do ar, "publicar" roda do mesmo jeito.
       - name: Alertas por fonte
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SEFAZ: ${{ steps.sefaz.outcome != 'success' && steps.sefaz.outcome != 'skipped' && (steps.sefaz.outputs.problema || 'a atualização parou antes do fim. O arquivo anterior foi mantido.') || '' }}

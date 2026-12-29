@@ -30,7 +30,7 @@ class Varredura:
 
     @property
     def completa(self) -> bool:
-        return not (self.paginas_perdidas or self.sem_total or self.departamentos_interrompidos)
+        return not (self.paginas_perdidas or self.sem_total or self.departamentos_interrompidos or self.truncados)
 
     @property
     def aviso(self) -> str | None:
@@ -129,6 +129,7 @@ def mapear_produto(produto: dict, host: str) -> list[dict]:
                 "imagem": imagem,
                 "quantidade": medida.quantidade if medida else None,
                 "unidade": medida.unidade if medida else None,
+                "peso_peca": medida.peca if medida else None,
             }
         )
     return saida
@@ -182,6 +183,7 @@ def _varrer(cliente: Cliente, host: str, no: dict, caminho: str, saida: Varredur
         for filho in filhos:
             _varrer(cliente, host, filho, f"{caminho}/{filho['id']}", saida, vistos, max_itens)
         return
+    informado = total is not None
     if total is None:
         # Sem o total, segue pedindo páginas até vir uma incompleta.
         if len(primeira) >= 50:
@@ -210,6 +212,11 @@ def _varrer(cliente: Cliente, host: str, no: dict, caminho: str, saida: Varredur
             inicio += 50
             continue
         if not pagina:
+            # Página vazia antes do total informado: o site parou de responder, não é o fim do catálogo.
+            if informado:
+                restantes = -(-(limite - inicio) // 50)
+                saida.paginas_perdidas += restantes
+                print(f"  página {inicio} de {caminho} veio vazia; {restantes} página(s) perdida(s)", flush=True)
             break
         if _absorver(pagina, host, acc, vistos, max_itens):
             return

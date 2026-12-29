@@ -9,13 +9,14 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from collector.regras import IDADE_MAXIMA_SEMANAL_DIAS  # noqa: E402
+from collector.regras import IDADE_MAXIMA_DIAS, IDADE_MAXIMA_SEMANAL_DIAS  # noqa: E402
 
 PREFIXO = "Coleta do Cesta: "
 MANAUS = dt.timezone(dt.timedelta(hours=-4))
@@ -24,6 +25,8 @@ IDADE_MAXIMA = {"amazon": 3, "buscapreco": 3}
 # Dados abertos da SEFAZ: conta da nota mais nova, não de quando o arquivo foi gerado. O normal é ir até 8 dias;
 # passar de 14 quer dizer que uma semana não chegou, e ainda faltam 7 dias para as últimas notas saírem das contas.
 IDADE_ALERTA_SEMANAL = IDADE_MAXIMA_SEMANAL_DIAS - 7
+# Busca Preço: também conta da nota mais nova. O arquivo pode ser de hoje e só ter notas velhas.
+IDADE_ALERTA_NOTA = IDADE_MAXIMA_DIAS - 5
 
 
 def _ler(pasta, nome):
@@ -49,7 +52,8 @@ def situacao(pasta, agora):
     saida = {"catalogo": ""}
     for fonte, meta in (doc.get("fontes") or {}).items():
         status = meta.get("status")
-        saida[fonte] = "" if status == "ok" else f"{status or 'sem status'}: {meta.get('erro') or meta.get('aviso') or 'sem detalhe'}"
+        aviso = meta.get("aviso") if "menos que na coleta anterior" in str(meta.get("aviso") or "") else ""
+        saida[fonte] = aviso if status == "ok" else f"{status or 'sem status'}: {meta.get('erro') or meta.get('aviso') or 'sem detalhe'}"
     for fonte, limite in IDADE_MAXIMA.items():
         dados = _ler(pasta, f"{fonte}.json")
         dias = _idade((dados or {}).get("gerado_em"), agora) if isinstance(dados, dict) else None
@@ -57,8 +61,29 @@ def situacao(pasta, agora):
             saida[fonte] = "arquivo ausente, quebrado ou sem data"
         else:
             saida[fonte] = f"sem atualização há {dias} dias (limite {limite})" if dias > limite else ""
+    if not saida["buscapreco"]:
+        saida["buscapreco"] = _situacao_notas(_ler(pasta, "buscapreco.json"), agora)
     saida["sefaz_aberto"] = _situacao_semanal(_ler(pasta, "sefaz_aberto.json"), agora)
     return saida
+
+
+def _horas(ha):
+    """"Há 5 dia(s) 3 hora(s)" em horas."""
+    dias, horas = re.search(r"(\d+)\s*dia", str(ha or "")), re.search(r"(\d+)\s*hora", str(ha or ""))
+    return (int(dias[1]) * 24 if dias else 0) + (int(horas[1]) if horas else 0) if dias or horas else None
+
+
+def _situacao_notas(doc, agora):
+    try:
+        gerado = dt.datetime.fromisoformat(doc["gerado_em"])
+        idades = [h for item in doc["itens"] for r in item.get("resultados") or [] if (h := _horas(r.get("ha"))) is not None]
+        nova = (gerado if gerado.tzinfo else gerado.replace(tzinfo=MANAUS)).astimezone(MANAUS) - dt.timedelta(hours=min(idades))
+    except (TypeError, KeyError, ValueError):
+        return "nenhuma nota com data no arquivo"
+    dias = (agora.date() - nova.date()).days
+    if dias <= IDADE_ALERTA_NOTA:
+        return ""
+    return f"a nota mais nova é de {nova:%d/%m/%Y}, há {dias} dias (saem das contas com mais de {IDADE_MAXIMA_DIAS})"
 
 
 def _situacao_semanal(doc, agora):

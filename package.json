@@ -1,6 +1,5 @@
 {
   "name": "cesta-precos",
-  "version": "1.0.0",
   "private": true,
   "description": "Cesta — comparação de preços de supermercados de Manaus.",
   "scripts": {

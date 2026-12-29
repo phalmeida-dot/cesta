@@ -3,11 +3,17 @@
  --topo:#0f7a45;--acao:#0f7a45;--acao-forte:#0b5f35;--sobre-acao:#fff;--fundo:#f3f8f5;--card:#fff;--txt:#16201b;--sub:#4d5a53;
  --linha:#d5e3da;--borda:#7f8f86;--realce:#e2f4e9;--contador:#ffd23f;--sobre-contador:#16201b;
  --oferta:#c8321f;--fundo-oferta:#ffe9e4;--nota:#1f6fb2;--fundo-nota:#e6f2fb;--antigo:#7a4a00;--fundo-antigo:#fff3cc;--online:#4d5a53;--fundo-online:#eceff0;
- --foco:#1f6fb2;--foco-topo:#ffd23f;--alimentos:#a14a12;--fundo-alimentos:#fdeee0;--r:14px;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{
+ --foco:#1f6fb2;--foco-topo:#ffd23f;--alimentos:#a14a12;--fundo-alimentos:#fdeee0;--site-txt:#0b6a3b;--nota-txt:#1a63a0;--encarte-txt:#b02a19;--r:14px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){
  --topo:#0b5a34;--acao:#5fd39a;--acao-forte:#8be3b8;--sobre-acao:#0f1613;--fundo:#0f1613;--card:#18211d;--txt:#eaf2ed;--sub:#a9b8b0;
  --linha:#2b3831;--borda:#6d8277;--realce:#1c3528;--oferta:#ff8a75;--fundo-oferta:#3a211c;--nota:#7cc0f5;--fundo-nota:#17293a;--antigo:#ffc14d;--fundo-antigo:#33280f;
- --online:#b7c3bd;--fundo-online:#28312d;--foco:#7cc0f5;--alimentos:#f2ab7c;--fundo-alimentos:#33241a}}
+ --online:#b7c3bd;--fundo-online:#28312d;--foco:#7cc0f5;--alimentos:#f2ab7c;--fundo-alimentos:#33241a;--site-txt:#5fd39a;--nota-txt:#7cc0f5;--encarte-txt:#ff8a75}}
+/* Tema escolhido na tela: as mesmas cores do bloco acima. */
+:root[data-tema=escuro]{
+ --topo:#0b5a34;--acao:#5fd39a;--acao-forte:#8be3b8;--sobre-acao:#0f1613;--fundo:#0f1613;--card:#18211d;--txt:#eaf2ed;--sub:#a9b8b0;
+ --linha:#2b3831;--borda:#6d8277;--realce:#1c3528;--oferta:#ff8a75;--fundo-oferta:#3a211c;--nota:#7cc0f5;--fundo-nota:#17293a;--antigo:#ffc14d;--fundo-antigo:#33280f;
+ --online:#b7c3bd;--fundo-online:#28312d;--foco:#7cc0f5;--alimentos:#f2ab7c;--fundo-alimentos:#33241a;--site-txt:#5fd39a;--nota-txt:#7cc0f5;--encarte-txt:#ff8a75}
+:root[data-tema=claro]{color-scheme:light}:root[data-tema=escuro]{color-scheme:dark}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--txt);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -59,8 +65,7 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 .quando{color:var(--sub)}.quando .velho{color:var(--antigo);background:var(--fundo-antigo);border-radius:5px;padding:0 5px;font-weight:600}
 .emblema{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--cor);color:#fff;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .origem{display:inline-block;border-radius:6px;padding:0 6px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--fundo-online);color:var(--online)}
-.o-site{background:var(--realce);color:var(--acao)}.o-nota{background:var(--fundo-nota);color:var(--nota)}.o-encarte{background:var(--fundo-oferta);color:var(--oferta)}
-@media (prefers-color-scheme:light){.o-site{color:#0b6a3b}.o-nota{color:#1a63a0}.o-encarte{color:#b02a19}}
+.o-site{background:var(--realce);color:var(--site-txt)}.o-nota{background:var(--fundo-nota);color:var(--nota-txt)}.o-encarte{background:var(--fundo-oferta);color:var(--encarte-txt)}
 .ofertas{list-style:none;margin:8px 0 0;padding:0;font-size:16px}
 .ofertas li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--linha)}
 .ofertas li b{min-width:82px;font-variant-numeric:tabular-nums}.ofertas li.melhor b{color:var(--acao)}
@@ -123,7 +128,7 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 .rank-corpo{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 .rank-nome{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .rank-det{font-size:15px;color:var(--sub)}
-.rank-total{flex:none;text-align:right;display:flex;flex-direction:column}.rank-total b{font-size:18px;color:var(--acao);font-variant-numeric:tabular-nums}.rank-total small{font-size:14px;color:var(--sub)}
+.rank-total{flex:none;text-align:right;display:flex;flex-direction:column}.rank-total b{font-size:20px;color:var(--acao);font-variant-numeric:tabular-nums}.rank-total small{font-size:14px;color:var(--sub)}.rank-valor{font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums}
 .selo{font-size:14px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
 .selo-media{background:var(--acao);color:var(--sobre-acao)}.selo-cob{background:var(--contador);color:var(--sobre-contador)}.selo-sel{border:1px solid var(--acao);color:var(--acao)}
 .seletores{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:6px 0}
@@ -145,6 +150,33 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 .cmp-tab td small{display:block;font-size:14px;color:var(--sub);font-weight:400}
 .cmp-tab .sem{color:var(--sub)}.legenda{margin-top:6px}
 #comparativo{scroll-margin-top:125px}
+
+.pular{position:absolute;left:8px;top:-60px;z-index:20;background:var(--card);color:var(--txt);padding:12px 16px;border-radius:10px}.pular:focus{top:8px}
+main:focus{outline:none}
+.chip-filtros{flex:none;margin-left:auto}
+.nome-link{background:none;border:0;padding:0;font-weight:700;text-align:left;cursor:pointer;overflow-wrap:anywhere;min-height:44px;padding:10px 0;margin:-10px 0}.nome-link:hover{text-decoration:underline}
+.card h2 .nome-link{display:block}
+.card-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin:4px 0 0}.card-acoes .ver{margin:0}
+.estrela{margin-left:auto;width:44px;height:44px;border:0;background:none;color:var(--acao);font-size:24px;line-height:1;cursor:pointer;border-radius:10px}
+.duvida{margin:4px 0 0;font-size:15px;color:var(--antigo);background:var(--fundo-antigo);border-radius:8px;padding:6px 10px}
+.modos.rolavel{max-width:100%;overflow-x:auto}.modos.rolavel button{flex:none;padding:8px 10px}
+.ofertas-grade,.mercados-grade{list-style:none;margin:0;padding:0}
+.selo-queda{background:var(--fundo-oferta);color:var(--encarte-txt);font-size:15px}.selo-alto{background:var(--txt);color:var(--card)}
+.preco s,.quando s{font-weight:400}.km{font-weight:600}
+#ofertas,#mercados{margin-top:10px;display:flex;flex-direction:column;gap:12px}#ofertas .sub,#mercados>.sub{margin:0}#ofertas .modos{margin:0}
+#mercados .link{padding:0}.encartes,.sem-coleta,.descartes ul{margin:4px 0;padding-left:20px}.encartes .link{margin-right:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}summary::before{content:"▸";margin-right:8px}details[open]>summary::before{content:"▾"}
+.ficha-cabeca{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}.ficha-cabeca h2{overflow-wrap:anywhere}
+.fechar{width:44px;height:44px;border:1px solid var(--borda);border-radius:10px;background:none;font-size:24px;line-height:1;cursor:pointer}
+.ficha-parte{border-top:1px solid var(--linha);margin-top:14px;padding-top:12px}.ficha-parte h3{margin:0 0 4px;font-size:17px}.ficha-parte .btn-sec{margin:0}
+.grafico{width:100%;max-width:480px;height:auto}
+.alergenos{margin:4px 0;font-size:16px}.notas-rotulo{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.nutri caption{text-align:left;color:var(--sub);font-size:15px;padding:4px 0}
+mark{background:var(--contador);color:var(--sobre-contador);border-radius:4px;padding:0 3px}
+.barra-compra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.barra-compra .btn-sec,.barra-compra .sub{margin:0}.progresso{font-weight:700}
+.marcar{display:flex;gap:14px;align-items:flex-start;width:100%;min-height:48px;cursor:pointer}.marcar input{width:28px;height:28px;flex:none;accent-color:var(--acao)}
+.comprado strong{text-decoration:line-through;color:var(--sub)}
+#v-lista .barra-compra+.itens{margin:0}
 
 /* esqueletos e movimento */
 .esqueleto{gap:12px}.esqueleto i{display:block;height:18px;border-radius:8px;background:var(--linha)}.esqueleto i:nth-child(1){width:60%}.esqueleto i:nth-child(2){width:35%;height:30px}.esqueleto i:nth-child(3){width:85%}
@@ -170,7 +202,8 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 
 @media (max-width:719px){
  .abas{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--linha);padding:6px 10px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;z-index:6}
- .abas button{flex:1;color:var(--sub);min-height:48px}.abas button[aria-current]{background:var(--realce);color:var(--acao)}
+ .abas button{flex:1;color:var(--sub);min-height:48px;padding:8px 4px;font-size:15px;white-space:nowrap}.abas button[aria-current]{background:var(--realce);color:var(--acao)}
+ #ofertas .modos button{padding-left:7px;padding-right:7px}
  .abas :focus-visible{outline-color:var(--foco)}
  .grade,.resultados{grid-template-columns:1fr}
 }
@@ -181,12 +214,12 @@ main{max-width:1100px;margin:0 auto;padding:12px}
 /* No celular, cada item do comparativo vira um cartão com o preço de cada lado. */
 @media (max-width:480px){
  .tab-wrap{overflow:visible}
- .cmp-tab,.cmp-tab tbody,.cmp-tab tr,.cmp-tab th,.cmp-tab td{display:block}
- .cmp-tab thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .cmp-tab tr{border:1px solid var(--linha);border-radius:10px;padding:8px 10px;margin-bottom:8px}
- .cmp-tab th,.cmp-tab td{border:0;padding:4px 0}
- .cmp-tab td{display:grid;grid-template-columns:1fr auto;gap:0 10px;border-radius:6px;padding:4px 6px}
- .cmp-tab td::before{content:attr(data-rot);text-align:left;color:var(--sub);font-weight:400;grid-row:span 2}
- .cmp-tab td small,.cmp-tab td .sem{grid-column:2}
+ #comparativo :is(.cmp-tab,tbody,tr,th,td){display:block}
+ #comparativo .cmp-tab thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #comparativo .cmp-tab tr{border:1px solid var(--linha);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+ #comparativo .cmp-tab th,#comparativo .cmp-tab td{border:0;padding:4px 0}
+ #comparativo .cmp-tab td{display:grid;grid-template-columns:1fr auto;gap:0 10px;border-radius:6px;padding:4px 6px}
+ #comparativo .cmp-tab td::before{content:attr(data-rot);text-align:left;color:var(--sub);font-weight:400;grid-row:span 2}
+ #comparativo .cmp-tab td small,#comparativo .cmp-tab td .sem{grid-column:2}
 }
 @media (min-width:720px){body{padding-bottom:0}.aviso{bottom:24px}}

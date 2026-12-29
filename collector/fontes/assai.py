@@ -136,8 +136,28 @@ def medida_do_nome(nome: str, unidade_preco: str | None):
 def _baixar(sessao, url: str, timeout: float = 45):
     resposta = sessao.get(url, headers=CABECALHOS, timeout=timeout)
     if resposta.status_code != 200:
-        raise RuntimeError(f"HTTP {resposta.status_code} em {url}")
+        raise ErroHTTP(resposta.status_code)
     return resposta
+
+
+class ErroHTTP(RuntimeError):
+    def __init__(self, codigo: int):
+        super().__init__(f"HTTP {codigo}")
+        self.codigo = codigo
+
+
+def tipo_do_erro(erro: Exception) -> str:
+    """Motivo curto para guardar no arquivo público: sem endereço, sem conteúdo."""
+    if isinstance(erro, ErroHTTP):
+        return f"HTTP {erro.codigo}"
+    nome = type(erro).__name__
+    if "Timeout" in nome:
+        return "tempo esgotado"
+    if "Connection" in nome or "SSL" in nome:
+        return "sem conexão"
+    if "Image" in nome:
+        return "imagem ilegível"
+    return f"erro na leitura ({nome})"
 
 
 class Assai:
@@ -172,10 +192,11 @@ class Assai:
         digitos = leitor.LeitorDigitos()
         ofertas = []
         descartes = {"preco_inseguro": 0, "nome_inseguro": 0, "ambiguo": 0, "paginas_com_erro": 0}
+        erros: list[dict] = []
         paginas = 0
         ultimo_acesso = time.monotonic()
         for encarte in encartes:
-            for url in encarte["imagens"]:
+            for numero, url in enumerate(encarte["imagens"], 1):
                 if time.monotonic() - inicio_t > TEMPO_MAXIMO_S:
                     raise RuntimeError("Tempo máximo da leitura dos encartes do Assaí esgotado.")
                 espera = PAUSA_ROBOTS - (time.monotonic() - ultimo_acesso)
@@ -192,7 +213,8 @@ class Assai:
                     raise
                 except Exception as erro:  # página com problema não derruba as outras
                     descartes["paginas_com_erro"] += 1
-                    print(f"  [assai] página ignorada {url}: {erro}", flush=True)
+                    erros.append({"encarte": encarte["id"], "pagina": numero, "tipo": tipo_do_erro(erro)})
+                    print(f"  [assai] página {numero} do encarte {encarte['id']} ignorada: {tipo_do_erro(erro)}", flush=True)
                     continue
                 paginas += 1
                 for item in descritos:
@@ -233,6 +255,7 @@ class Assai:
             "paginas_lidas": paginas,
             "paginas_total": sum(len(e["imagens"]) for e in encartes),
             "descartes": descartes,
+            "erros": erros,
             "nota_app": NOTA_APP,
             "ofertas": ofertas,
         }
@@ -249,6 +272,11 @@ def _data_iso(texto) -> date | None:
         return date.fromisoformat(str(texto))
     except (TypeError, ValueError):
         return None
+
+
+def _motivo(erro: Exception) -> str:
+    """RuntimeError é frase nossa; o resto (requests, OCR) pode citar endereço e vira só o tipo."""
+    return re.sub(r"https?://\S+", "", str(erro))[:300] if type(erro) in {RuntimeError, ErroHTTP} else tipo_do_erro(erro)
 
 
 def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None, coletor: Assai | None = None) -> dict:
@@ -292,6 +320,9 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
         if erros_pagina:
             lidas = int(novo.get("paginas_lidas") or 0)
             novo["aviso"] = f"{lidas} de {novo.get('paginas_total') or lidas + erros_pagina} páginas do encarte lidas."
+            tipos = sorted({e["tipo"] for e in novo.get("erros") or []})
+            if tipos:
+                novo["aviso"] += " Motivo: " + ", ".join(tipos) + "."
         caminho.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         return novo
     except Exception as erro:  # nunca derruba o restante da coleta
@@ -300,7 +331,7 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
             mantido = dict(anterior)
             mantido["status"] = "falhou"
             mantido["mantido"] = True
-            mantido["erro"] = str(erro)[:300]
+            mantido["erro"] = _motivo(erro)
             caminho.write_text(json.dumps(mantido, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             return mantido
         vazio = {
@@ -309,7 +340,7 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
             "url": URL_OFERTAS,
             "status": "falhou",
             "mantido": False,
-            "erro": str(erro)[:300],
+            "erro": _motivo(erro),
             "nota_app": NOTA_APP,
             "encartes": [],
             "ofertas": [],

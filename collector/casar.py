@@ -314,6 +314,9 @@ def _finalizar(grupo: dict) -> dict | None:
     if quantidade and unidade:
         produto["quantidade"] = quantidade_json(quantidade)
         produto["unidade"] = unidade
+        pecas = [m["peso_peca"] for m in membros if m.get("peso_peca")]
+        if pecas and quantidade == 1:
+            produto["peso_peca"] = quantidade_json(pecas[0])
     return produto
 
 

@@ -9,6 +9,7 @@ import { prepararNotas, anexarOfertas, avulsosDasNotas } from "../js/comum/sefaz
 import { anexarAmazon, amazonDisponivel } from "../js/comum/amazon.js";
 import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
 import { deduplicarProdutos } from "../js/comum/dedup.js";
+import { corrigirMedidas } from "../js/comum/medida.js";
 import { criarIdentidadeLojas, deduplicarFiliais } from "../js/comum/filiais.js";
 
 export function lerJson(dir, nome, obrigatorio = false) {
@@ -48,7 +49,8 @@ export function fundir(dir, agora = Date.now(), { estrito = false } = {}) {
   const sep = separarAssai(doc.produtos);
   const dic = criarDicionario(sep.catalogo.map((p) => p.nome));
   const assaiItens = sep.assai.map((it) => ({ ...it, nome: separarPalavrasColadas(it.nome, dic) }));
-  const base = sep.catalogo.filter((p) => !p.avulso);
+  // Catálogo sem `medida_versao` foi gravado antes da v3.3, com o peso médio da peça no lugar da medida.
+  const base = corrigirMedidas(sep.catalogo.filter((p) => !p.avulso), !(doc.medida_versao >= 2));
   for (const p of base) p.ofertas = (p.ofertas || []).filter((o) => !o.sefaz && !o.amazon && !ehOfertaAssai(o));
   const sefaz = lerJson(dir, "buscapreco.json");
   const amazonDoc = lerJson(dir, "amazon.json");
@@ -68,5 +70,5 @@ export function fundir(dir, agora = Date.now(), { estrito = false } = {}) {
   for (const m of ab.lojas || []) lojas.set(m.id, { ...m, fonte: "aberto" });
   const identidade = criarIdentidadeLojas(lojas, lojasFisicas);
   deduplicarFiliais(dedup.produtos, identidade, agora);
-  return { doc, produtos: dedup.produtos, mercadosNota: prep.mercados, lojasAbertas: ab.lojas, assaiItens, assaiMercados: mercadosAssaiComOferta(assaiItens), sefaz, amazon, aberto, lojasFisicas, identidade };
+  return { doc, produtos: dedup.produtos, mercadosNota: prep.mercados, descartesNotas: prep.descartes, lojasAbertas: ab.lojas, assaiItens, assaiMercados: mercadosAssaiComOferta(assaiItens), sefaz, amazon, aberto, lojasFisicas, identidade };
 }

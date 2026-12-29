@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { basico, casaNotaComProduto, anexarOfertas, prepararNotas } from "../js/comum/sefaz.js";
 import { anexarAmazon } from "../js/comum/amazon.js";
-import { rotuloNaoCita } from "../js/composicao.js";
-import { quedaPercentual, formatarDiaBr } from "../js/historico.js";
-import { divisaoInteligente } from "../js/lista.js";
+import { rotuloNaoCita } from "../js/comum/composicao.js";
+import { quedaPercentual, formatarDiaBr } from "../js/comum/historico.js";
 
 test("feijão carioca não casa com feijão preto", () => {
   const feijaoPreto = {
@@ -57,19 +56,6 @@ test("quedaPercentual ignora outliers acima de 60% e formata dia em dd/mm", () =
   assert.equal(quedaPercentual(serie, 900, new Date("2026-12-20T16:00:00Z")), 10);
   assert.equal(quedaPercentual(serie, 200, new Date("2026-12-20T16:00:00Z")), null);
   assert.equal(formatarDiaBr("2026-12-13"), "13/12");
-});
-
-test("divisaoInteligente calcula economia real em 2 mercados", () => {
-  const p1 = { id: "p1", nome: "Arroz", ofertas: [{ mercado: "m1", preco: 2000 }, { mercado: "m2", preco: 3000 }] };
-  const p2 = { id: "p2", nome: "Feijão", ofertas: [{ mercado: "m1", preco: 1500 }, { mercado: "m2", preco: 800 }] };
-  const porId = new Map([["p1", p1], ["p2", p2]]);
-  const mercados = [{ id: "m1", nome: "M1" }, { id: "m2", nome: "M2" }];
-  const div = divisaoInteligente([{ id: "p1", qtd: 1 }, { id: "p2", qtd: 1 }], porId, mercados);
-  assert.ok(div);
-  assert.equal(div.total, 2800);
-  assert.equal(div.economiaVsUnico, 700);
-  assert.equal(div.itensA.length, 1);
-  assert.equal(div.itensB.length, 1);
 });
 
 test("anexarAmazon + anexarOfertas no recorte do catálogo é rápido (<300ms) e não contamina feijão/bacalhau", () => {

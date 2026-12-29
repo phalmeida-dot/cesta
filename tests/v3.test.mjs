@@ -69,12 +69,14 @@ test("lista: melhor mercado único e divisão em 2 por rede", () => {
   const itens = [{ idx: 0, qtd: 2 }, { idx: 1, qtd: 1 }, { idx: 2, qtd: 1 }];
   const r = ondeComprar(p, lojas, itens, { grupo: (li) => lojas[li][0] });
   assert.equal(r.separado, 2300 * 2 + 700 + 1900, "online fica fora do total físico");
-  assert.equal(r.unica[0].loja, "Assaí");
+  assert.equal(lojas[r.unica[0].loja][0], "Assaí");
   assert.equal(r.unica[0].cobertos, 3);
   assert.equal(r.unica[0].total, 2300 * 2 + 800 + 1900);
   assert.equal(r.par.total, 2300 * 2 + 700 + 1900);
+  const visitadas = new Set(r.par.divisao.map((d) => d.loja).filter((l) => l != null));
+  assert.deepEqual([...visitadas].sort(), [r.par.a, r.par.b].sort(), "só duas lojas, uma de cada rede");
   const feijao = r.par.divisao.find((d) => d.idx === 1);
-  assert.equal(feijao.filial, 1, "mostra a filial onde o preço foi visto");
+  assert.equal(feijao.loja, 1, "mostra a filial onde o preço foi visto");
 });
 
 test("montarDados: datas reais, outlier fora e loja com bairro", () => {

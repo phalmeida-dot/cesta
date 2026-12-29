@@ -1,5 +1,7 @@
 const { test, expect, abrir, semEstouro } = require("./base");
 
+const { numero, data } = require("../versao.json");
+const VERSAO = "v" + numero + " · " + data.split("-").reverse().join("/");
 const LISTA = "cesta.v3.lista";
 const irLista = (page) => page.locator('[data-aba="lista"]').click();
 const centavos = (texto) => Number(texto.replace(/[^\d]/g, ""));
@@ -121,10 +123,11 @@ test("reduzir movimento: nada se anima", async ({ page }) => {
 });
 
 test("alvos de toque com 44 px e nenhum texto abaixo de 14 px", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // mede o tamanho final, não o meio da animação
   await abrir(page);
   const medir = () => page.evaluate(() => {
     const visivel = (n) => n.offsetParent !== null && !n.disabled;
-    const baixos = [...document.querySelectorAll("button, select, .btn, .link")].filter(visivel).filter((n) => n.getBoundingClientRect().height < 43.5).map((n) => n.outerHTML.slice(0, 90));
+    const baixos = [...document.querySelectorAll("button, select, .btn, .link, .opcao, .marcar")].filter(visivel).filter((n) => n.getBoundingClientRect().height < 43.5).map((n) => n.outerHTML.slice(0, 90));
     const miudos = [...document.querySelectorAll("body *")].filter((n) => visivel(n) && [...n.childNodes].some((c) => c.nodeType === 3 && c.data.trim()) && parseFloat(getComputedStyle(n).fontSize) < 14).map((n) => n.outerHTML.slice(0, 90));
     return { baixos, miudos };
   });
@@ -134,15 +137,25 @@ test("alvos de toque com 44 px e nenhum texto abaixo de 14 px", async ({ page })
   await expect(page.locator("#comparativo")).toBeVisible();
   expect(await medir()).toEqual({ baixos: [], miudos: [] });
   await semEstouro(page);
+  for (const [abrir, folha] of [["#modo-compra", "#lista .marcar"], ['[data-aba="ofertas"]', "#ofertas .oferta"], ['[data-aba="mercados"]', "#mercados .card"]]) {
+    await page.locator(abrir).click();
+    await expect(page.locator(folha).first()).toBeVisible();
+    expect(await medir()).toEqual({ baixos: [], miudos: [] });
+    await semEstouro(page);
+  }
+  await page.locator("#q").fill("leite");
+  await page.locator("#resultados .detalhes").first().click();
+  await expect(page.locator("#ficha .ficha-parte").nth(2)).toBeVisible();
+  expect(await medir()).toEqual({ baixos: [], miudos: [] });
 });
 
 test("versão legível no rodapé e em Fontes e datas", async ({ page }) => {
   await abrir(page);
   const selo = page.locator("#versao");
-  await expect(selo).toHaveText("v3.2.1 · 27/12/2026");
+  await expect(selo).toHaveText(VERSAO);
   expect(await selo.evaluate((n) => { const c = getComputedStyle(n); return [parseFloat(c.fontSize) >= 14, c.opacity]; })).toEqual([true, "1"]);
   await page.locator("#abrir-fontes").click();
-  await expect(page.locator("#fontes")).toContainText("App v3.2.1 · 27/12/2026");
+  await expect(page.locator("#fontes")).toContainText("App " + VERSAO);
 });
 
 test("índice com erro 500: Tentar de novo na busca e na Lista, e a segunda tentativa abre", async ({ page }) => {
@@ -202,7 +215,7 @@ test("lista da clássica: itens com e sem código entram uma vez e o que foi ret
     localStorage.setItem("cesta.lista.v1", JSON.stringify([{ id: "ean:7893500024682", nome: "Arroz Tio João 5kg", qtd: 2 }, { id: "nome:quiabo-kg", nome: "Quiabo kg", qtd: 1 }, { id: "zzz", nome: "Produto que não existe mais", qtd: 3 }]));
   });
   await abrir(page);
-  await expect(page.locator("#aviso")).toContainText("3 itens trazidos da versão clássica");
+  await expect(page.locator("#aviso")).toContainText("3 itens trazidos da sua lista antiga");
   await irLista(page);
   await expect(page.locator("#lista .item")).toHaveCount(3);
   await expect(page.locator("#lista")).toContainText("Produto que não existe mais");
@@ -231,31 +244,4 @@ test("Twix: caixa e unidade entram como dois itens, cada um com o próprio preç
   await irLista(page);
   await expect(page.locator("#lista .item")).toHaveCount(2);
   expect(await page.locator("#lista .item-conta").evaluateAll((ns) => ns.map((n) => Number(n.dataset.total)).sort((a, b) => a - b))).toEqual([399, 5990]);
-});
-
-test("clássica: rótulo, aviso em cada cartão e localização permitida, apagada e negada", async ({ page, context }) => {
-  const erros = await abrir(page, "/classico.html");
-  await expect(page.locator("body")).toContainText("v3.2.1 · 27/12/2026");
-  await page.locator("#abrir-filtros").click();
-  await page.getByRole("button", { name: "Rótulo não cita leite" }).click();
-  await expect(page.locator("#aviso-dieta")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.locator("#q").fill("biscoff");
-  await expect(page.locator("#resultados .card").first()).toBeVisible();
-  const cartoes = await page.locator("#resultados .card").count();
-  expect(await page.locator("#resultados .card .aviso-rotulo").count()).toBe(cartoes);
-
-  await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation({ latitude: -3.1, longitude: -60.02 });
-  await page.reload();
-  await page.waitForFunction(() => window.__cestaPronto === true);
-  const perto = page.locator("#usar-local");
-  await perto.click();
-  await expect(perto).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#status-local")).toContainText("fica só neste aparelho");
-  await perto.click();
-  await expect(perto).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#status-local")).toContainText("apagada");
-  await semEstouro(page);
-  expect(erros).toEqual([]);
 });

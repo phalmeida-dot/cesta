@@ -9,6 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cesta">
+<script>
+try { var t = localStorage.getItem("cesta.tema.v1"); if (t === "claro" || t === "escuro") document.documentElement.dataset.tema = t; } catch (e) {}
+</script>
 <title>Cesta — onde está mais barato em Manaus</title>
 <link rel="icon" href="icons/favicon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,10 +20,18 @@
 <link rel="modulepreload" href="js/v3/app.js">
 <link rel="modulepreload" href="js/v3/nucleo.js">
 <link rel="modulepreload" href="js/v3/tela.js">
+<link rel="modulepreload" href="js/v3/aparelho.js">
+<link rel="modulepreload" href="js/v3/telas.js">
+<link rel="modulepreload" href="js/v3/ficha.js">
 <link rel="modulepreload" href="js/comum/regras.js">
+<link rel="modulepreload" href="js/comum/medida.js">
+<link rel="modulepreload" href="js/comum/lojas.js">
+<link rel="modulepreload" href="js/comum/composicao.js">
+<link rel="modulepreload" href="js/comum/historico.js">
 <link rel="modulepreload" href="js/comum/emblema.js">
 </head>
 <body>
+<a class="pular" href="#principal">Ir para o conteúdo</a>
 <header class="topo">
   <div class="topo-in">
     <a class="marca" href="./" aria-label="Cesta — início">
@@ -30,6 +41,8 @@
     <button type="button" id="frescor" class="frescor" aria-haspopup="dialog">Preços de Manaus</button>
     <nav class="abas" aria-label="Seções">
       <button type="button" data-aba="inicio" aria-current="page">Início</button>
+      <button type="button" data-aba="ofertas">Ofertas</button>
+      <button type="button" data-aba="mercados">Mercados</button>
       <button type="button" data-aba="lista">Lista <b id="badge" hidden>0</b></button>
     </nav>
   </div>
@@ -39,7 +52,7 @@
     <button type="button" id="limpar" class="limpar" aria-label="Limpar busca" hidden>×</button>
   </form>
 </header>
-<main id="principal">
+<main id="principal" tabindex="-1">
   <div class="filtro-loja" id="barra-filtro">
     <button type="button" id="abrir-lojas" class="chip-loja" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M5.5 12v8h13v-8M10 20v-4.5h4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -47,6 +60,7 @@
       <span class="seta" aria-hidden="true">▾</span>
     </button>
     <button type="button" id="limpar-loja" class="limpar-loja" aria-label="Todos os supermercados" hidden><span aria-hidden="true">✕</span><span class="limpar-txt">Todos os supermercados</span></button>
+    <button type="button" id="abrir-filtros" class="chip-loja chip-filtros" aria-haspopup="dialog">Filtros</button>
   </div>
   <section id="v-inicio" class="vista">
     <div class="titulo-secao">
@@ -62,6 +76,14 @@
     <div id="resultados" class="resultados"></div>
     <button type="button" id="mais" class="btn-sec" hidden>Mostrar mais</button>
   </section>
+  <section id="v-ofertas" class="vista" hidden>
+    <div class="titulo-secao"><h1>Ofertas de hoje</h1></div>
+    <div id="ofertas"></div>
+  </section>
+  <section id="v-mercados" class="vista" hidden>
+    <div class="titulo-secao"><h1>Mercados de Manaus</h1></div>
+    <div id="mercados"></div>
+  </section>
   <section id="v-lista" class="vista" hidden>
     <div class="titulo-secao">
       <h1>Minha lista</h1>
@@ -71,9 +93,9 @@
   </section>
 </main>
 <footer class="rodape">
-  <p>App <span id="versao" class="versao" title="Versão do aplicativo e data desta versão">v3.2.1 · 27/12/2026</span></p>
+  <p>App <span id="versao" class="versao" title="Versão do aplicativo e data desta versão">__VERSAO__</span></p>
   <p>Os preços podem variar na gôndola. Confirme na loja antes de comprar.</p>
-  <p><button type="button" id="abrir-fontes" class="link">Fontes e datas</button> <a class="link" href="classico.html">versão clássica</a></p>
+  <p><button type="button" id="abrir-fontes" class="link">Fontes e datas</button> <button type="button" id="tema" class="link">Tema: automático</button> <a id="compartilhar" class="link" href="https://wa.me/" target="_blank" rel="noopener">Compartilhar</a> <button type="button" id="instalar" class="link">Instalar app</button></p>
 </footer>
 <dialog id="fontes" class="folha" aria-labelledby="fontes-titulo">
   <div class="folha-in">
@@ -92,6 +114,31 @@
     </div>
     <div id="lojas-opcoes" class="lojas-opcoes"></div>
     <form method="dialog" class="folha-acoes"><button class="btn-sec" value="todos">Todos os supermercados</button><button class="btn">Fechar</button></form>
+  </div>
+</dialog>
+<dialog id="dlg-filtros" class="folha" aria-labelledby="filtros-titulo">
+  <div class="folha-in">
+    <h2 id="filtros-titulo">Filtros e ordem</h2>
+    <label class="campo-sel" for="ordem"><span>Ordenar por</span>
+      <select id="ordem" class="seletor">
+        <option value="">Mais relevantes</option>
+        <option value="preco">Menor preço</option>
+        <option value="base">Menor preço por kg, litro ou unidade</option>
+        <option value="perto">Mais perto de mim</option>
+      </select>
+    </label>
+    <label class="opcao"><input type="checkbox" data-so="promo">Em promoção no site</label>
+    <label class="opcao"><input type="checkbox" data-so="favoritos">Só meus favoritos</label>
+    <label class="opcao"><input type="checkbox" data-so="gluten">Rótulo não cita glúten</label>
+    <label class="opcao"><input type="checkbox" data-so="leite">Rótulo não cita leite</label>
+    <p class="sub">Os filtros de rótulo usam um cadastro colaborativo, que pode estar incompleto. Não citar não é garantia: confira a embalagem.</p>
+    <form method="dialog" class="folha-acoes"><button class="btn-sec" value="limpar">Limpar filtros</button><button class="btn">Ver produtos</button></form>
+  </div>
+</dialog>
+<dialog id="ficha" class="folha" aria-labelledby="ficha-titulo">
+  <div class="folha-in">
+    <div class="ficha-cabeca"><h2 id="ficha-titulo"></h2><form method="dialog"><button class="fechar" aria-label="Fechar">×</button></form></div>
+    <div id="ficha-corpo"></div>
   </div>
 </dialog>
 <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>

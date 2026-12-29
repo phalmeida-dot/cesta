@@ -426,17 +426,6 @@ function guardarLocal(ean, ficha) {
   }
 }
 
-export async function carregarComposicao() {
-  try {
-    const resposta = await fetch("data/composicao.json", { cache: "no-cache" });
-    if (!resposta.ok) return { itens: {} };
-    const doc = await resposta.json();
-    return doc && doc.itens ? doc : { itens: {} };
-  } catch {
-    return { itens: {} };
-  }
-}
-
 export async function consultarOff(ean) {
   const resposta = await fetch(`${API}${encodeURIComponent(ean)}.json?fields=${CAMPOS}`);
   if (resposta.status === 404) return null;

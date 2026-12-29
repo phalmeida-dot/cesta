@@ -3,7 +3,8 @@
 // para casar com o produto certo (nada de "batata chips" no lugar da batata).
 import { fold } from "./busca.js";
 
-const GENERICO = /racao|cachorro|\bcaes\b|\bgato|pet\b|infantil|brinquedo/;
+/** Ração, infantil e brinquedo. "PET" sozinho é a garrafa e não exclui. */
+export const GENERICO = /\bracao|cachorro|\bcaes\b|\bgatos?\b|\bpet ?(shop|food)\b|infantil|brinquedo/;
 
 export const ITENS_CESTA_BASICA = [
   // 13 itens oficiais do DIEESE

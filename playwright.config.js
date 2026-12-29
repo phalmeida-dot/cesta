@@ -16,6 +16,9 @@ const servir = (montar, pasta, p) => ({
 module.exports = defineConfig({
   testDir: "e2e",
   workers: Number(process.env.PW_WORKERS) || 2,
+  // No GitHub, uma nova tentativa evita perder a coleta do dia por um engasgo; passar só na segunda vira aviso na execução.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   timeout: 60000,
   expect: { timeout: 15000 },
   use: {

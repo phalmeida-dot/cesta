@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from .casar import agrupar, assinatura
 from .mercados import AVISO, BUSCA_PRECO, FONTES_DESLIGADAS, MERCADOS, SEM_COLETA
-from .normalizar import normalizar_ean
+from .normalizar import ler_medida, normalizar_ean
 from .regras import IDADE_MAXIMA_DIAS
 
 
@@ -41,7 +41,27 @@ def _dia(iso) -> str:
         return ""
 
 
-def _explodir(produto: dict, oferta: dict, dia_fonte: str) -> dict:
+# 2: unidade de venda em kg vale 1 e o peso médio da peça fica em `peso_peca` (v3.3).
+MEDIDA_VERSAO = 2
+# Queda no número de preços de uma fonte entre duas coletas.
+QUEDA_AVISO = 0.10
+QUEDA_PARCIAL = 0.35
+
+
+def _medida_guardada(produto: dict, versao: int) -> tuple:
+    """Documento anterior à versão 2 é relido pelo nome, para não misturar medidas velhas e novas."""
+    quantidade, unidade = produto.get("quantidade"), produto.get("unidade")
+    if versao >= MEDIDA_VERSAO:
+        return quantidade, unidade, produto.get("peso_peca")
+    medida = ler_medida(produto.get("nome"))
+    if medida is None:
+        return quantidade, unidade, None
+    peca = quantidade if medida.granel and unidade == "kg" and (quantidade or 0) > 1 else None
+    return medida.quantidade, medida.unidade, peca
+
+
+def _explodir(produto: dict, oferta: dict, dia_fonte: str, versao: int = MEDIDA_VERSAO) -> dict:
+    quantidade, unidade, peca = _medida_guardada(produto, versao)
     return {
         "fonte": oferta["fonte"],
         "mercado": oferta["mercado"],
@@ -53,8 +73,9 @@ def _explodir(produto: dict, oferta: dict, dia_fonte: str) -> dict:
         "disponivel": True,
         "url": oferta.get("url") or "",
         "imagem": produto.get("imagem") or "",
-        "quantidade": produto.get("quantidade"),
-        "unidade": produto.get("unidade"),
+        "quantidade": quantidade,
+        "unidade": unidade,
+        "peso_peca": peca,
         "sku": oferta.get("sku") or "",
         "coletado_em": _dia(oferta.get("coletado_em")) or dia_fonte,
     }
@@ -75,7 +96,7 @@ def _por_fonte(anterior: dict | None) -> dict[str, list]:
             fonte = oferta.get("fonte")
             if not fonte or fonte == "assai":
                 continue  # o Assaí é remontado a partir de data/assai.json
-            saida.setdefault(fonte, []).append(_explodir(produto, oferta, dias.get(fonte, "")))
+            saida.setdefault(fonte, []).append(_explodir(produto, oferta, dias.get(fonte, ""), int(anterior.get("medida_versao") or 1)))
     return saida
 
 
@@ -138,7 +159,8 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
         if coleta.status in {"ok", "parcial"} and coleta.itens:
             guardados = anteriores.get(coleta.fonte, [])
             vistos = [dict(item, coletado_em=hoje) for item in coleta.itens]
-            queda_brusca = len(guardados) >= 50 and len(vistos) < int(len(guardados) * 0.65)
+            queda = 1 - len(vistos) / len(guardados) if len(guardados) >= 50 else 0
+            queda_brusca = queda > QUEDA_PARCIAL
             status_final = "parcial" if (coleta.status == "parcial" or queda_brusca) else "ok"
             complemento = _ausentes(guardados, vistos) if status_final == "parcial" else []
             novos.extend(vistos)
@@ -149,6 +171,8 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
                     f"Coleta parcial: {len(vistos)} preços vistos hoje; "
                     f"{len(complemento)} de coletas anteriores mantidos com a data antiga."
                 )
+            elif queda > QUEDA_AVISO:
+                avisos.append(f"A fonte trouxe {len(vistos)} preços, {round(queda * 100)}% menos que na coleta anterior ({len(guardados)}).")
             fontes_out[coleta.fonte] = {
                 "status": status_final,
                 "coletado_em": agora,
@@ -214,6 +238,7 @@ def mesclar(anterior: dict | None, coletas: list[Coleta], agora: str) -> dict:
 
     return {
         "versao": 1,
+        "medida_versao": MEDIDA_VERSAO,
         "gerado_em": agora,
         "fuso": "America/Manaus",
         "aviso": AVISO,

@@ -12,7 +12,6 @@ async function abrir(page) {
 
 test("v3.1: filtro por supermercado (rede e unidade) e volta para todos", async ({ page }) => {
   const erros = await abrir(page);
-  await expect(page.locator("#versao")).toHaveText("v3.2.1 · 27/12/2026");
   await page.locator("#abrir-lojas").click();
   await expect(page.locator("#dlg-lojas .opcao-loja").first()).toBeVisible();
   await page.locator("#busca-loja").fill("db");
@@ -47,7 +46,17 @@ test("v3.1: lista com ranking de loja única e comparativo A x B x cesta mista",
   await page.locator("text=Montar cesta básica").click();
   await expect(page.locator("#ranking-lojas")).toBeVisible();
   await expect(page.locator("#ranking-lojas")).toContainText("Onde sua lista sai mais barata");
-  await expect(page.locator("#ranking-lojas .selo-media").first()).toHaveText("Mais barato na média");
+  // Selo só com disputa; sem ele, a tela diz por quê.
+  await expect(page.locator("#ranking-lojas")).toContainText(/Mais barato na média|Preços parecidos|Sem selo de mais barato/);
+  await expect(page.locator("#ranking-lojas .rank-total b").first()).toHaveText(/^\d+ de \d+$/);
+  for (const t of await page.locator("#ranking-lojas .rank-corpo").allInnerTexts()) expect(t).toMatch(/Na loja .+|Preços do site da rede/);
+  // cada valor da tabela é de uma loja só, com a data
+  for (const l of ["2", "3"]) {
+    const origens = await page.locator(`#comparativo tbody td:nth-child(${l}) small`).allInnerTexts();
+    expect(origens.length).toBeGreaterThan(0);
+    for (const o of origens) expect(o).toMatch(/ · \d\d\/\d\d$/);
+    expect(new Set(origens.map((o) => o.replace(/ · \d\d\/\d\d$/, ""))).size).toBe(1);
+  }
   await expect(page.locator("#comparativo")).toContainText("Cesta mista");
   await expect(page.locator("#comparativo .cmp-tab tbody tr").first()).toBeVisible();
   const antes = await page.locator("#sel-b").inputValue();

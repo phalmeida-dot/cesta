@@ -2,7 +2,7 @@
 
 Comparador de preços de supermercados de Manaus, feito para o celular. Não tem login. Todo preço vem de uma fonte real, com loja, origem e data. Mercado sem fonte não ganha número.
 
-Versão atual: **v3.2.1 · 27/12/2026** (aparece no rodapé e em "Fontes e datas").
+A versão e a data ficam só em `versao.json`; a montagem as escreve no rodapé, em "Fontes e datas" e no service worker.
 
 ## O que o app faz
 
@@ -11,26 +11,34 @@ Versão atual: **v3.2.1 · 27/12/2026** (aparece no rodapé e em "Fontes e datas
 | Início: menor preço de cada item básico, com loja, bairro e data | [390](capturas/inicio-390.png) · [1440](capturas/inicio-1440.png) |
 | Busca por nome ou por código de barras digitado | [390](capturas/busca-390.png) · [1440](capturas/busca-1440.png) |
 | Filtro por rede ou por unidade | [390](capturas/filtro-390.png) · [1440](capturas/filtro-1440.png) |
-| Lista: cada item onde é mais barato, com a soma, a data de cada preço e envio pelo WhatsApp | [390](capturas/lista-390.png) · [1440](capturas/lista-1440.png) · vazia: [390](capturas/lista-vazia-390.png) · [1440](capturas/lista-vazia-1440.png) |
+| Ficha do produto: todos os preços, histórico, link do site, alérgenos e tabela nutricional | [390](capturas/ficha-390.png) · [1440](capturas/ficha-1440.png) |
+| Filtros e ordem: promoção, favoritos, rótulo, menor preço, preço por kg e mais perto | [390](capturas/filtros-390.png) · [1440](capturas/filtros-1440.png) |
+| Ofertas: quedas reais, promoções dos sites, maiores diferenças e favoritos | [390](capturas/ofertas-390.png) · [1440](capturas/ofertas-1440.png) |
+| Mercados: endereço, distância, como chegar e encartes do Assaí | [390](capturas/mercados-390.png) · [1440](capturas/mercados-1440.png) |
+| Lista: cada item onde é mais barato, com a soma, a data de cada preço, cópia e envio pelo WhatsApp | [390](capturas/lista-390.png) · [1440](capturas/lista-1440.png) · vazia: [390](capturas/lista-vazia-390.png) · [1440](capturas/lista-vazia-1440.png) |
+| Modo compra: marcar os itens no mercado | [390](capturas/compra-390.png) · [1440](capturas/compra-1440.png) |
 | Ranking: quem tem mais itens da lista e quem é mais barato na média | [390](capturas/ranking-390.png) · [1440](capturas/ranking-1440.png) |
 | Comparativo entre dois supermercados e a cesta mista | [390](capturas/comparativo-390.png) · [1440](capturas/comparativo-1440.png) |
 | Fontes e datas | [390](capturas/fontes-390.png) · [1440](capturas/fontes-1440.png) |
 | Aviso claro quando os preços não abrem | [390](capturas/erro-390.png) · [1440](capturas/erro-1440.png) |
-| Tema escuro, conforme o aparelho | [390](capturas/escuro-390.png) · [1440](capturas/escuro-1440.png) |
-| Versão clássica (`classico.html`), com composição, favoritos, quedas de preço e distância até a loja | [390](capturas/classica-390.png) · [1440](capturas/classica-1440.png) |
+| Tema automático, claro ou escuro | [390](capturas/escuro-390.png) · [1440](capturas/escuro-1440.png) |
 
 É um PWA: o celular oferece instalar. Depois da primeira visita completa com internet, a última coleta continua disponível sem rede.
 
-Na clássica, os filtros "Rótulo não cita glúten" e "Rótulo não cita leite" só dizem que a palavra não aparece no rótulo cadastrado no Open Food Facts. **Não são garantia**: confira sempre a embalagem.
+Há uma interface só. O endereço antigo `classico.html` redireciona para ela, e a lista e os favoritos da versão antiga são trazidos na primeira abertura.
+
+Os filtros "Rótulo não cita glúten" e "Rótulo não cita leite" só dizem que a palavra não aparece no rótulo cadastrado no Open Food Facts. **Não são garantia**: confira sempre a embalagem.
 
 ## Regras dos preços
 
 - **Idade máxima de 10 dias.** Preço mais velho, sem data ou de encarte vencido não entra em total, ranking nem comparativo. Na Lista ele aparece como "preço antigo". O limite fica num lugar só: `js/comum/regras.js`, lido também pelo coletor.
 - **Dados abertos da SEFAZ: até 21 dias.** Esse arquivo sai uma vez por semana e já chega com notas de até 7 dias. Por isso as notas dele valem até 21 dias depois da data da nota, que é sempre a data mostrada. Todas as outras fontes seguem com 10 dias.
 - **Item que sumiu da coleta** fica com a data em que foi visto até o limite, e não entra no histórico como observação do dia.
-- **Selo "Mais barato na média"** exige pelo menos 80% dos itens que a loja mais completa tem e preço abaixo da mediana. Se ninguém cumprir, não há selo.
+- **Cada total é de uma loja só.** Na visão por rede vale a loja da rede com mais itens da lista (ou o site dela), e a tela diz em quantas lojas da rede há preço.
+- **Selo "Mais barato na média"** exige pelo menos 80% dos itens que a loja mais completa tem, preço abaixo da mediana, uma concorrente de outra rede e 2% de diferença nos itens em comum. Sem isso a tela diz "Preços parecidos" ou explica por que não há selo.
+- **Vendido por peso:** o preço é o de 1 kg. O peso médio da peça aparece só como informação. Medida que não dá para confirmar fica sem preço por kg.
 - **Mesmo produto** exige a mesma medida e nenhuma palavra que mude o produto (integral, zero, sabor, linha) em só um dos nomes. Caixa e unidade são itens separados.
-- Preço abaixo da metade ou acima de 2,5 vezes a mediana do produto é descartado como erro de nota ou de embalagem.
+- **Preço estranho** (abaixo da metade ou acima de 2,5 vezes a mediana das redes) só sai quando há três redes ou mais. Com menos, todos ficam, com o aviso "confira a embalagem". "Fontes e datas" mostra quantos saíram e por quê.
 
 ## De onde vêm
 
@@ -94,9 +102,10 @@ O `test:unit` precisa de `pytest` no Python em uso. Os testes de navegador monta
 
 ## Onde está cada coisa
 
-- `index.html`, `js/v3/`, `css/v3.css`: versão principal.
-- `classico.html`, `js/*.js`, `css/app.css`: versão clássica.
-- `js/comum/`: regras usadas pelas duas versões e pela montagem.
+- `index.html`, `js/v3/`, `css/v3.css`: o app. `classico.html` só redireciona.
+- `js/comum/`: regras usadas pelo app e pela montagem.
+- `versao.json`: número e data da versão.
+- `scripts/medir_qualidade.mjs`: conta erros de medida e preços descartados no catálogo.
 - `scripts/`: montagem do site, alertas, ícones e capturas.
 - `collector/`: coletor. Para incluir um mercado, crie o módulo em `collector/fontes/`, registre em `fontes_padrao()` e descreva a loja em `collector/mercados.py`.
 - `arquivo/`: material guardado, sem uso e fora do site.

@@ -2,6 +2,7 @@
 import datetime as dt
 import io
 import json
+import random
 import zipfile
 
 import pytest
@@ -61,8 +62,28 @@ def test_semana_nova_troca_o_arquivo_com_as_datas_das_notas(destino):
     doc = json.loads(destino.read_text(encoding="utf-8"))
     assert doc["arquivo"] == NOVO and doc["periodo"] == "21/12/2026 a 27/12/2026"
     assert len(doc["p"]) == 2 and len(doc["l"]) == 4
-    assert [o[1:] for o in doc["p"][0][2]] == [[13.5, "2026-12-27"], [12.5, "2026-12-26"], [11.5, "2026-12-24"], [10.5, "2026-12-21"]]
+    assert [o[1:] for o in doc["p"][0][2]] == [[10.5, "2026-12-21"], [11.5, "2026-12-24"], [12.5, "2026-12-26"], [13.5, "2026-12-27"]]
+    assert doc["p"][0][3] == 4
     assert [f.name for f in destino.parent.iterdir()] == ["sefaz_aberto.json"]
+
+
+def _doze_lojas():
+    """A loja 0 é a mais barata e tem a nota mais antiga; a 11 é erro de cadastro."""
+    precos = [9.0, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 1.0]
+    return [f"CAFE;1;{EANS[0]};{p};2026-12-{21 + min(n, 6)}T10:00:00-04:00;1;MERCADO {n:02d};0;MANAUS;CENTRO;RUA {n};0;0\n" for n, p in enumerate(precos)]
+
+
+def test_guarda_os_menores_e_os_recentes_em_qualquer_ordem(destino):
+    linhas12 = _doze_lojas()
+    doc = gera.gerar(io.StringIO(CABECALHO + "".join(linhas12)), NOVO)
+    _, _, ofertas, vistas = doc["p"][0]
+    assert ofertas[0][1:] == [9.0, "2026-12-21"], "a mais barata fica, mesmo com a nota mais antiga"
+    assert [o[1] for o in ofertas] == [9.0, 12, 12.5, 13, 13.5, 14.5, 15, 15.5]
+    assert len({o[0] for o in ofertas}) == 8 and vistas == 11
+    for semente in range(5):
+        random.Random(semente).shuffle(linhas12)
+        outro = gera.gerar(io.StringIO(CABECALHO + "".join(linhas12)), NOVO)
+        assert (outro["l"], outro["p"]) == (doc["l"], doc["p"])
 
 
 @pytest.mark.parametrize("gravado", ["busca-precos-2026-12-28.zip", "busca-precos-2027-01-04.zip"])

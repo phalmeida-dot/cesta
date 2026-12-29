@@ -84,15 +84,19 @@ test("ranking de loja única: cobertura primeiro, depois mais barato na média",
   assert.equal(rk[0].nome, "Assaí");
   assert.equal(rk[0].cobertos, 4);
   assert.equal(rk[0].total, 2300 * 2 + 800 + 1900 + 500);
-  assert.equal(rk[0].seloMedia, true);
+  assert.ok(!rk[0].seloMedia, "sozinho com 4 itens (o segundo tem 3, menos de 80%): sem disputa, sem selo de preço");
   assert.equal(rk[0].seloCobertura, true);
   for (let i = 1; i < rk.length; i += 1) assert.ok(rk[i - 1].cobertos >= rk[i].cobertos, "cobertura não cresce");
   const assai = rk[0];
   assert.ok(assai.indice > 0 && assai.indice < 1.5);
   assert.equal(Math.round(assai.economiaMedianaPct * 10), Math.round((1 - assai.indice) * 1000), "índice e economia vs mediana contam a mesma coisa");
   const db = rk.find((l) => l.nome === "DB");
-  assert.equal(db.cobertos, 3, "rede DB soma as duas unidades (arroz na Flores, feijão no Japiim)");
-  assert.equal(db.total, 2500 * 2 + 700 + 600);
+  assert.equal(db.cobertos, 2, "rede DB mostra uma unidade só, sem somar Flores e Japiim");
+  assert.equal(db.li, 1, "Japiim: mesma cobertura e mais barata em relação à mediana");
+  assert.equal(db.total, 700 + 650);
+  assert.equal(db.lojasVistas, 2);
+  assert.equal(db.cobertosRede, 3, "a rede inteira tem três itens, em lojas diferentes");
+  for (const l of rk) assert.equal(new Set([...pr.porRede.get(l.id).values()].map((v) => v[1])).size, 1, l.nome + ": total de uma loja só");
   const unidades = rankingLojaUnica(pr, itens, lojas, redes, { tipo: "loja" });
   const dbFlores = unidades.find((l) => l.id === 0);
   assert.equal(dbFlores.cobertos, 2);
@@ -104,26 +108,24 @@ test("comparativo A x B x cesta mista: economia em R$ e %, cobertura parcial", (
   const itens = lista();
   const pr = precosDaLista(produtos, lojas, itens, chaveDe);
   const c = compararLojas(pr, itens, { tipo: "rede", id: "r:db" }, { tipo: "rede", id: "r:assai" });
-  assert.equal(c.cobA, 3);
+  assert.equal(c.cobA, 2, "DB Japiim: feijão e leite");
   assert.equal(c.cobB, 4);
-  assert.equal(c.totalA, 2500 * 2 + 700 + 600);
+  assert.equal(c.totalA, 700 + 650);
   assert.equal(c.totalB, 2300 * 2 + 800 + 1900 + 500);
-  // comuns: arroz, feijão, leite (café não está no DB)
-  assert.equal(c.comuns, 3);
-  const aComuns = 2500 * 2 + 700 + 600;
-  const bComuns = 2300 * 2 + 800 + 500;
-  assert.equal(c.totalAComuns, aComuns);
-  assert.equal(c.totalBComuns, bComuns);
-  assert.equal(c.economia, bComuns - aComuns);
-  assert.ok(Math.abs(c.economiaPct - ((bComuns - aComuns) / bComuns) * 100) < 1e-9);
-  // cesta mista nos itens do DB: arroz 2300, feijão 700, leite 500
-  assert.equal(c.mistaA, 2300 * 2 + 700 + 500);
-  assert.equal(c.convenienciaA, c.totalA - c.mistaA);
+  assert.equal(c.comuns, 2);
+  assert.equal(c.totalAComuns, 1350);
+  assert.equal(c.totalBComuns, 1300);
+  assert.equal(c.economia, -50);
+  assert.ok(Math.abs(c.economiaPct - (-50 / 1300) * 100) < 1e-9);
+  // cesta mista nos itens da loja: feijão 700, leite 500
+  assert.equal(c.mistaA, 1200);
+  assert.equal(c.convenienciaA, 150);
   const cafe = c.linhas[2];
-  assert.equal(cafe.a, null, "café sem oferta no DB");
+  assert.equal(cafe.a, null, "café sem oferta nesta loja");
   assert.equal(cafe.vencedor, "b");
   assert.equal(c.linhas[1].vencedor, "a", "feijão mais barato no DB");
   assert.equal(c.linhas[0].menor, 2300);
+  assert.ok(c.linhas.every((ln) => !ln.a || (ln.a.filial === 1 && ln.a.dia != null)), "loja e data em cada valor");
   // unidade específica
   const u = compararLojas(pr, itens, { tipo: "loja", id: 3 }, { tipo: "loja", id: 2 });
   assert.equal(u.cobA, 3, "Atacadão Centro: arroz, café, leite");
