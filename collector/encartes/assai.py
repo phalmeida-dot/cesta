@@ -145,7 +145,7 @@ def coletar(hoje: date, caminho_assai: Path, atualizar_legado: bool = True) -> d
         motivo = (
             f"{lidas} de {total} páginas baixadas. "
             + ", ".join(motivos)
-            + ". Ofertas válidas anteriores foram preservadas. Completar no Zeroum."
+            + ". O servidor CloudFront recusa downloads fora do Brasil. Ofertas válidas anteriores foram preservadas; as imagens aguardam leitura por um bot no Zeroum."
         )
     elif not ofertas:
         motivo = doc.get("aviso") or doc.get("erro") or "Nenhuma oferta vigente lida no encarte do Assaí."

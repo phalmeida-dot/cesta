@@ -1,9 +1,12 @@
 {
   "filaDir": "C:/Users/phalm/cesta-ofertas",
   "cadastroPath": "C:/Users/phalm/.openclaw/plugins-local/cesta-ofertas/cadastro.local.json",
-  "python": "python",
-  "extrator": "C:/Users/phalm/cesta/collector/encartes/whatsapp_job.py",
-  "motorJson": "C:/Users/phalm/.openclaw/scripts/motor.json",
-  "prefixos": ["#cesta", "#oferta"],
-  "palavrasRede": ["cesta", "oferta"]
+  "prefixos": [
+    "#cesta",
+    "#oferta"
+  ],
+  "palavrasRede": [
+    "cesta",
+    "oferta"
+  ]
 }

@@ -74,6 +74,7 @@ class ExtratorGemma:
         self._ocupado = False
 
     def disponivel(self) -> bool:
+        return False  # Cesta não usa mais Gemma 4
         if not self.motor:
             return False
         url, modelo = _url_modelo(self.motor)
@@ -103,6 +104,7 @@ class ExtratorGemma:
         return ofertas
 
     def _chamar(self, conteudo: bytes, mime: str) -> list[dict]:
+        raise RuntimeError('Leitura pelo Gemma desativada para o Cesta')
         url, modelo = _url_modelo(self.motor or {})
         b64 = base64.b64encode(conteudo).decode("ascii")
         corpo = {

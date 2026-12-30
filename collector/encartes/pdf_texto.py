@@ -63,15 +63,25 @@ def _ano(dia: int, mes: int, ano: str | None, hoje: date) -> date:
 
 
 def vigencia_do_texto(texto: str, hoje: date) -> tuple[str | None, str | None]:
-    m = _VIGENCIA.search(texto or "")
-    if not m:
+    texto = texto or ""
+    # Ex.: "DE 22 A 31/12/2026" (início e fim no mesmo mês).
+    mesmo = re.search(r"\bde\s+(\d{1,2})\s+(?:a|até)\s+(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?", texto, re.I)
+    m = _VIGENCIA.search(texto)
+    if mesmo and (not m or mesmo.start() <= m.start() + 3):
+        dia1, dia2, mes, ano = mesmo.groups()
+        d1, m1, a1, d2, m2, a2 = dia1, mes, ano, dia2, mes, ano
+    elif m:
+        d1, m1, a1, d2, m2, a2 = m.groups()
+    else:
         return None, None
-    d1, m1, a1, d2, m2, a2 = m.groups()
     try:
         de = _ano(int(d1), int(m1), a1 or a2, hoje)
         ate = _ano(int(d2), int(m2), a2 or a1, hoje)
         if ate < de:
-            ate = date(ate.year + 1, ate.month, ate.day)
+            if not a1 and a2:
+                de = date(de.year - 1, de.month, de.day)
+            else:
+                ate = date(ate.year + 1, ate.month, ate.day)
         return de.isoformat(), ate.isoformat()
     except ValueError:
         return None, None

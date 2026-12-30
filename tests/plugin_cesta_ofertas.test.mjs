@@ -35,3 +35,34 @@ test("encaminhamento sem legenda não sequestra foto", () => {
   const d = classificar({ senderId: "5592999990001", content: "", media: [{ path: "e.jpg" }], metadata: { forwarded: true } }, {}, cadastro);
   assert.equal(d.acao, "seguir");
 });
+
+test("plugin enxuto grava fila com rede e unidade sem executar extrator", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { default: registrar } = await import("../integrations/marvin-cesta-ofertas/index.ts");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cesta-plugin-"));
+  try {
+    const cad = path.join(dir, "cadastro.json");
+    const cfg = path.join(dir, "config.json");
+    const img = path.join(dir, "encarte.jpg");
+    fs.writeFileSync(img, "imagem");
+    fs.writeFileSync(cad, JSON.stringify({ ...cadastro, lojas: [{ ...cadastro.lojas[0], rede: "Atacadão", unidade: "Atacadão Japiim" }] }));
+    fs.writeFileSync(cfg, JSON.stringify({ filaDir: dir, cadastroPath: cad }));
+    const hooks = {};
+    registrar({ config: {}, pluginConfig: { configPath: cfg }, on: (n, f) => { hooks[n] = f; } });
+    const ctx = { channelId: "whatsapp", senderId: "5592985875287" };
+    const ev = { senderId: ctx.senderId, messageId: "m1", content: "próximo do vencimento", media: [{ path: img }] };
+    hooks.message_received(ev, ctx);
+    const job = JSON.parse(fs.readFileSync(path.join(dir, "fila", "m1.json"), "utf8"));
+    assert.equal(job.rede, "Atacadão");
+    assert.deepEqual(job.unidades, ["Atacadão Japiim"]);
+    assert.deepEqual(job.selos, ["WhatsApp", "Próx. vencimento"]);
+    assert.equal(job.status, "pendente");
+    assert.equal(job.midia.length, 1);
+    assert.deepEqual(hooks.before_dispatch(ev, ctx), { handled: true });
+    assert.deepEqual(hooks.message_sending({ to: ctx.senderId }, {}), { cancel: true });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
