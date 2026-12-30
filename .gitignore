@@ -9,4 +9,8 @@ blob-report/
 _site/
 _site_*/
 data/coleta.log
+data/encartes-cache/
+integrations/marvin-cesta-ofertas/config.local.json
+integrations/marvin-cesta-ofertas/cadastro.local.json
+*.pdf
 shots-live/

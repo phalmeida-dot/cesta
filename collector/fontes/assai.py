@@ -133,23 +133,47 @@ def medida_do_nome(nome: str, unidade_preco: str | None):
     return medida.quantidade, medida.unidade
 
 
-def _baixar(sessao, url: str, timeout: float = 45):
-    resposta = sessao.get(url, headers=CABECALHOS, timeout=timeout)
-    if resposta.status_code != 200:
-        raise ErroHTTP(resposta.status_code)
-    return resposta
+def _motivo_http(resposta) -> str:
+    codigo = int(getattr(resposta, "status_code", 0) or 0)
+    texto = ""
+    try:
+        texto = (resposta.text or "")[:500]
+    except Exception:
+        texto = ""
+    if codigo == 403 and "block access from your country" in texto.lower():
+        return "HTTP 403 CloudFront (bloqueio geográfico)"
+    return f"HTTP {codigo}"
+
+
+def _baixar(sessao, url: str, timeout: float = 45, tentativas: int = 2):
+    ultimo = None
+    for i in range(max(1, tentativas)):
+        resposta = sessao.get(url, headers=CABECALHOS, timeout=timeout)
+        if resposta.status_code == 200:
+            return resposta
+        ultimo = resposta
+        # 403 geográfico não muda com nova tentativa imediata; uma repetição cobre falha passageira.
+        if resposta.status_code == 403 and i + 1 < tentativas:
+            time.sleep(1.5)
+            continue
+        if resposta.status_code in {429, 500, 502, 503, 504} and i + 1 < tentativas:
+            time.sleep(1.5 * (i + 1))
+            continue
+        break
+    raise ErroHTTP(ultimo.status_code, _motivo_http(ultimo))
 
 
 class ErroHTTP(RuntimeError):
-    def __init__(self, codigo: int):
-        super().__init__(f"HTTP {codigo}")
+    def __init__(self, codigo: int, motivo: str | None = None):
+        super().__init__(motivo or f"HTTP {codigo}")
         self.codigo = codigo
+        self.motivo = motivo or f"HTTP {codigo}"
 
 
 def tipo_do_erro(erro: Exception) -> str:
     """Motivo curto para guardar no arquivo público: sem endereço, sem conteúdo."""
     if isinstance(erro, ErroHTTP):
-        return f"HTTP {erro.codigo}"
+        return getattr(erro, "motivo", None) or f"HTTP {erro.codigo}"
     nome = type(erro).__name__
     if "Timeout" in nome:
         return "tempo esgotado"
@@ -292,37 +316,53 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
     coletor = coletor or Assai(caminho, hoje)
     try:
         novo = coletor.coletar()
-        if not novo["ofertas"] and novo["encartes"] and _vigente(anterior, hoje):
-            raise RuntimeError("Nenhum preço seguro foi lido nos encartes vigentes.")
         erros_pagina = int((novo.get("descartes") or {}).get("paginas_com_erro") or 0)
-        if (
-            erros_pagina > 0
-            and anterior
-            and _vigente(anterior, hoje)
-            and len(anterior.get("ofertas") or []) > len(novo.get("ofertas") or [])
-        ):
-            # Leitura parcial (ex.: HTTP 403 em páginas do encarte): não troca uma
-            # coleta anterior ainda vigente e mais completa por uma menor.
-            mantido = dict(anterior)
-            mantido["status"] = "parcial"
-            mantido["mantido"] = True
-            mantido["erro"] = (
-                f"Coleta parcial: {erros_pagina} página(s) de encarte com erro e "
-                f"{len(novo.get('ofertas') or [])} ofertas lidas; mantida a coleta anterior com "
-                f"{len(anterior.get('ofertas') or [])} ofertas."
-            )
-            print(f"  [assai] {mantido['erro']}", flush=True)
-            caminho.write_text(json.dumps(mantido, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-            return mantido
-        novo["status"] = "parcial" if erros_pagina else "ok"
-        novo["mantido"] = False
-        novo["erro"] = None
+        lidas = int(novo.get("paginas_lidas") or 0)
+        total = int(novo.get("paginas_total") or 0)
+        tipos = sorted({e["tipo"] for e in novo.get("erros") or []})
+        aviso_paginas = f"{lidas} de {total or lidas + erros_pagina} páginas do encarte lidas."
+        if tipos:
+            aviso_paginas += " Motivo: " + ", ".join(tipos) + "."
+        # Página que falhou: conserva ofertas ainda válidas da coleta anterior.
+        if erros_pagina and anterior and _vigente(anterior, hoje):
+            urls_falhas = set()
+            encartes_falhos = {str(e.get("encarte") or "") for e in novo.get("erros") or []}
+            imagens_ok = set()
+            for enc in novo.get("encartes") or []:
+                for url in enc.get("imagens") or []:
+                    imagens_ok.add(url)
+            for e in novo.get("erros") or []:
+                urls_falhas.add((str(e.get("encarte") or ""), int(e.get("pagina") or 0)))
+            ja = {(o.get("nome"), o.get("preco"), o.get("encarte")) for o in novo.get("ofertas") or []}
+            preservadas = []
+            for o in anterior.get("ofertas") or []:
+                fim = _data_iso(o.get("valido_ate"))
+                if fim and fim < hoje:
+                    continue
+                chave = (o.get("nome"), o.get("preco"), o.get("encarte"))
+                if chave in ja:
+                    continue
+                # Sem página gravada, preserva o encarte que teve falha.
+                if str(o.get("encarte") or "") in encartes_falhos or not novo.get("ofertas"):
+                    preservadas.append(o)
+                    ja.add(chave)
+            if preservadas:
+                novo["ofertas"] = list(novo.get("ofertas") or []) + preservadas
+                novo["mantido"] = True
+        if not novo["ofertas"] and novo["encartes"] and _vigente(anterior, hoje) and lidas == 0:
+            raise RuntimeError("Nenhum preço seguro foi lido nos encartes vigentes. " + aviso_paginas)
+        if lidas == 0 and total > 0:
+            novo["status"] = "falhou"
+        elif erros_pagina:
+            novo["status"] = "parcial"
+        else:
+            novo["status"] = "ok"
+        novo["mantido"] = bool(novo.get("mantido"))
+        novo["erro"] = None if novo["status"] != "falhou" else aviso_paginas
         if erros_pagina:
-            lidas = int(novo.get("paginas_lidas") or 0)
-            novo["aviso"] = f"{lidas} de {novo.get('paginas_total') or lidas + erros_pagina} páginas do encarte lidas."
-            tipos = sorted({e["tipo"] for e in novo.get("erros") or []})
-            if tipos:
-                novo["aviso"] += " Motivo: " + ", ".join(tipos) + "."
+            novo["aviso"] = aviso_paginas
+            if novo.get("mantido"):
+                novo["aviso"] += " Ofertas anteriores ainda válidas foram preservadas."
         caminho.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         return novo
     except Exception as erro:  # nunca derruba o restante da coleta

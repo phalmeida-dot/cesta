@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { decodificarEntidades } from "../js/comum/formato.js";
 import { separarAssai, anexarAssai, mercadosAssaiComOferta, ehOfertaAssai } from "../js/comum/assai.js";
+import { anexarEncartes } from "../js/comum/encartes.js";
 import { criarDicionario, separarPalavrasColadas } from "../js/comum/palavras_coladas.js";
 import { prepararNotas, anexarOfertas, avulsosDasNotas } from "../js/comum/sefaz.js";
 import { anexarAmazon, amazonDisponivel } from "../js/comum/amazon.js";
@@ -62,13 +63,16 @@ export function fundir(dir, agora = Date.now(), { estrito = false } = {}) {
   const comNotas = [...base, ...avulsosDasNotas(prep.mercados)];
   const comAmazon = [...comNotas, ...anexarAmazon(comNotas, amazon)];
   const assai = anexarAssai(comAmazon, assaiItens);
-  const ab = aplicarSefazAberto([...comAmazon, ...assai.avulsos], aberto && Array.isArray(aberto.p) ? aberto : null, agora);
-  const dedup = deduplicarProdutos([...comAmazon, ...assai.avulsos, ...ab.novos]);
+  const encartesDoc = lerJson(dir, "ofertas_encartes.json");
+  const hojeEnc = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(agora));
+  const encartes = anexarEncartes([...comAmazon, ...assai.avulsos], encartesDoc, hojeEnc, assaiItens);
+  const ab = aplicarSefazAberto([...comAmazon, ...assai.avulsos, ...encartes.avulsos], aberto && Array.isArray(aberto.p) ? aberto : null, agora);
+  const dedup = deduplicarProdutos([...comAmazon, ...assai.avulsos, ...encartes.avulsos, ...ab.novos]);
   const lojas = new Map();
   for (const m of doc.mercados || []) lojas.set(m.id, { nome: m.nome, grupo: m.id === "patio_gourmet" ? "Pátio Gourmet" : m.grupo || m.nome, endereco: "", fonte: "site" });
   for (const m of prep.mercados || []) lojas.set(m.id, { ...m, fonte: "nota" });
   for (const m of ab.lojas || []) lojas.set(m.id, { ...m, fonte: "aberto" });
   const identidade = criarIdentidadeLojas(lojas, lojasFisicas);
   deduplicarFiliais(dedup.produtos, identidade, agora);
-  return { doc, produtos: dedup.produtos, mercadosNota: prep.mercados, descartesNotas: prep.descartes, lojasAbertas: ab.lojas, assaiItens, assaiMercados: mercadosAssaiComOferta(assaiItens), sefaz, amazon, aberto, lojasFisicas, identidade };
+  return { doc, produtos: dedup.produtos, mercadosNota: prep.mercados, descartesNotas: prep.descartes, lojasAbertas: ab.lojas, assaiItens, assaiMercados: mercadosAssaiComOferta(assaiItens), sefaz, amazon, aberto, lojasFisicas, identidade, encartes, encartesDoc };
 }

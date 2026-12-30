@@ -221,7 +221,7 @@ function extrasDaLinha(m, diverge, lojasNota) {
  * O mesmo dia pode aparecer duas vezes em dias: uma para elas, outra para as demais fontes.
  */
 export function montarDados(fusao, agora = Date.now()) {
-  const { doc, produtos, mercadosNota = [], lojasAbertas = [], sefaz, amazon, aberto, lojasFisicas = [] } = fusao;
+  const { doc, produtos, mercadosNota = [], lojasAbertas = [], sefaz, amazon, aberto, lojasFisicas = [], encartes } = fusao;
   const lojaInfo = new Map();
   const enderecoSite = new Map();
   for (const l of lojasFisicas) if (l?.mercado && !enderecoSite.has(l.mercado)) enderecoSite.set(l.mercado, l);
@@ -242,6 +242,15 @@ export function montarDados(fusao, agora = Date.now()) {
   lojaInfo.set("amazon", { nome: "Amazon", bairro: "", tipo: "online", endereco: "", obs: "Entrega em Manaus; frete pode variar", dia: diaDe(amazon?.gerado_em) });
   for (const id of ["assai", "assai_app"]) {
     lojaInfo.set(id, { nome: "Assaí Atacadista", bairro: "", tipo: "encarte", endereco: "", obs: id === "assai_app" ? "Oferta do app Meu Assaí" : "Encarte de ofertas das lojas de Manaus", dia: diaDe(doc.assai?.gerado_em) });
+  }
+  for (const m of encartes?.mercados || []) {
+    if (lojaInfo.has(m.id)) continue;
+    const unidades = (m.unidades || []).filter(Boolean);
+    lojaInfo.set(m.id, {
+      nome: m.nome, bairro: "", tipo: "encarte", endereco: "",
+      obs: unidades.length ? unidades.join(", ") : "Encarte de ofertas",
+      dia: diaDe(fusao.encartesDoc?.gerado_em),
+    });
   }
 
   const tSefaz = Date.parse(sefaz?.gerado_em || "");
@@ -296,6 +305,9 @@ export function montarDados(fusao, agora = Date.now()) {
       // Extras só onde fazem diferença: link da Amazon e validade do encarte.
       if (o.amazon && o.url && /^https:\/\//.test(o.url)) linha.url = o.url;
       if (o.valido_ate) linha.ate = o.valido_ate;
+      if (o.selos?.length) linha.selos = o.selos.join(" · ");
+      if (o.unidades?.length) linha.unidades = o.unidades.join(", ");
+      if (o.condicoes) linha.condicoes = o.condicoes;
       // "De R$ X" do site: até 70% de desconto. Acima disso costuma ser cadastro errado.
       if (!o.sefaz && !o.amazon && o.lista > o.preco && o.preco >= o.lista * 0.3) linha.lista = Math.round(o.lista);
       if (!o.sefaz && !o.amazon && /^https:\/\//.test(o.url || "")) linha.pagina = o.url;
@@ -317,7 +329,7 @@ export function montarDados(fusao, agora = Date.now()) {
     stats.ofertas += lista.length;
     porId.set(prod.id, p.length);
     for (const o of lista) {
-      if (o.url || o.ate || o.lista) x[p.length + ":" + o[0]] = [o.url || "", o.ate || "", ...(o.lista ? [o.lista] : [])];
+      if (o.url || o.ate || o.lista || o.selos || o.unidades) x[p.length + ":" + o[0]] = [o.url || "", o.ate || "", o.lista || 0, o.selos || "", o.unidades || "", o.condicoes || ""];
       if (o.pagina) (paginas[p.length] = paginas[p.length] || {})[o[0]] = o.pagina;
     }
     p.push([prod.nome, prod.marca || "", medida ? +medida.qtd.toFixed(4) : 0, medida ? medida.un : "", eanValido(prod.ean), lista.flatMap((o) => [o[0], o[1], o[2]])]);
@@ -328,7 +340,7 @@ export function montarDados(fusao, agora = Date.now()) {
   definirChaves(p, sufixos);
 
   const indice = { v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dias, semanais, l: lojas, p, x };
-  const inicio = montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora });
+  const inicio = montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora, encartesDoc: fusao.encartesDoc });
   return { indice, inicio, stats, porId, paginas, lojaDoMercado: (id) => (lojaInfo.has(id) ? idxLoja.get(chaveLoja(lojaInfo.get(id))) ?? -1 : -1) };
 }
 
@@ -404,7 +416,21 @@ export function montarFontes({ doc, sefaz, amazon, aberto }) {
   return fontes;
 }
 
-function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora }) {
+export function fontesEncartes(docEncartes) {
+  const nomes = { db: "DB (encartes)", nova_era: "Nova Era (encartes)", assai: "Assaí (pipeline unificado)", atacadao: "Atacadão (encartes)" };
+  const saida = [];
+  for (const [id, meta] of Object.entries(docEncartes?.fontes || {})) {
+    const itens = meta.itens || 0;
+    saida.push({
+      nome: nomes[id] || id, tipo: "encarte", quando: docEncartes.gerado_em || null,
+      dia: itens ? diaDe(docEncartes.gerado_em) : null, status: meta.status || "ok", itens, vazia: !itens && meta.status !== "parcial",
+      aviso: meta.motivo || "",
+    });
+  }
+  return saida;
+}
+
+function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora, encartesDoc }) {
   const { dias, semanais, l, p, x } = indice;
   const recente = [...dias].sort().pop() || "";
   const hoje = diaDe(new Date(agora).toISOString());
@@ -456,7 +482,7 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
       amazon: amz && amz.base === base ? amz : null, rep: rep && porId.has(rep.id) ? { k: chaveDaLinha(p[porId.get(rep.id)]), nome: rep.nome } : null,
     });
   }
-  const fontes = montarFontes({ doc, sefaz, amazon, aberto });
+  const fontes = [...montarFontes({ doc, sefaz, amazon, aberto }), ...fontesEncartes(encartesDoc)];
   return {
     v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias, semanais,
     lojas: Object.fromEntries([...new Set(itens.flatMap((i) => [...i.top, i.amazon].filter(Boolean).map((c) => c.loja)))].map((i) => [i, l[i]])),

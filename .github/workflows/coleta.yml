@@ -71,6 +71,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # amazon.json e buscapreco.json são de outra rotina. Não entram neste commit.
           git checkout -- data/amazon.json data/buscapreco.json 2>/dev/null || true
+          # ofertas_encartes.json é de outra rotina (encartes/WhatsApp). A coleta do catálogo não apaga nem reescreve.
+          git checkout -- data/ofertas_encartes.json 2>/dev/null || true
           # sefaz_aberto.json só muda quando há semana nova. Se a outra rotina gravou a mesma semana antes, vale a dela.
           git add data/precos.json data/assai.json data/historico data/composicao.json data/sefaz_aberto.json
           if [ -d data/partes ]; then git add -A data/partes; fi
@@ -87,6 +89,9 @@ jobs:
                   case "$arquivo" in
                     data/precos.json|data/assai.json|data/composicao.json|data/historico/*|data/partes/*)
                       git checkout --theirs -- "$arquivo" 2>/dev/null || true
+                      ;;
+                    data/ofertas_encartes.json|data/amazon.json|data/buscapreco.json)
+                      git checkout --ours -- "$arquivo" 2>/dev/null || git checkout --theirs -- "$arquivo" 2>/dev/null || true
                       ;;
                     *)
                       git checkout --ours -- "$arquivo" 2>/dev/null || true

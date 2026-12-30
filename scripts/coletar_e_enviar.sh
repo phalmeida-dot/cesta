@@ -28,6 +28,9 @@ bash scripts/montar_site.sh
 "$PY" -m pytest -q
 node --no-warnings --test tests/*.test.mjs
 
+# ofertas_encartes.json não entra: é da rotina de encartes/WhatsApp e esta coleta não pode apagá-lo.
+git checkout -- data/ofertas_encartes.json 2>/dev/null || true
+
 # Os mesmos arquivos que o GitHub Actions grava.
 caminhos=(data/precos.json data/assai.json data/composicao.json data/historico data/partes)
 git add -A -- "${caminhos[@]}"

@@ -35,7 +35,7 @@ function ofertas(i, hoje) {
   for (let k = 0; k < f.length; k += 3) {
     const extra = indice.x[i + ":" + f[k]] || ["", ""];
     if (extra[1] && extra[1] < hoje) continue; // encarte vencido não aparece
-    out.push([f[k], f[k + 1], indice.dias[f[k + 2]] || "", extra[0], extra[1], bons.has(f[k]) ? 0 : 1, daSemana.has(f[k + 2]), extra[2] || 0]);
+    out.push([f[k], f[k + 1], indice.dias[f[k + 2]] || "", extra[0], extra[1], bons.has(f[k]) ? 0 : 1, daSemana.has(f[k + 2]), extra[2] || 0, extra[3] || "", extra[4] || "", extra[5] || ""]);
   }
   return out.sort((a, b) => a[5] - b[5] || a[1] - b[1]);
 }

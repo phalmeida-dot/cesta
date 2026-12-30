@@ -139,6 +139,17 @@ function origem(loja, dia, ate, semanal) {
   return el("span", { class: "quando" }, [" ", el("span", { class: "origem o-" + tipo }, nome), " ",
     el("span", { class: velho(dia, semanal) ? "velho" : "" }, quando), tipo === "encarte" && ate ? " · vale até " + dataCurta(ate) : ""]);
 }
+function selosEncartes(o) {
+  const selos = String(o?.[8] || "").split(" · ").filter(Boolean);
+  const unidades = o?.[9] || "";
+  const cond = o?.[10] || "";
+  if (!selos.length && !unidades && !cond) return null;
+  return el("span", { class: "quando selos-encarte" }, [
+    ...selos.map((s) => el("span", { class: "selo selo-encarte" }, s)),
+    unidades ? " · " + unidades : "",
+    cond ? " · " + cond : "",
+  ]);
+}
 function emblema(loja) {
   const rede = redeDaLoja(loja?.[0] || "");
   const m = marcaDoMercado({ id: loja?.[2] === "online" ? "amazon" : rede.chave === "n:patio gourmet" || rede.chave.startsWith("r:") ? rede.chave.slice(2).replace(/ /g, "_") : "", nome: rede.nome });
@@ -419,7 +430,7 @@ function linhaOferta(o, lojas, destaque, url = "") {
   return el("li", { class: destaque ? "melhor" : "" }, [
     el("b", {}, formatarPreco(o[1])),
     emblema(loja),
-    el("span", { class: "onde" }, [linhaLoja(loja), origem(loja, o[2], o[4], o[6]), o[7] ? el("span", { class: "quando" }, [" · de ", el("s", {}, formatarPreco(o[7]))]) : null, km != null ? el("span", { class: "quando" }, " · a " + textoKm(km)) : null]),
+    el("span", { class: "onde" }, [linhaLoja(loja), origem(loja, o[2], o[4], o[6]), selosEncartes(o), o[7] ? el("span", { class: "quando" }, [" · de ", el("s", {}, formatarPreco(o[7]))]) : null, km != null ? el("span", { class: "quando" }, " · a " + textoKm(km)) : null]),
     acao,
   ]);
 }
@@ -460,6 +471,7 @@ function cartaoProduto(p, lojas) {
     cabecaProduto(p),
     el("p", { class: "preco" + (melhor[5] ? " antigo" : "") }, [formatarPreco(melhor[1]), base ? el("small", {}, " " + base) : null, precoCheio(melhor)]),
     el("p", { class: "loja" }, lojaComOrigem(lojas[melhor[0]], melhor[2], melhor[4], melhor[6])),
+    selosEncartes(melhor),
     entreLojas(melhor, p.ex),
     avisoDuvida(p.ex),
     amz && amz !== melhor && !amz[5] ? el("p", { class: "amz" }, ["Amazon: ", el("a", { href: amz[3] || "https://www.amazon.com.br/", target: "_blank", rel: "noopener" }, formatarPreco(amz[1])), " (" + Math.round((amz[1] / melhor[1] - 1) * 100) + "% vs. loja física)"]) : null,

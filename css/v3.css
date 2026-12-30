@@ -162,6 +162,8 @@ main:focus{outline:none}
 .modos.rolavel{max-width:100%;overflow-x:auto}.modos.rolavel button{flex:none;padding:8px 10px}
 .ofertas-grade,.mercados-grade{list-style:none;margin:0;padding:0}
 .selo-queda{background:var(--fundo-oferta);color:var(--encarte-txt);font-size:15px}.selo-alto{background:var(--txt);color:var(--card)}
+.selo-encarte{font-size:14px;font-weight:600;border:1px solid var(--linha);background:var(--fundo);color:var(--sub);padding:0 7px;margin-right:4px}
+.selos-encarte{display:inline;font-size:14px}
 .preco s,.quando s{font-weight:400}.km{font-weight:600}
 #ofertas,#mercados{margin-top:10px;display:flex;flex-direction:column;gap:12px}#ofertas .sub,#mercados>.sub{margin:0}#ofertas .modos{margin:0}
 #mercados .link{padding:0}.encartes,.sem-coleta,.descartes ul{margin:4px 0;padding-left:20px}.encartes .link{margin-right:12px}

@@ -1,0 +1,17 @@
+{
+  "proprietarios": [
+    { "id": "raphael", "nome": "Raphael", "whatsapp": "", "lids": [] }
+  ],
+  "lojas": [
+    {
+      "id": "atacadao-japiim",
+      "nome": "Atacadão Japiim",
+      "rede": "Atacadão",
+      "unidade": "Atacadão Japiim",
+      "endereco": "Av. General Rodrigo Otávio, 900, Japiim",
+      "whatsapp": "",
+      "lids": [],
+      "piloto": true
+    }
+  ]
+}

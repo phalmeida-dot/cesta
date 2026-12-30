@@ -205,6 +205,6 @@ def test_erro_por_pagina_guarda_so_o_tipo(tmp_path, monkeypatch):
     monkeypatch.setattr(modulo, "PAUSA_ROBOTS", 0)
     pytest.importorskip("cv2")
     doc = atualizar(tmp_path / "assai.json", date(2026, 12, 27), coletor=Assai(tmp_path / "assai.json", date(2026, 12, 27), Sessao()))
-    assert doc["status"] == "parcial" and doc["aviso"] == "0 de 2 páginas do encarte lidas. Motivo: HTTP 403."
+    assert doc["status"] == "falhou" and doc["aviso"] == "0 de 2 páginas do encarte lidas. Motivo: HTTP 403."
     assert doc["erros"] == [{"encarte": "1-602", "pagina": 1, "tipo": "HTTP 403"}, {"encarte": "1-602", "pagina": 2, "tipo": "HTTP 403"}]
     assert "segredo" not in json.dumps(doc["erros"]) + str(doc["aviso"])
