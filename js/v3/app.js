@@ -7,6 +7,7 @@ import {
   ligarInstalacao, ligarTema, pedirLocalizacao, textoKm,
 } from "./aparelho.js";
 import { abrirFicha } from "./ficha.js";
+import { compararMercado, opcoesMercados, selecionarMercado, textoDiferenca, textoItens } from "./mercado-lista.js";
 import { carregarOfertas, renderMercados, renderOfertas } from "./telas.js";
 import { el, pintar, iconeGrupo, semMovimento } from "./tela.js";
 
@@ -760,7 +761,10 @@ async function renderLista({ emSequencia = false } = {}) {
     el("label", { class: "opcao" }, [el("input", { type: "checkbox", id: "incluir-antigos", checked: estado.antigos, onchange: (e) => { estado.antigos = e.target.checked; renderLista(); } }), "Incluir preços com mais de " + TEXTO_PRAZO]),
   ])];
   const v = r.v31;
-  if (v && v.a) partes.push(cartaoRanking(r), cartaoComparativo(r));
+  if (v && v.a) {
+    partes.push(cartaoComparativo(r));
+    partes[0].append(el("button", { type: "button", class: "mc-atalho", id: "ir-comparativo", onclick: () => irComparativo(true) }, "Comparar por mercado ↓"));
+  }
   if (r.par && r.calculados > 1) {
     const p = r.par;
     const itensTxt = (g) => { const n = p.divisao.filter((d) => d.loja === g).length; return n + (n === 1 ? " item" : " itens"); };
@@ -776,6 +780,7 @@ async function renderLista({ emSequencia = false } = {}) {
   }
   partes.push(acoesDaLista(r));
   pintar(box, partes);
+  if (estado.rankBusca) filtrarMercados();
 }
 
 /** Troca chaves antigas pelas atuais, sem mexer no que a pessoa mudou enquanto a conta rodava. */
@@ -793,132 +798,201 @@ function atualizarChaves(itens) {
   salvarLista(saida);
 }
 
-function nomeSel(sel, v) {
-  if (!sel) return "";
-  const o = (sel.tipo === "rede" ? v.opcoes.redes : v.opcoes.lojas).find((x) => x.id === sel.id);
-  return o ? nomeComUnidade(o) : "";
-}
-const nomeComUnidade = (o) => o.nome + (o.bairro ? " · " + o.bairro : "");
-/** Uma loja só: com o bairro, ou dizendo que o preço é do site da rede. */
 const nomeDaLoja = (loja) => linhaLoja(loja) + (siteDaRede(loja) ? " (site da rede)" : "");
 function mesmoSel(x, y) { return !!x && !!y && x.tipo === y.tipo && x.id === y.id; }
 function reais(c) { return formatarPreco(Math.round(c)); }
 
-function cartaoRanking(r) {
-  const v = r.v31;
-  const L = r.lojas;
-  const tipo = estado.rankTipo;
-  const todas = tipo === "loja" ? v.rkLoja : v.rkRede;
-  const n = tipo === "loja" ? v.nLoja : v.nRede;
-  const mostrar = estado.rankTodos ? todas : todas.slice(0, 6);
-  // Quem ganha o selo de preço sempre aparece, mesmo abaixo da dobra.
-  const comSelo = todas.find((l) => l.seloMedia);
-  if (comSelo && !mostrar.includes(comSelo)) mostrar.push(comSelo);
-  const linhas = mostrar.map((l) => {
-    const sel = { tipo: l.tipo, id: l.id };
-    const escolhida = mesmoSel(sel, v.a);
-    const nome = l.bairro ? l.nome + " · " + l.bairro : l.nome;
-    const vs = l.economiaMedianaPct;
-    const media = vs == null ? "" : vs >= 0.05 ? pct(vs) + " abaixo da mediana de Manaus" : vs <= -0.05 ? pct(vs) + " acima da mediana de Manaus" : "na mediana de Manaus";
-    const escolher = () => {
-      estado.selA = sel;
-      if (mesmoSel(estado.selB, sel)) estado.selB = null;
-      renderLista().then(() => $("comparativo")?.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" }));
-    };
-    return el("li", { class: "rank-linha" + (escolhida ? " escolhida" : ""), "data-k": l.tipo + l.id }, [
-      el("button", { type: "button", class: "rank-btn", "aria-pressed": String(escolhida), onclick: escolher }, [
-        el("span", { class: "rank-pos" }, String(todas.indexOf(l) + 1)),
-        emblema([l.nome]),
-        el("span", { class: "rank-corpo" }, [
-          el("span", { class: "rank-nome" }, [el("strong", {}, nome),
-            l.seloCobertura ? el("span", { class: "selo selo-cob" }, "Mais itens da lista") : null,
-            l.seloMedia ? el("span", { class: "selo selo-media" }, "Mais barato na média") : null,
-            escolhida ? el("span", { class: "selo selo-sel" }, "Escolhido") : null]),
-          tipo === "rede" ? el("span", { class: "rank-det" }, [siteDaRede(L[l.li]) ? "Preços do site da rede" : ["Na loja ", el("b", {}, L[l.li]?.[1] || L[l.li]?.[3] || "sem bairro informado")], l.lojasVistas > 1 ? " · preços vistos em " + l.lojasVistas + " lojas da rede" : ""].flat()) : null,
-          media ? el("span", { class: "rank-det" }, media[0].toUpperCase() + media.slice(1)) : null,
-          l.maisCara && l.economiaMaisCara > 0 ? el("span", { class: "rank-det" }, "Nos " + l.maisCara.comuns + " itens em comum, " + reais(l.economiaMaisCara) + " (" + pct(l.economiaMaisCaraPct) + ") a menos que " + l.maisCara.nome + (l.maisCara.bairro ? " · " + l.maisCara.bairro : "") + ", a mais cara com a mesma cobertura") : null,
-        ]),
-        el("span", { class: "rank-total" }, [el("b", {}, l.cobertos + " de " + r.total), el("small", {}, r.total === 1 ? "item" : "itens"), el("span", { class: "rank-valor" }, reais(l.total))]),
-      ]),
-    ]);
-  });
-  const modo = (t, texto) => el("button", { type: "button", "aria-pressed": String(tipo === t), onclick: () => { estado.rankTipo = t; estado.rankTodos = false; renderLista(); } }, texto);
-  return el("section", { class: "card ranking", id: "ranking-lojas", "data-k": "ranking" }, [
-    el("h2", {}, "Onde sua lista sai mais barata"),
-    el("p", { class: "sub" }, "Primeiro quem tem mais itens da lista; com a mesma quantidade, quem é mais barato em relação à mediana de Manaus. Cada total é de uma loja só. Toque para comparar."),
-    el("div", { class: "modos", role: "group", "aria-label": "Ranking por rede ou por loja" }, [modo("rede", "Por rede (" + v.nRede + ")"), modo("loja", "Por loja (" + v.nLoja + ")")]),
-    el("ol", { class: "rank-lista" }, linhas),
-    comSelo ? null : el("p", { class: "sub" }, todas.some((l) => l.parecidos) ? "Preços parecidos: entre os mercados com mais itens, a diferença nos itens em comum é menor que 2%." : "Sem selo de mais barato: falta outro mercado com quase todos os itens, ou nenhum ficou abaixo da mediana."),
-    n > 6 ? el("button", { type: "button", class: "ver", "aria-expanded": String(estado.rankTodos), onclick: () => { estado.rankTodos = !estado.rankTodos; renderLista(); } }, estado.rankTodos ? "Mostrar menos" : "Ver mais (" + todas.length + (n > todas.length ? " de " + n : "") + ")") : null,
-  ]);
+const mcReais = (c) => reais(c).replace("R$ ", "R$\u00a0");
+
+function detalheMercado(id, titulo, filhos) {
+  return el("details", {
+    class: "mc-detalhe", id,
+    open: estado.aberto.has(id),
+    ontoggle: (e) => { if (e.target.open) estado.aberto.add(id); else estado.aberto.delete(id); },
+  }, [el("summary", {}, titulo), ...filhos]);
 }
 
-function seletor(id, rotulo, atual, v, excluir, aoMudar) {
-  const opt = (tipo) => (o) => el("option", { value: tipo + "|" + o.id, selected: mesmoSel(atual, { tipo, id: o.id }) }, nomeComUnidade(o) + " (" + o.cobertos + "/" + v.cmp.total + ")");
-  const outros = (tipo) => (o) => !mesmoSel(excluir, { tipo, id: o.id });
-  const s = el("select", { id, class: "seletor", onchange: (e) => { const [tipo, idv] = e.target.value.split("|"); aoMudar(e.target.value ? { tipo, id: tipo === "loja" ? Number(idv) : idv } : null); } }, [
-    el("optgroup", { label: "Redes" }, v.opcoes.redes.filter(outros("rede")).map(opt("rede"))),
-    el("optgroup", { label: "Lojas (unidades)" }, v.opcoes.lojas.filter(outros("loja")).map(opt("loja"))),
-  ]);
-  return el("label", { class: "campo-sel", for: id }, [el("span", {}, rotulo), s]);
+function irComparativo(focar = false) {
+  const alvo = $("comparativo");
+  if (!alvo) return;
+  alvo.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth", block: "start" });
+  if (focar) alvo.focus({ preventScroll: true });
 }
+
+function escolherMercado(m, rolar = false) {
+  estado.selA = selecionarMercado(m);
+  estado.rankTipo = m.tipo;
+  estado.rankTodos = false;
+  estado.rankBusca = "";
+  renderLista().then(() => { if (rolar) irComparativo(true); });
+}
+
+const classeDif = (d) => "mc-dif " + (d == null ? "mc-sem" : d < 0 ? "mc-barato" : d > 0 ? "mc-caro" : "mc-igual");
 
 function cartaoComparativo(r) {
-  const v = r.v31;
-  const c = v.cmp;
+  const dados = r.v31.mercados;
+  const tipo = estado.rankTipo;
+  const c = compararMercado(dados, r.v31.a, { tipo });
+  const m = c.mercado;
   const L = r.lojas;
-  // Cada lado é uma loja só: a escolhida ou a melhor da rede.
-  const nomeA = nomeSel(v.a, v);
-  const nomeB = v.b ? nomeSel(v.b, v) : "";
-  const lado = (classe, rotulo, nome, total, cobertos, campo) => {
-    const nomes = campo ? c.linhas.filter((ln) => !ln[campo]).map((ln) => v.nomes[ln.pos]) : [];
-    return el("div", { class: "cmp-lado " + classe }, [
-      el("span", { class: "cmp-rot" }, rotulo), el("strong", {}, nome), el("p", { class: "preco", "data-anima": "total" }, reais(total)),
-      el("p", { class: "sub" }, "Tem " + cobertos + " de " + c.total + " itens"),
-      nomes.length ? el("p", { class: "aviso-falta" }, "Sem oferta registrada (" + nomes.length + "): " + nomes.slice(0, 4).join(", ") + (nomes.length > 4 ? " e mais " + (nomes.length - 4) : "")) : null,
+  const opcoes = opcoesMercados(dados);
+  const cobertura = (n) => n + " de " + textoItens(c.totalLista) + " " + (c.totalLista === 1 ? (n ? "encontrado" : "") : "encontrados");
+  const cob = (n) => c.totalLista === 1 ? (n ? "1 de 1 item encontrado" : "0 de 1 item encontrado") : cobertura(n);
+  const nome = m.tipo === "rede" ? m.nome : m.base;
+
+  const select = el("select", {
+    id: "sel-a", class: "seletor",
+    onchange: (e) => {
+      const [t, ...resto] = e.target.value.split("|");
+      const idv = resto.join("|");
+      const lista = t === "loja" ? dados.lojas : dados.redes;
+      const novo = lista.find((o) => String(o.id) === idv);
+      if (novo) escolherMercado(novo);
+    },
+  }, [
+    el("optgroup", { label: "Redes (uma loja de cada rede)" }, opcoes.redes.map((o) => opcao(o))),
+    el("optgroup", { label: "Lojas (unidades)" }, opcoes.lojas.map((o) => opcao(o))),
+  ]);
+  function opcao(o) {
+    return el("option", { value: o.tipo + "|" + o.id, selected: o.tipo === m.tipo && o.id === m.id },
+      o.base + " — " + o.cobertos + "/" + c.totalLista + (c.totalLista === 1 ? " item" : " itens"));
+  }
+
+  const escolhido = el("div", { class: "mc-escolhido", id: "mc-escolhido", "aria-live": "polite" }, [
+    el("h3", {}, "Comprar tudo em " + nome),
+    el("p", { class: "mc-local" }, m.local),
+    el("p", { class: "mc-rotulo" }, c.completo ? "Total estimado" : "Total estimado dos itens encontrados"),
+    el("p", { class: "preco mc-total", id: "mc-total", "data-total": String(c.total) }, mcReais(c.total)),
+    el("p", { class: "mc-cobertura", id: "mc-cobertura" }, cob(c.cobertos)),
+    c.faltam.length
+      ? el("p", { class: "mc-faltam", id: "mc-faltam" }, [
+          el("strong", {}, (c.faltam.length === 1 ? "Falta 1 item" : "Faltam " + c.faltam.length + " itens") + " (fora do total): "),
+          c.faltam.map((f) => f.nome + (f.emOutro ? "" : " (sem preço atual em nenhum mercado)")).join("; ") + ".",
+        ])
+      : null,
+  ]);
+
+  const d = c.dividido;
+  const dividido = el("div", { class: "mc-dividido", id: "mc-dividido" }, [
+    el("h3", {}, "Dividindo nos mais baratos"),
+    el("p", { class: "mc-local" }, "Cada item no menor preço" + (d.mercados ? " · " + d.mercados + (d.mercados === 1 ? " loja" : " lojas") : "")),
+    el("p", { class: "preco", id: "mc-dividido-total", "data-total": String(d.total) }, mcReais(d.total)),
+    el("p", { class: "mc-cobertura" }, cob(d.cobertos)),
+    d.mesmaCobertura
+      ? el("p", { class: classeDif(d.diferenca) }, d.diferenca === 0 ? "Mesmo preço do mercado escolhido" : textoDiferenca(d.diferenca) + " que o mercado escolhido")
+      : el("div", { class: "mc-comum" }, [
+          el("p", {}, el("strong", {}, "Cobertura diferente.")),
+          el("p", {}, [
+            (d.comuns === 1 ? "No 1 item encontrado no mercado escolhido, dividir custa " : "Nos " + d.comuns + " itens encontrados no mercado escolhido, dividir custa "),
+            el("b", {}, mcReais(d.outroComuns)), " em vez de ", el("b", {}, mcReais(d.escolhidoComuns)), ": ",
+            el("span", { class: classeDif(d.diferenca) }, textoDiferenca(d.diferenca)), ".",
+          ].map((x) => typeof x === "string" ? el("span", {}, x) : x)),
+          d.soB ? el("p", {}, "Dividindo, há preço para " + textoItens(d.soB) + (d.soB === 1 ? " que falta" : " que faltam") + " no mercado escolhido.") : null,
+        ]),
+  ]);
+
+  const modo = (t, texto) => el("button", {
+    type: "button", "aria-pressed": String(tipo === t),
+    onclick: () => { estado.rankTipo = t; estado.rankTodos = false; estado.rankBusca = ""; renderLista(); },
+  }, texto);
+
+  const limite = 6;
+  const visiveis = estado.rankTodos ? c.outros : c.outros.slice(0, limite);
+  const linha = (o) => el("li", { "data-k": o.tipo + "|" + o.id, "data-busca": fold(o.base + " " + o.local) }, [
+    el("button", {
+      type: "button", class: "mc-outro", "data-mercado": o.tipo + "|" + o.id,
+      "data-total": String(o.total), "data-diferenca": o.diferenca == null ? null : String(o.diferenca),
+      onclick: () => escolherMercado(o, true),
+    }, [
+      el("span", { class: "mc-outro-nome" }, [
+        el("strong", {}, o.base),
+        el("small", {}, (o.tipo === "rede" ? o.local + " · " : "") + cob(o.cobertos)),
+      ]),
+      el("span", { class: "mc-outro-valor" }, [
+        el("b", {}, mcReais(o.total)),
+        o.mesmaCobertura ? el("span", { class: classeDif(o.diferenca) }, textoDiferenca(o.diferenca)) : null,
+      ]),
+      !o.mesmaCobertura ? el("span", { class: "mc-outro-comum" }, o.comuns
+        ? [
+            el("span", {}, "Cobertura diferente. " + (o.comuns === 1 ? "No 1 item em comum" : "Nos " + o.comuns + " itens em comum") + ": " + mcReais(o.outroComuns) + " neste mercado contra " + mcReais(o.escolhidoComuns) + " no mercado escolhido. "),
+            el("span", { class: classeDif(o.diferenca) }, textoDiferenca(o.diferenca)),
+          ]
+        : "Nenhum item em comum com o mercado escolhido: não é possível comparar os preços.") : null,
+    ]),
+  ]);
+
+  const grupo = (iguais) => {
+    const itens = visiveis.filter((o) => o.mesmaCobertura === iguais);
+    if (!itens.length) return null;
+    return el("div", { class: "mc-grupo", "data-k": iguais ? "iguais" : "diferentes" }, [
+      el("h4", {}, iguais ? "Mesmos itens do mercado escolhido — do mais barato ao mais caro" : "Itens diferentes do mercado escolhido — compare só os itens em comum"),
+      el("ol", { class: "mc-lista" }, itens.map(linha)),
     ]);
   };
-  const blocos = [
-    lado("lado-a", "Supermercado A", nomeA, c.totalA, c.cobA, "a"),
-    v.b ? lado("lado-b", "Supermercado B", nomeB, c.totalB, c.cobB, "b") : null,
-    lado("lado-m", "Cesta mista", "Menor preço item a item", r.separado, c.comPreco, null),
-  ];
-  const b = (t) => el("b", {}, t);
-  const frases = [];
-  if (v.b && c.comuns) {
-    const comuns = " (nos " + c.comuns + " itens que os dois têm)";
-    if (c.economia > 0) frases.push(el("p", { class: "frase economia" }, ["Economia de ", b(reais(c.economia) + " (" + pct(c.economiaPct) + ")"), " escolhendo ", b(nomeA), " em vez de ", b(nomeB), comuns]));
-    else if (c.economia < 0) frases.push(el("p", { class: "frase economia ruim" }, [b(nomeB), " sai ", b(reais(-c.economia) + " (" + pct((-c.economia / c.totalAComuns) * 100) + ")"), " mais barato que ", b(nomeA), comuns]));
-    else frases.push(el("p", { class: "frase economia" }, [b(nomeA), " e ", b(nomeB), " custam o mesmo nos " + c.comuns + " itens que os dois têm"]));
-    frases.push(el("p", { class: "sub" }, nomeA + " vence em " + c.venceA + ", " + nomeB + " vence em " + c.venceB + (c.empate ? ", empate em " + c.empate : "") + " dos " + c.comuns + " itens em comum."));
-  } else if (v.b) frases.push(el("p", { class: "frase" }, "Os dois supermercados não têm itens em comum da sua lista; compare cada um com a cesta mista."));
-  if (c.cobA) {
-    const cv = c.convenienciaA;
-    frases.push(el("p", { class: "frase conveniencia" }, cv > 0
-      ? ["Comprar tudo em ", b(nomeA), " custa ", b(reais(cv) + (c.convenienciaAPct != null ? " (" + pct(c.convenienciaAPct) + ")" : "")), " a mais que a cesta mista nos " + c.cobA + " itens que ele tem (" + reais(c.totalA) + " contra " + reais(c.mistaA) + ")."]
-      : [b(nomeA), " iguala a cesta mista nos " + c.cobA + " itens que ele tem."]));
-  }
-  const cel = (o, qtd, vence, rot) => el("td", { class: vence ? "vence" : "", "data-rot": rot }, o ? [reais(o.preco * qtd), el("small", {}, (L[o.filial]?.[1] || (siteDaRede(L[o.filial]) ? "site" : linhaLoja(L[o.filial]))) + " · " + (dataCurta(o.dia) || "sem data"))] : el("span", { class: "sem" }, "sem oferta"));
+
+  const busca = estado.rankTodos && c.outros.length > limite
+    ? el("input", {
+        type: "search", id: "mc-busca", class: "mc-busca", value: estado.rankBusca || "",
+        placeholder: "Buscar mercado ou bairro", "aria-label": "Buscar mercado ou bairro",
+        oninput: (e) => { estado.rankBusca = e.target.value; filtrarMercados(); },
+      })
+    : null;
+  if (busca) busca.value = estado.rankBusca || "";
+
   const tabela = el("table", { class: "cmp-tab" }, [
-    el("thead", {}, el("tr", {}, ["Item", "A · " + nomeA, v.b ? "B · " + nomeB : null, "Menor em Manaus"].filter(Boolean).map((t) => el("th", { scope: "col" }, t)))),
+    el("thead", {}, el("tr", {}, ["Item", nome, "Menor em Manaus"].map((t) => el("th", { scope: "col" }, t)))),
     el("tbody", {}, c.linhas.map((ln) => el("tr", {}, [
-      el("th", { class: "cmp-item", scope: "row" }, v.nomes[ln.pos] + (ln.qtd > 1 ? " ×" + ln.qtd : "")),
-      cel(ln.a, ln.qtd, ln.vencedor === "a" || ln.vencedor === "empate", nomeA),
-      v.b ? cel(ln.b, ln.qtd, ln.vencedor === "b" || ln.vencedor === "empate", nomeB) : null,
-      el("td", { class: "menor", "data-rot": "Menor em Manaus" }, ln.menor == null ? el("span", { class: "sem" }, "sem preço") : [reais(ln.menor * ln.qtd), ln.menorLoja != null ? el("small", {}, linhaLoja(L[ln.menorLoja]) + " · " + dataCurta(ln.menorDia)) : null]),
+      el("th", { class: "cmp-item", scope: "row" }, ln.nome + (ln.qtd > 1 ? " ×" + ln.qtd : "")),
+      el("td", { "data-rot": nome }, ln.valor == null ? el("span", { class: "sem" }, "sem preço") : [mcReais(ln.valor), el("small", {}, ln.dia ? dataCurta(ln.dia) : "data não informada")]),
+      el("td", { "data-rot": "Menor em Manaus" }, ln.menor == null ? el("span", { class: "sem" }, "sem preço") : [mcReais(ln.menor), el("small", {}, linhaLoja(L[ln.menorLoja]) + (ln.menorDia ? " · " + dataCurta(ln.menorDia) : ""))]),
     ]))),
   ]);
-  return el("section", { class: "card comparativo", id: "comparativo", "data-k": "comparativo" }, [
-    el("h2", {}, "Comparar supermercados"),
-    el("div", { class: "seletores" }, [
-      seletor("sel-a", "Comprar tudo em:", v.a, v, null, (s) => { estado.selA = s; if (mesmoSel(estado.selB, s)) estado.selB = null; renderLista(); }),
-      seletor("sel-b", "Comparar com:", v.b, v, v.a, (s) => { estado.selB = s; renderLista(); }),
+
+  const mudou = estado.selA && !mesmoSel(estado.selA, r.v31.a);
+  return el("section", { class: "card comparativo", id: "comparativo", "data-k": "comparativo", tabindex: "-1", "aria-labelledby": "mc-titulo" }, [
+    el("h2", { id: "mc-titulo" }, "Quanto custa comprar tudo em um mercado"),
+    mudou ? el("p", { class: "mc-faltam" }, "O mercado escolhido antes não tem preço para os itens atuais. Mostrando outro mercado.") : null,
+    el("div", { class: "mc-seletor" }, [el("label", { class: "campo-sel", for: "sel-a" }, [el("span", {}, "Escolha uma rede ou uma loja"), select])]),
+    el("div", { class: "mc-cenarios" }, [escolhido, dividido]),
+    el("div", { class: "mc-ranking", id: "ranking-lojas" }, [
+      el("h3", {}, "Comparar com os outros mercados"),
+      el("p", { class: "sub" }, "As diferenças são em relação a " + nome + ". Toque em outro mercado para ver a compra nele."),
+      el("div", { class: "modos", role: "group", "aria-label": "Comparar por rede ou por loja" }, [
+        modo("rede", "Por rede (" + dados.redes.length + ")"),
+        modo("loja", "Por loja (" + dados.lojas.length + ")"),
+      ]),
+      busca,
+      el("div", { class: "mc-grupos" }, [grupo(true), grupo(false)].filter(Boolean)),
+      el("p", { class: "sub mc-vazio", id: "mc-vazio", hidden: c.outros.length > 0 }, c.outros.length ? "Nenhum mercado encontrado com esse nome." : "Nenhum outro mercado tem preço para os itens desta lista."),
+      c.outros.length > limite ? el("button", {
+        type: "button", class: "ver", id: "mc-ver-todos", "aria-expanded": String(estado.rankTodos),
+        onclick: () => { estado.rankTodos = !estado.rankTodos; estado.rankBusca = ""; renderLista(); },
+      }, estado.rankTodos ? "Mostrar menos mercados" : "Ver todos os outros mercados (" + c.outros.length + ")") : null,
     ]),
-    el("div", { class: "cmp-lados", "data-comparacao": nomeA + "|" + nomeB }, blocos),
-    ...frases,
-    el("div", { class: "tab-wrap" }, tabela),
-    el("p", { class: "sub legenda" }, "Verde: menor preço entre A e B naquele item. Os totais consideram a quantidade. Preço de site pode mudar na loja."),
+    detalheMercado("mc-itens", "Ver preço de cada item neste mercado", [
+      el("div", { class: "tab-wrap" }, tabela),
+      el("p", { class: "sub legenda" }, "Os valores consideram a quantidade. Preço de site pode mudar na loja."),
+    ]),
   ]);
+}
+
+function filtrarMercados() {
+  const raiz = $("ranking-lojas");
+  if (!raiz) return;
+  const termos = fold(estado.rankBusca || "").trim().split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const g of raiz.querySelectorAll(".mc-grupo")) {
+    let tem = 0;
+    for (const li of g.querySelectorAll(".mc-lista > li")) {
+      const ok = termos.every((t) => (li.getAttribute("data-busca") || "").includes(t));
+      li.hidden = !ok;
+      if (ok) tem += 1;
+    }
+    g.hidden = tem === 0;
+    n += tem;
+  }
+  const vazio = $("mc-vazio");
+  if (vazio) vazio.hidden = n > 0;
 }
 
 function textoLista(r) {
@@ -972,6 +1046,9 @@ function limparLista() {
   salvarLista([]);
   estado.selA = null;
   estado.selB = null;
+  estado.rankTipo = "rede";
+  estado.rankTodos = false;
+  estado.rankBusca = "";
   renderLista();
   avisar("Lista limpa", { texto: "Desfazer", fazer: () => { salvarLista(antes); renderLista(); } });
 }

@@ -61,7 +61,7 @@ test("depois de 10 dias só as notas semanais da SEFAZ seguem nas contas, com a 
   }
 
   await irLista(page);
-  await expect(page.locator("#ranking-lojas .rank-linha").first()).toBeVisible();
+  await expect(page.locator("#ranking-lojas .mc-outro").first()).toBeVisible();
   await expect(page.locator("#comparativo")).toBeVisible();
   const contas = page.locator("#lista .item:has(.item-conta) .item-loja, #dois-mercados .onde");
   expect(await contas.count()).toBeGreaterThanOrEqual(4);

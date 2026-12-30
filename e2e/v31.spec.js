@@ -40,44 +40,52 @@ test("v3.1: filtro por supermercado (rede e unidade) e volta para todos", async 
   expect(erros).toEqual([]);
 });
 
-test("v3.1: lista com ranking de loja única e comparativo A x B x cesta mista", async ({ page }) => {
+test("v3.4.1: lista mostra a compra em um mercado e compara com todos os outros", async ({ page }) => {
   const erros = await abrir(page);
   await page.locator('[data-aba="lista"]').click();
   await page.locator("text=Montar cesta básica").click();
-  await expect(page.locator("#ranking-lojas")).toBeVisible();
-  await expect(page.locator("#ranking-lojas")).toContainText("Onde sua lista sai mais barata");
-  // Selo só com disputa; sem ele, a tela diz por quê.
-  await expect(page.locator("#ranking-lojas")).toContainText(/Mais barato na média|Preços parecidos|Sem selo de mais barato/);
-  await expect(page.locator("#ranking-lojas .rank-total b").first()).toHaveText(/^\d+ de \d+$/);
-  for (const t of await page.locator("#ranking-lojas .rank-corpo").allInnerTexts()) expect(t).toMatch(/Na loja .+|Preços do site da rede/);
-  // cada valor da tabela é de uma loja só, com a data
-  for (const l of ["2", "3"]) {
-    const origens = await page.locator(`#comparativo tbody td:nth-child(${l}) small`).allInnerTexts();
-    expect(origens.length).toBeGreaterThan(0);
-    for (const o of origens) expect(o).toMatch(/ · \d\d\/\d\d$/);
-    expect(new Set(origens.map((o) => o.replace(/ · \d\d\/\d\d$/, ""))).size).toBe(1);
+  await expect(page.locator("#comparativo")).toBeVisible();
+  await expect(page.locator("#comparativo h2")).toHaveText("Quanto custa comprar tudo em um mercado");
+  await page.locator("#ir-comparativo").click();
+  await expect(page.locator("#mc-total")).toBeVisible();
+  await expect(page.locator("#mc-total")).toHaveText(/^R\$\s[\d.]+,\d{2}$/);
+  await expect(page.locator("#mc-cobertura")).toHaveText(/^\d+ de \d+ ite(m|ns) encontrados?$/);
+  await expect(page.locator("#mc-dividido")).toContainText("Dividindo nos mais baratos");
+  await expect(page.locator("#ranking-lojas .mc-outro").first()).toContainText(/mais caro|mais barato|Mesmo preço|Nenhum item em comum/);
+
+  const inicial = await page.locator("#sel-a").inputValue();
+  const outro = page.locator("#ranking-lojas .mc-outro").first();
+  const escolhido = await outro.getAttribute("data-mercado");
+  const total = await outro.getAttribute("data-total");
+  await outro.click();
+  await expect(page.locator("#sel-a")).toHaveValue(escolhido);
+  expect(escolhido).not.toBe(inicial);
+  await expect(page.locator("#mc-total")).toHaveAttribute("data-total", total);
+
+  // Qualquer unidade pode ser escolhida diretamente.
+  const unidades = await page.locator('#sel-a optgroup[label="Lojas (unidades)"] option').evaluateAll((os) => os.map((o) => o.value));
+  assertUnidades(unidades);
+  const ultima = unidades[unidades.length - 1];
+  await page.locator("#sel-a").selectOption(ultima);
+  await expect(page.locator("#sel-a")).toHaveValue(ultima);
+  await expect(page.locator("#ranking-lojas").getByRole("button", { name: /Por loja/ })).toHaveAttribute("aria-pressed", "true");
+
+  const ver = page.locator("#mc-ver-todos");
+  if (await ver.count()) {
+    await ver.click();
+    await expect(ver).toHaveAttribute("aria-expanded", "true");
+    await page.locator("#mc-busca").fill("zzzzzz");
+    await expect(page.locator("#mc-vazio")).toBeVisible();
+    await page.locator("#mc-busca").fill("");
   }
-  await expect(page.locator("#comparativo")).toContainText("Cesta mista");
+  await page.locator("#mc-itens > summary").click();
   await expect(page.locator("#comparativo .cmp-tab tbody tr").first()).toBeVisible();
-  const antes = await page.locator("#sel-b").inputValue();
-  // escolhe o 3º do ranking como A: B padrão passa a ser outro supermercado
-  const terceiro = page.locator("#ranking-lojas .rank-btn").nth(2);
-  await terceiro.click();
-  // o 1º do ranking já vem marcado "Escolhido" por padrão, então esperar só a contagem
-  // do selo não garante que o clique no 3º já foi aplicado (renderização assíncrona).
-  await expect(terceiro).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#ranking-lojas .selo-sel")).toHaveCount(1);
-  await expect(page.locator("#sel-a")).not.toHaveValue(await page.locator("#sel-b").inputValue());
-  const a = await page.locator("#sel-a").inputValue();
-  expect(await page.locator("#sel-b").inputValue()).not.toBe(a);
-  // troca B manualmente
-  const opcoes = await page.locator("#sel-b option").evaluateAll((os) => os.map((o) => o.value));
-  const outra = opcoes.find((v) => v !== a && v !== (antes || ""));
-  expect(outra, "há outra opção para a loja B").toBeTruthy();
-  await page.locator("#sel-b").selectOption(outra);
-  await expect(page.locator("#comparativo .frase").first()).toContainText(/Economia de R\$|mais barato que|custam o mesmo|não têm itens em comum/);
-  await page.locator("#ranking-lojas").getByRole("button", { name: /Por loja/ }).click();
-  await expect(page.locator("#ranking-lojas .rank-linha").first()).toBeVisible();
+  await page.locator("#ranking-lojas").getByRole("button", { name: /Por rede/ }).click();
+  await expect(page.locator("#ranking-lojas").getByRole("button", { name: /Por rede/ })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect(erros).toEqual([]);
 });
+
+function assertUnidades(unidades) {
+  expect(unidades.length).toBeGreaterThan(0);
+}

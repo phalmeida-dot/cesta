@@ -8,7 +8,7 @@ const BUILD = "__BUILD__";
 const CACHE = "cesta-v__VERSAO__-" + BUILD;
 const DADOS = "cesta-dados";
 const ESSENCIAIS = [
-  "./index.html", "./css/v3.css", "./js/v3/app.js", "./js/v3/nucleo.js", "./js/v3/tela.js", "./js/v3/worker.js",
+  "./index.html", "./css/v3.css", "./js/v3/app.js", "./js/v3/nucleo.js", "./js/v3/tela.js", "./js/v3/worker.js", "./js/v3/mercado-lista.js",
   "./js/v3/aparelho.js", "./js/v3/telas.js", "./js/v3/ficha.js", "./js/comum/regras.js", "./js/comum/emblema.js", "./js/comum/medida.js",
   "./js/comum/lojas.js", "./js/comum/composicao.js", "./js/comum/historico.js", "./js/comum/encartes.js", "./manifest.webmanifest", "./icons/favicon-32.png", "./icons/icon-192.png",
 ];

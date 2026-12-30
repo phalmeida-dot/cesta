@@ -2,8 +2,10 @@
 // sem travar a tela, e responde busca e lista.
 import {
   VERSAO_INDICE, IDADE_MAXIMA_DIAS, chaveDaLinha, criarBusca, ondeComprar, equivalentes, parecidoMaisBarato, redeDaLoja, catalogoLojas,
-  buscarComFiltro, resumoFiltro, precosDaLista, rankingLojaUnica, compararLojas, soPrecosValidos, mapasDeChave, resolverItem, vocabulario, voceQuisDizer,
+  buscarComFiltro, resumoFiltro, precosDaLista, rankingLojaUnica, soPrecosValidos, mapasDeChave, resolverItem, vocabulario, voceQuisDizer,
 } from "./nucleo.js";
+
+import { prepararMercados } from "./mercado-lista.js";
 
 let indice = null;
 let textos = null;
@@ -196,41 +198,20 @@ function calcularLista(m) {
   const existe = (s) => !!s && (s.tipo === "rede" ? precos.porRede.has(s.id) : s.tipo === "loja" && precos.porUnidade.has(s.id));
   const padrao = rkRede[0] ? { tipo: "rede", id: rkRede[0].id } : null;
   const a = existe(m.a) ? m.a : padrao;
-  let b = existe(m.b) && !(a && m.b.tipo === a.tipo && m.b.id === a.id) ? m.b : null;
-  if (!b && a) {
-    const outro = (a.tipo === "loja" ? rkLoja : rkRede).find((x) => x.id !== a.id);
-    if (outro) b = { tipo: outro.tipo, id: outro.id };
-  }
-  const cmp = a ? compararLojas(precos, itens, a, b) : null;
-  const diaTxt = (o) => (o ? { ...o, dia: indice.dias[o.dia] || "" } : null);
-  if (cmp) for (const ln of cmp.linhas) {
-    ln.a = diaTxt(ln.a);
-    ln.b = diaTxt(ln.b);
-    ln.menorDia = indice.dias[ln.menorDia] || "";
-    if (ln.a) ls.add(ln.a.filial);
-    if (ln.b) ls.add(ln.b.filial);
-    if (ln.menorLoja != null) ls.add(ln.menorLoja);
-  }
-  for (const l of [...rkRede.slice(0, 40), ...rkLoja.slice(0, 40)]) ls.add(l.li);
+  for (const inf of precos.info) if (inf.menorLoja != null) ls.add(inf.menorLoja);
   if (r.par) for (const d of r.par.divisao) if (d.loja != null) ls.add(d.loja);
   for (const p of resolvidos) for (const o of p.ofertas || []) ls.add(o[0]);
   const idxParaK = new Map(itens.map((it) => [it.idx, chaveDaLinha(indice.p[it.idx])]));
-  const enxuta = ({ economiaMediana, economiaMedianaPct, maisCara, economiaMaisCara, economiaMaisCaraPct, ...l }) => ({
-    id: l.id, tipo: l.tipo, nome: l.nome, bairro: l.bairro || "", cobertos: l.cobertos, total: l.total, indice: l.indice, mediana: l.mediana,
-    economiaMediana, economiaMedianaPct, maisCara, economiaMaisCara, economiaMaisCaraPct, seloMedia: !!l.seloMedia, seloCobertura: !!l.seloCobertura, parecidos: !!l.parecidos, li: l.li, lojasVistas: l.lojasVistas || 1, cobertosRede: l.cobertosRede || l.cobertos, abaixo: l.abaixo,
+  const mercados = prepararMercados(precos, itens, rkRede, rkLoja, indice.l, chaveRedeDe, {
+    nomes: itens.map((it) => indice.p[it.idx][0]),
+    naoResolvidos: resolvidos.filter((it) => it.falta || it.opcoes).map((it) => it.nome || "Item sem nome"),
+    dias: indice.dias,
   });
   return {
     t: "lista", id: m.id, itens: resolvidos, separado: r.separado, semPreco: r.semPreco, total: resolvidos.length, calculados: itens.length, de, ate,
     par: r.par ? { ...r.par, divisao: r.par.divisao.map((d) => ({ ...d, k: idxParaK.get(d.idx), nome: d.pi == null ? "" : indice.p[d.pi][0], dia: indice.dias[d.dia] || "", semanal: daSemana.has(d.dia) })) } : null,
     lojas: lojasUsadas(ls),
-    v31: {
-      rkRede: rkRede.slice(0, 40).map(enxuta), rkLoja: rkLoja.slice(0, 40).map(enxuta), nRede: rkRede.length, nLoja: rkLoja.length, a, b, cmp,
-      nomes: itens.map((it) => indice.p[it.idx][0]),
-      opcoes: {
-        redes: rkRede.map((l) => ({ id: l.id, nome: l.nome, bairro: indice.l[l.li][1], cobertos: l.cobertos })),
-        lojas: rkLoja.map((l) => ({ id: l.id, nome: l.nome, bairro: l.bairro, cobertos: l.cobertos })),
-      },
-    },
+    v31: { a, mercados },
   };
 }
 
