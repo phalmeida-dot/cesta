@@ -10,7 +10,7 @@ const porta = Number(process.env.PW_PORTA) || 4183;
 process.env.PW_ATUAL = "http://127.0.0.1:" + (porta + 1);
 const servir = (montar, pasta, p) => ({
   command: (process.env.PW_PRONTO ? "" : montar + " && ") + `python3 -m http.server ${p} --bind 127.0.0.1 -d ${pasta} 2>/dev/null`,
-  port: p, reuseExistingServer: false, cwd: __dirname,
+  port: p, reuseExistingServer: false, cwd: __dirname, timeout: 180000,
 });
 
 module.exports = defineConfig({
