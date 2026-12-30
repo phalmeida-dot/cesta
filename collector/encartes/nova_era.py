@@ -7,7 +7,7 @@ from datetime import date
 from html.parser import HTMLParser
 
 from .http import get, get_texto
-from .pdf_texto import extrair_pdf, vigencia_do_texto
+from .pdf_texto import extrair_pdf, texto_confiavel, texto_paginas, vigencia_do_texto
 
 URL_SITE = "https://www.supernovaera.com.br/encartes"
 URL_MANAUS = "https://encartes.emercadoapp.com/nova-era/manaus"
@@ -83,6 +83,10 @@ def coletar(hoje: date, extrator=None) -> dict:
             continue
         de = extra["valido_de"] or de
         ate = extra["valido_ate"] or ate or hoje.isoformat()
+        if extra["paginas_texto"] < extra["paginas"]:
+            imagens = [n for n, t in enumerate(texto_paginas(pdf), 1) if not texto_confiavel(t)]
+            pendentes.append({"encarte": titulo, "pdf": cartao["pdf"], "bytes": pdf,
+                              "de": de, "ate": ate, "unidades": unidades, "paginas": imagens})
         for item in extra["ofertas"]:
             ofertas.append(
                 {

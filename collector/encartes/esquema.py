@@ -283,6 +283,9 @@ def mesclar(
     for oferta in anterior.get("ofertas") or []:
         if not vigente(oferta, hoje):
             continue
+        # O OCR antigo do Assaí foi desativado; não republica ofertas anteriores.
+        if oferta.get("fonte") == "assai":
+            continue
         canal = str(oferta.get("canal") or "")
         fonte = str(oferta.get("fonte") or "")
         selos = oferta.get("selos") or []

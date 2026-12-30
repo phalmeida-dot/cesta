@@ -103,18 +103,18 @@ def test_produtos_assai_separa_encarte_e_app_e_descarta_vencido():
     assert produtos_assai(_assai_doc(), date(2026, 12, 21)) == []
 
 
-def test_integrar_no_catalogo_sem_duplicar(tmp_path):
+def test_integrar_remove_ocr_antigo_sem_duplicar(tmp_path):
     caminho = tmp_path / "assai.json"
     caminho.write_text(json.dumps(_assai_doc()), encoding="utf-8")
-    documento = {"produtos": [{"id": "x", "nome": "Arroz", "ofertas": [{"mercado": "veneza", "fonte": "veneza", "preco": 500}]}], "fontes": {}}
+    produto_outro = {"id": "x", "nome": "Arroz", "ofertas": [{"mercado": "veneza", "fonte": "veneza", "preco": 500}]}
+    antigos = produtos_assai(_assai_doc(), date(2026, 12, 20))
+    documento = {"produtos": [produto_outro, *antigos], "fontes": {}}
     integrar(documento, caminho, "2026-12-20T12:00:00-04:00", coletar=False)
     integrar(documento, caminho, "2026-12-20T12:00:00-04:00", coletar=False)
-    assai = [p for p in documento["produtos"] if p.get("assai")]
-    assert len(assai) == 2
-    assert documento["assai"]["ofertas_encarte"] == 1
-    assert documento["assai"]["ofertas_app"] == 1
-    assert documento["fontes"]["assai"]["itens"] == 2
-    assert any(p["id"] == "x" for p in documento["produtos"])
+    assert [p["id"] for p in documento["produtos"]] == ["x"]
+    assert documento["assai"]["ofertas_encarte"] == 0
+    assert documento["assai"]["ofertas_app"] == 0
+    assert documento["fontes"]["assai"]["itens"] == 0
 
 
 class _Falha(Assai):
@@ -122,12 +122,12 @@ class _Falha(Assai):
         raise RuntimeError("HTTP 403 em ofertas_assai.json")
 
 
-def test_fallback_mantem_coleta_vigente(tmp_path):
+def test_falha_nao_mantem_ocr_antigo(tmp_path):
     caminho = tmp_path / "assai.json"
     caminho.write_text(json.dumps(_assai_doc()), encoding="utf-8")
     resultado = atualizar(caminho, date(2026, 12, 20), coletor=_Falha())
-    assert resultado["status"] == "falhou" and resultado["mantido"] is True
-    assert len(resultado["ofertas"]) == 2
+    assert resultado["status"] == "falhou" and resultado["mantido"] is False
+    assert resultado["ofertas"] == []
     assert "403" in resultado["erro"]
 
 
@@ -149,62 +149,54 @@ def test_fallback_descarta_coleta_vencida(tmp_path):
     assert resultado["ofertas"] == []
 
 
-def _imagem():
-    pytest.importorskip("cv2")
-    pytest.importorskip("numpy")
-    caminho = FIXTURES / "assai_encarte_exemplo.jpeg"
-    if not caminho.exists():
-        pytest.skip("fixture do encarte ausente")
-    from collector import assai_encarte
-
-    return assai_encarte, assai_encarte.abrir_imagem(caminho.read_bytes())
-
-
-def test_leitura_de_precos_do_encarte_real():
-    leitor, im = _imagem()
-    precos = leitor.achar_precos(im)
-    digitos = leitor.LeitorDigitos()
-    lidos = [digitos.ler_preco(p) for p in precos]
-    # Página 2 do encarte 178637-602 (Manaus, 18 a 20/12/2026), conferida visualmente.
-    esperados = {5990, 1990, 1299, 589, 2690, 1689, 759, 1279, 429, 369, 3590, 3290, 1595, 749, 4250,
-                 149, 1690, 899, 185, 329, 459, 33990}
-    aceitos = {v for v in lidos if v is not None}
-    assert esperados <= aceitos
-    # 449,90 do micro-ondas tem dois dígitos grudados: é descartado, nunca vira 49,90 ou 9,90.
-    assert None in lidos
-    assert 4990 not in aceitos or 44990 in aceitos
-    assert len(aceitos - esperados - {44990}) == 0
-
-
-def test_digito_desconhecido_nao_e_aceito():
-    leitor, _ = _imagem()
-    import numpy as np
-
-    digitos = leitor.LeitorDigitos()
-    d, _, _ = digitos.ler(np.ones((40, 32), dtype=np.float32))
-    assert d is None
-
-
-def test_erro_por_pagina_guarda_so_o_tipo(tmp_path, monkeypatch):
-    from collector.fontes import assai as modulo
-
+def test_coleta_legada_so_registra_encartes_sem_ocr(tmp_path):
     class Resposta:
-        def __init__(self, codigo, doc=None):
-            self.status_code, self._doc, self.content = codigo, doc, b""
+        status_code = 200
+        content = b""
 
         def json(self):
-            return self._doc
+            return DOC
 
     class Sessao:
-        def get(self, url, **_):
-            return Resposta(200, {"ofertas": []}) if "ofertas_assai.json" in url else Resposta(403)
+        def __init__(self):
+            self.urls = []
 
-    encarte = {"id": "1-602", "imagens": ["https://img.exemplo/segredo-1.jpeg", "https://img.exemplo/segredo-2.jpeg"], "valido_de": "2026-12-26", "valido_ate": "2026-12-29", "lojas": []}
-    monkeypatch.setattr(modulo, "encartes_vigentes", lambda doc, hoje: [encarte])
-    monkeypatch.setattr(modulo, "lojas_manaus", lambda doc: {})
-    monkeypatch.setattr(modulo, "PAUSA_ROBOTS", 0)
-    pytest.importorskip("cv2")
-    doc = atualizar(tmp_path / "assai.json", date(2026, 12, 27), coletor=Assai(tmp_path / "assai.json", date(2026, 12, 27), Sessao()))
-    assert doc["status"] == "falhou" and doc["aviso"] == "0 de 2 páginas do encarte lidas. Motivo: HTTP 403."
-    assert doc["erros"] == [{"encarte": "1-602", "pagina": 1, "tipo": "HTTP 403"}, {"encarte": "1-602", "pagina": 2, "tipo": "HTTP 403"}]
-    assert "segredo" not in json.dumps(doc["erros"]) + str(doc["aviso"])
+        def get(self, url, **_):
+            self.urls.append(url)
+            assert "ofertas_assai.json" in url
+            return Resposta()
+
+    sessao = Sessao()
+    caminho = tmp_path / "assai.json"
+    caminho.write_text(json.dumps(_assai_doc()), encoding="utf-8")
+    doc = atualizar(caminho, date(2026, 12, 20), coletor=Assai(caminho, date(2026, 12, 20), sessao))
+    assert len(sessao.urls) == 1
+    assert doc["ofertas"] == []
+    assert len(doc["encartes"]) == 2
+    assert doc["paginas_lidas"] == 0
+
+
+def test_mesclagem_remove_ocr_e_preserva_bot():
+    from collector.encartes.esquema import mesclar, oferta_publica
+
+    hoje = date(2026, 12, 20)
+    base = {"rede": "Assaí", "unidades": ["Assaí Manaus Torquato"], "produto": "Arroz branco 1kg",
+            "preco": 459, "validade": {"de": "2026-12-20", "ate": "2026-12-21"}, "canal": "encarte"}
+    antigo = oferta_publica(dict(base, fonte="assai"), hoje)
+    bot = oferta_publica(dict(base, produto="Feijão carioca 1kg", preco=799, fonte="bot"), hoje)
+    doc = mesclar({"ofertas": [antigo, bot]}, {"assai": []}, {"assai": {"status": "falhou"}}, hoje)
+    assert [o["fonte"] for o in doc["ofertas"]] == ["bot"]
+
+
+def test_imagens_vao_para_fila_privada_sem_duplicar(tmp_path):
+    from collector.encartes.bot_fila import listar, salvar_pendentes
+
+    imagem = b"imagem de teste"
+    item = {"pagina": 1, "url": "https://exemplo/1.jpeg", "bytes": imagem,
+            "unidades": ["Assaí Manaus Torquato"], "de": "2026-12-20", "ate": "2026-12-21"}
+    assert len(salvar_pendentes(tmp_path, "assai", [item])) == 1
+    assert salvar_pendentes(tmp_path, "assai", [item]) == []
+    assert len(salvar_pendentes(tmp_path, "nova_era", [item])) == 1
+    fila = listar(tmp_path)
+    assert {j["rede"] for j in fila} == {"Assaí", "Nova Era"}
+    assert all(Path(j["midia"][0]).read_bytes() == imagem for j in fila)

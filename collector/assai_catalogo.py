@@ -111,7 +111,8 @@ def integrar(documento: dict, caminho_assai: Path | str, agora: str, coletar: bo
         print(f"  [assai] erro inesperado: {erro}", flush=True)
         doc = None
     produtos = _sem_assai(documento)
-    novos = produtos_assai(doc, hoje)
+    # O catálogo legado continha somente OCR; ofertas conferidas ficam em ofertas_encartes.json.
+    novos: list[dict] = []
     produtos.extend(novos)
     documento["produtos"] = produtos
     documento["total_produtos"] = len(produtos)

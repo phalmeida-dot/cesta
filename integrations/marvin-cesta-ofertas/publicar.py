@@ -45,6 +45,8 @@ def remoto(repo: Path) -> dict:
 def so_permitidos(doc: dict) -> dict:
     ofertas = []
     for o in doc.get("ofertas") or []:
+        if o.get("fonte") == "assai":
+            continue
         ofertas.append({k: o.get(k) for k in CAMPOS_OFERTA if k in o})
     limpo = {
         "versao": 1,

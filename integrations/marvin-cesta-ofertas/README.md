@@ -20,7 +20,7 @@ Regras:
 
 ## Leitura por bot
 
-Em uma cópia atualizada do Cesta (ou em `C:/Users/phalm/cesta` no Zeroum):
+No Zeroum, use o repositório git `C:/Users/phalm/cesta`, branch `main`. Rode `git pull --rebase origin main` antes de começar e use `C:/Users/phalm/cesta-ofertas/venv/Scripts/python.exe`.
 
 ```bash
 python -m collector.encartes.bot_fila --fila C:/Users/phalm/cesta-ofertas listar
@@ -39,3 +39,7 @@ python -m collector.encartes.bot_fila --fila C:/Users/phalm/cesta-ofertas ingeri
 `preco` é em centavos. Itens ilegíveis ou duvidosos devem ser omitidos. Sem data de validade, a oferta vale somente no dia do recebimento. Para incluir `próx. vencimento`, use o selo `Próx. vencimento` em `selos` da oferta.
 A ingestão é local e marca o item como processado. Para publicar, use um repositório git atualizado e acrescente `--publicar`, ou faça commit somente de `data/ofertas_encartes.json`. Nunca publique fotos, legendas ou telefones.
 Para descartar um item sem ofertas: `python -m collector.encartes.bot_fila descartar --id ID`.
+
+No Windows, o coletor `python -m collector.encartes` também salva automaticamente as imagens do Assaí e da Nova Era nessa fila privada. A Nova Era ainda publica o texto determinístico quando o PDF contém texto real.
+
+Para tentar publicar novamente dados já ingeridos, rode `python -m collector.encartes.bot_fila --fila C:/Users/phalm/cesta-ofertas publicar`. Antes de cada push, a publicação faz `git pull --rebase origin main`.

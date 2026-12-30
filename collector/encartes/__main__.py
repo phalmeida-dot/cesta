@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import date
 from pathlib import Path
 
@@ -26,6 +27,8 @@ def executar(argv=None) -> int:
     parser.add_argument("--sem-assai-legado", action="store_true")
     parser.add_argument("--sem-atacadao", action="store_true")
     parser.add_argument("--cache", default="")
+    parser.add_argument("--fila", default="", help="Fila privada para imagens (padrão no Zeroum: C:/Users/phalm/cesta-ofertas)")
+    parser.add_argument("--sem-fila", action="store_true", help="Não salva imagens na fila privada")
     args = parser.parse_args(argv)
 
     hoje = hoje_manaus()
@@ -37,6 +40,9 @@ def executar(argv=None) -> int:
 
     novas = {}
     fontes = {}
+    fila = args.fila or os.environ.get("CESTA_FILA_DIR") or ""
+    if not fila and os.name == "nt" and Path("C:/Users/phalm/cesta-ofertas").is_dir():
+        fila = "C:/Users/phalm/cesta-ofertas"
 
     def rodar(nome, fn):
         print(f"\n== encartes {nome} ==", flush=True)
@@ -48,13 +54,28 @@ def executar(argv=None) -> int:
             novas[nome] = []
             return
         ofertas = list(res.get("ofertas") or [])
+        if nome in {"assai", "nova_era"}:
+            # Nova Era mantém apenas o texto determinístico dos PDFs; imagens seguem para a fila.
+            if nome == "assai":
+                ofertas = []
+            meta = res.setdefault("meta", {})
+            if fila and not args.sem_fila:
+                try:
+                    from .bot_fila import salvar_pendentes
+                    criados = salvar_pendentes(Path(fila), nome, res.get("pendentes_visao") or [])
+                    print(f"  fila privada: {len(criados)} novas páginas", flush=True)
+                except Exception as erro:
+                    print(f"  fila privada: falha ao salvar: {erro}", flush=True)
+                    meta["motivo"] = str(meta.get("motivo") or "") + " Falha ao salvar imagens na fila privada."
+            else:
+                meta["motivo"] = str(meta.get("motivo") or "") + " As imagens são salvas na fila privada quando a coleta roda no Zeroum."
         novas[nome] = ofertas
         fontes[nome] = res.get("meta") or {}
         print(f"  status={fontes[nome].get('status')} itens={len(ofertas)} motivo={fontes[nome].get('motivo')}", flush=True)
 
     rodar("db", lambda: coletar_db(hoje))
     rodar("nova_era", lambda: coletar_nova_era(hoje))
-    rodar("assai", lambda: coletar_assai(hoje, Path(args.assai), atualizar_legado=not args.sem_assai_legado))
+    rodar("assai", lambda: coletar_assai(hoje, Path(args.assai), atualizar_legado=False))
     if not args.sem_atacadao:
         rodar("atacadao", lambda: coletar_atacadao(hoje))
 

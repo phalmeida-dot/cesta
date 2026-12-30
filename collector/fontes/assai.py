@@ -200,9 +200,7 @@ class Assai:
         return requests.Session()
 
     def coletar(self) -> dict:
-        from collector import assai_encarte as leitor
-
-        inicio_t = time.monotonic()
+        """Coleta somente a lista de encartes. Imagens ficam para leitura conferida por bot."""
         hoje = self.hoje or datetime.now(FUSO).date()
         sessao = self._sessao()
         resposta = _baixar(sessao, URL_JSON + "?v=" + str(int(time.time())))
@@ -213,62 +211,6 @@ class Assai:
         if not isinstance(doc, dict) or not isinstance(doc.get("ofertas"), list):
             raise RuntimeError("Formato inesperado no JSON de ofertas do Assaí.")
         encartes = encartes_vigentes(doc, hoje)
-        digitos = leitor.LeitorDigitos()
-        ofertas = []
-        descartes = {"preco_inseguro": 0, "nome_inseguro": 0, "ambiguo": 0, "paginas_com_erro": 0}
-        erros: list[dict] = []
-        paginas = 0
-        ultimo_acesso = time.monotonic()
-        for encarte in encartes:
-            for numero, url in enumerate(encarte["imagens"], 1):
-                if time.monotonic() - inicio_t > TEMPO_MAXIMO_S:
-                    raise RuntimeError("Tempo máximo da leitura dos encartes do Assaí esgotado.")
-                espera = PAUSA_ROBOTS - (time.monotonic() - ultimo_acesso)
-                if espera > 0 and "cloudfront" not in url:
-                    time.sleep(espera)
-                try:
-                    img = _baixar(sessao, url)
-                    ultimo_acesso = time.monotonic()
-                    im = leitor.abrir_imagem(img.content)
-                    precos = leitor.achar_precos(im)
-                    ocr = leitor.ocr_pagina(im)
-                    descritos = leitor.descrever(im, precos, ocr)
-                except leitor.LeitorIndisponivel:
-                    raise
-                except Exception as erro:  # página com problema não derruba as outras
-                    descartes["paginas_com_erro"] += 1
-                    erros.append({"encarte": encarte["id"], "pagina": numero, "tipo": tipo_do_erro(erro)})
-                    print(f"  [assai] página {numero} do encarte {encarte['id']} ignorada: {tipo_do_erro(erro)}", flush=True)
-                    continue
-                paginas += 1
-                for item in descritos:
-                    centavos = digitos.ler_preco(item)
-                    if centavos is None:
-                        descartes["preco_inseguro"] += 1
-                        continue
-                    if item["ambiguo"]:
-                        descartes["ambiguo"] += 1
-                        continue
-                    nome = limpar_nome(item["nome_bruto"])
-                    if len(re.sub(r"[^A-Z]", "", nome.upper())) < 4 or item["conf_nome"] < leitor.CONF_NOME_MINIMA:
-                        descartes["nome_inseguro"] += 1
-                        continue
-                    quantidade, unidade = medida_do_nome(nome, item["unidade"])
-                    ofertas.append(
-                        {
-                            "nome": nome,
-                            "preco": centavos,
-                            "canal": "app" if item["app"] else "encarte",
-                            "venda": "kg" if item["unidade"] == "kg" else "cada",
-                            "quantidade": quantidade,
-                            "unidade": unidade,
-                            "encarte": encarte["id"],
-                            "valido_de": encarte["valido_de"],
-                            "valido_ate": encarte["valido_ate"],
-                            "imagem": url,
-                            "lojas": encarte["lojas"],
-                        }
-                    )
         return {
             "gerado_em": datetime.now(FUSO).replace(microsecond=0).isoformat(),
             "fonte": "Assaí Atacadista — encartes do site oficial",
@@ -276,12 +218,12 @@ class Assai:
             "url_dados": URL_JSON,
             "lojas": [{"id": k, "nome": v} for k, v in sorted(lojas_manaus(doc).items())],
             "encartes": [{k: v for k, v in e.items()} for e in encartes],
-            "paginas_lidas": paginas,
+            "paginas_lidas": 0,
             "paginas_total": sum(len(e["imagens"]) for e in encartes),
-            "descartes": descartes,
-            "erros": erros,
+            "descartes": {},
+            "erros": [],
             "nota_app": NOTA_APP,
-            "ofertas": ofertas,
+            "ofertas": [],
         }
 
 
@@ -304,7 +246,7 @@ def _motivo(erro: Exception) -> str:
 
 
 def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None, coletor: Assai | None = None) -> dict:
-    """Atualiza data/assai.json. Em falha, mantém a última coleta ainda vigente."""
+    """Atualiza os metadados do Assaí sem executar OCR nem republicar preços antigos."""
     caminho = Path(caminho)
     hoje = hoje or datetime.now(FUSO).date()
     anterior = None
@@ -314,76 +256,21 @@ def atualizar(caminho: Path | str = "data/assai.json", hoje: date | None = None,
         except (OSError, ValueError):
             anterior = None
     coletor = coletor or Assai(caminho, hoje)
+    aviso = "OCR antigo desativado. Imagens do Assaí aguardam leitura conferida por um bot no Zeroum."
     try:
-        novo = coletor.coletar()
-        erros_pagina = int((novo.get("descartes") or {}).get("paginas_com_erro") or 0)
-        lidas = int(novo.get("paginas_lidas") or 0)
-        total = int(novo.get("paginas_total") or 0)
-        tipos = sorted({e["tipo"] for e in novo.get("erros") or []})
-        aviso_paginas = f"{lidas} de {total or lidas + erros_pagina} páginas do encarte lidas."
-        if tipos:
-            aviso_paginas += " Motivo: " + ", ".join(tipos) + "."
-        # Página que falhou: conserva ofertas ainda válidas da coleta anterior.
-        if erros_pagina and anterior and _vigente(anterior, hoje):
-            urls_falhas = set()
-            encartes_falhos = {str(e.get("encarte") or "") for e in novo.get("erros") or []}
-            imagens_ok = set()
-            for enc in novo.get("encartes") or []:
-                for url in enc.get("imagens") or []:
-                    imagens_ok.add(url)
-            for e in novo.get("erros") or []:
-                urls_falhas.add((str(e.get("encarte") or ""), int(e.get("pagina") or 0)))
-            ja = {(o.get("nome"), o.get("preco"), o.get("encarte")) for o in novo.get("ofertas") or []}
-            preservadas = []
-            for o in anterior.get("ofertas") or []:
-                fim = _data_iso(o.get("valido_ate"))
-                if fim and fim < hoje:
-                    continue
-                chave = (o.get("nome"), o.get("preco"), o.get("encarte"))
-                if chave in ja:
-                    continue
-                # Sem página gravada, preserva o encarte que teve falha.
-                if str(o.get("encarte") or "") in encartes_falhos or not novo.get("ofertas"):
-                    preservadas.append(o)
-                    ja.add(chave)
-            if preservadas:
-                novo["ofertas"] = list(novo.get("ofertas") or []) + preservadas
-                novo["mantido"] = True
-        if not novo["ofertas"] and novo["encartes"] and _vigente(anterior, hoje) and lidas == 0:
-            raise RuntimeError("Nenhum preço seguro foi lido nos encartes vigentes. " + aviso_paginas)
-        if lidas == 0 and total > 0:
-            novo["status"] = "falhou"
-        elif erros_pagina:
-            novo["status"] = "parcial"
-        else:
-            novo["status"] = "ok"
-        novo["mantido"] = bool(novo.get("mantido"))
-        novo["erro"] = None if novo["status"] != "falhou" else aviso_paginas
-        if erros_pagina:
-            novo["aviso"] = aviso_paginas
-            if novo.get("mantido"):
-                novo["aviso"] += " Ofertas anteriores ainda válidas foram preservadas."
-        caminho.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        return novo
-    except Exception as erro:  # nunca derruba o restante da coleta
+        novo = dict(coletor.coletar())
+        novo.update({"ofertas": [], "status": "parcial" if novo.get("encartes") else "ok",
+                     "mantido": False, "erro": None, "aviso": aviso})
+    except Exception as erro:
         print(f"  [assai] falha: {erro}", flush=True)
-        if anterior and _vigente(anterior, hoje):
-            mantido = dict(anterior)
-            mantido["status"] = "falhou"
-            mantido["mantido"] = True
-            mantido["erro"] = _motivo(erro)
-            caminho.write_text(json.dumps(mantido, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-            return mantido
-        vazio = {
-            "gerado_em": None,
+        novo = dict(anterior or {})
+        novo.update({
+            "gerado_em": (anterior or {}).get("gerado_em"),
             "fonte": "Assaí Atacadista — encartes do site oficial",
-            "url": URL_OFERTAS,
-            "status": "falhou",
-            "mantido": False,
-            "erro": _motivo(erro),
-            "nota_app": NOTA_APP,
-            "encartes": [],
-            "ofertas": [],
-        }
-        caminho.write_text(json.dumps(vazio, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        return vazio
+            "url": URL_OFERTAS, "status": "falhou", "mantido": False,
+            "erro": _motivo(erro), "aviso": aviso, "nota_app": NOTA_APP,
+            "encartes": (anterior or {}).get("encartes") or [], "ofertas": [],
+        })
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return novo

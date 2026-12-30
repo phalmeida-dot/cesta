@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { decodificarEntidades } from "../js/comum/formato.js";
 import { separarAssai, anexarAssai, mercadosAssaiComOferta, ehOfertaAssai } from "../js/comum/assai.js";
 import { anexarEncartes } from "../js/comum/encartes.js";
-import { criarDicionario, separarPalavrasColadas } from "../js/comum/palavras_coladas.js";
 import { prepararNotas, anexarOfertas, avulsosDasNotas } from "../js/comum/sefaz.js";
 import { anexarAmazon, amazonDisponivel } from "../js/comum/amazon.js";
 import { aplicarSefazAberto } from "../js/comum/sefaz_aberto.js";
@@ -48,8 +47,9 @@ export function fundir(dir, agora = Date.now(), { estrito = false } = {}) {
     if (typeof p?.marca === "string") p.marca = decodificarEntidades(p.marca);
   }
   const sep = separarAssai(doc.produtos);
-  const dic = criarDicionario(sep.catalogo.map((p) => p.nome));
-  const assaiItens = sep.assai.map((it) => ({ ...it, nome: separarPalavrasColadas(it.nome, dic) }));
+  // O catálogo antigo do Assaí continha somente OCR desativado.
+  // Preços conferidos por bot entram exclusivamente por ofertas_encartes.json.
+  const assaiItens = [];
   // Catálogo sem `medida_versao` foi gravado antes da v3.3, com o peso médio da peça no lugar da medida.
   const base = corrigirMedidas(sep.catalogo.filter((p) => !p.avulso), !(doc.medida_versao >= 2));
   for (const p of base) p.ofertas = (p.ofertas || []).filter((o) => !o.sefaz && !o.amazon && !ehOfertaAssai(o));

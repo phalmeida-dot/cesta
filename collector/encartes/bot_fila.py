@@ -72,40 +72,56 @@ def renderizar_pdf(bruto: bytes) -> list[tuple[int, bytes]]:
         doc.close()
 
 
+def salvar_pendentes(base: Path, nome: str, pendentes: list[dict]) -> list[str]:
+    """Salva imagens baixadas na fila privada, sem duplicar e sem ler preços."""
+    rede = {"assai": "Assaí", "nova_era": "Nova Era", "db": "DB"}[nome]
+    hoje = hoje_manaus()
+    criados = []
+    for item in pendentes:
+        bruto = item.get("bytes")
+        if not bruto:
+            continue
+        url = str(item.get("url") or item.get("pdf") or "")
+        if bruto[:4] == b"%PDF" or url.lower().endswith(".pdf"):
+            paginas = renderizar_pdf(bruto)
+            if item.get("paginas"):
+                paginas = [(n, img) for n, img in paginas if n in item["paginas"]]
+        else:
+            paginas = [(item.get("pagina") or 1, bruto)]
+        for pagina, img in paginas:
+            h = hashlib.sha256(img + url.encode() + str(item.get("ate") or "").encode()).hexdigest()[:20]
+            ident = f"publico-{nome}-{h}"
+            p = base / "fila" / (ident + ".json")
+            if p.exists():
+                continue
+            ext = ".png" if img[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
+            midia = base / "midia" / (ident + ext)
+            midia.parent.mkdir(parents=True, exist_ok=True)
+            midia.write_bytes(img)
+            salvar(p, {
+                "id": ident, "data": hoje.isoformat(), "quando": agora_manaus().isoformat(),
+                "rede": rede, "unidades": item.get("unidades") or [rede],
+                "origem": url, "texto": "", "legenda": "", "selos": ["Encarte"],
+                "midia": [str(midia)], "de": item.get("de"), "ate": item.get("ate"),
+                "pagina": pagina, "status": "pendente",
+            })
+            criados.append(ident)
+    return criados
+
+
 def coletar_publicos(base: Path) -> list[str]:
-    """Baixa para a fila privada os encartes públicos que são somente imagem."""
+    """Baixa para a fila privada os encartes públicos do Assaí e da Nova Era."""
     from . import assai, nova_era
 
     hoje = hoje_manaus()
     criados = []
-    for nome, rede, modulo in (("assai", "Assaí", assai), ("nova_era", "Nova Era", nova_era)):
-        res = modulo.coletar(hoje, RAIZ / "data" / "assai.json", atualizar_legado=False) if nome == "assai" else modulo.coletar(hoje)
-        for item in res.get("pendentes_visao") or []:
-            bruto = item.get("bytes")
-            if not bruto:
-                continue
-            url = str(item.get("url") or item.get("pdf") or "")
-            if url.lower().endswith(".pdf"):
-                paginas = renderizar_pdf(bruto)
-            else:
-                paginas = [(item.get("pagina") or 1, bruto)]
-            for pagina, img in paginas:
-                h = hashlib.sha256(img + url.encode() + str(item.get("ate") or "").encode()).hexdigest()[:20]
-                ident = f"publico-{nome}-{h}"
-                p = base / "fila" / (ident + ".json")
-                if p.exists():
-                    continue
-                midia = base / "midia" / (ident + ".jpg")
-                midia.parent.mkdir(parents=True, exist_ok=True)
-                midia.write_bytes(img)
-                salvar(p, {
-                    "id": ident, "data": hoje.isoformat(), "quando": agora_manaus().isoformat(),
-                    "rede": rede, "unidades": item.get("unidades") or [rede],
-                    "origem": url, "texto": "", "legenda": "", "selos": ["Encarte"],
-                    "midia": [str(midia)], "de": item.get("de"), "ate": item.get("ate"),
-                    "pagina": pagina, "status": "pendente",
-                })
-                criados.append(ident)
+    for nome, modulo in (("assai", assai), ("nova_era", nova_era)):
+        try:
+            res = modulo.coletar(hoje, RAIZ / "data" / "assai.json", atualizar_legado=False) if nome == "assai" else modulo.coletar(hoje)
+            criados.extend(salvar_pendentes(base, nome, res.get("pendentes_visao") or []))
+        except Exception as erro:
+            import sys
+            print(f"erro ao baixar {nome}: {erro}", file=sys.stderr)
     return criados
 
 
@@ -236,24 +252,94 @@ def publicar(saida: Path) -> None:
     if saida.resolve() != (RAIZ / "data" / "ofertas_encartes.json").resolve():
         raise ValueError("--publicar exige --saida igual a data/ofertas_encartes.json do repositório")
 
-    def git(*args):
-        return subprocess.run(["git", *args], cwd=RAIZ, check=True, text=True, capture_output=True)
+    def rodar(*args):
+        return subprocess.run(["git", *args], cwd=RAIZ, text=True, encoding="utf-8", errors="replace", capture_output=True)
 
-    if git("branch", "--show-current").stdout.strip() != "main" and git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != "deploy-cesta-v340":
+    def git(*args):
+        r = rodar(*args)
+        if r.returncode:
+            raise subprocess.CalledProcessError(r.returncode, r.args, r.stdout, r.stderr)
+        return r
+
+    arquivo = "data/ofertas_encartes.json"
+    if git("branch", "--show-current").stdout.strip() not in {"main", "deploy-cesta-v340"}:
         raise ValueError("publique a partir de uma cópia atualizada da main")
     remotos = git("remote").stdout.split()
-    remoto = "github" if "github" in remotos else "origin"
-    git("fetch", remoto, "main")
-    if git("merge-base", "--is-ancestor", f"{remoto}/main", "HEAD") is None:
-        raise ValueError("falha ao verificar repositório")
+    remoto = "origin" if "origin" in remotos else "github" if "github" in remotos else ""
+    if not remoto:
+        raise ValueError("repositório sem remoto origin")
     if git("diff", "--cached", "--name-only").stdout.strip():
         raise ValueError("há outros arquivos preparados para commit")
-    if not git("status", "--porcelain", "--", "data/ofertas_encartes.json").stdout.strip():
-        print("nada novo para publicar")
-        return
-    git("add", "--", "data/ofertas_encartes.json")
-    git("commit", "-m", "encartes: ofertas conferidas por bot", "--", "data/ofertas_encartes.json")
-    git("push", remoto, "HEAD:main")
+    if git("status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)" + arquivo).stdout.strip():
+        raise ValueError("há outras alterações locais; nada foi publicado")
+
+    def conferir(doc):
+        erros = validar_documento(doc)
+        if erros:
+            raise ValueError("; ".join(erros[:8]))
+        if any(o.get("fonte") == "assai" for o in doc.get("ofertas") or []):
+            raise ValueError("documento contém ofertas do OCR antigo do Assaí")
+
+    conferir(ler(saida))
+    if git("status", "--porcelain", "--", arquivo).stdout.strip():
+        git("add", "--", arquivo)
+        git("commit", "-m", "encartes: ofertas conferidas por bot", "--", arquivo)
+
+    ultimo = ""
+    for _ in range(4):
+        r = rodar("pull", "--rebase", "--no-autostash", remoto, "main")
+        while r.returncode:
+            conflitos = git("diff", "--name-only", "--diff-filter=U").stdout.split()
+            if conflitos != [arquivo]:
+                if (RAIZ / git("rev-parse", "--git-path", "rebase-merge").stdout.strip()).exists() or (
+                    RAIZ / git("rev-parse", "--git-path", "rebase-apply").stdout.strip()
+                ).exists():
+                    rodar("rebase", "--abort")
+                raise ValueError("falha ao atualizar com pull --rebase: " + (r.stderr or r.stdout).strip())
+            try:
+                def etapa(n):
+                    v = rodar("show", f":{n}:{arquivo}")
+                    return json.loads(v.stdout) if v.returncode == 0 else {"ofertas": [], "fontes": {}}
+
+                base, atual, local = etapa(1), etapa(2), etapa(3)
+                anteriores = {json.dumps(o, sort_keys=True, ensure_ascii=False) for o in base.get("ofertas") or []}
+                adicionadas = [
+                    o for o in local.get("ofertas") or []
+                    if o.get("fonte") == "bot" and json.dumps(o, sort_keys=True, ensure_ascii=False) not in anteriores
+                ]
+                junto = dict(atual)
+                junto["ofertas"] = unificar([*(atual.get("ofertas") or []), *adicionadas], hoje_manaus())
+                junto["gerado_em"] = agora_manaus().isoformat()
+                junto["fontes"] = dict(atual.get("fontes") or {})
+                junto["fontes"]["bot"] = {
+                    "status": "ok",
+                    "itens": sum(1 for o in junto["ofertas"] if o.get("fonte") == "bot"),
+                    "motivo": None,
+                    "paginas_falhas": [],
+                }
+                conferir(junto)
+            except Exception:
+                rodar("rebase", "--abort")
+                raise
+            gravar(junto, saida)
+            git("add", "--", arquivo)
+            if rodar("diff", "--cached", "--quiet").returncode == 0:
+                r = rodar("-c", "core.editor=true", "rebase", "--skip")
+            else:
+                r = rodar("-c", "core.editor=true", "rebase", "--continue")
+            if r.returncode and not git("diff", "--name-only", "--diff-filter=U").stdout.strip():
+                rodar("rebase", "--abort")
+                raise ValueError("falha ao concluir rebase: " + (r.stderr or r.stdout).strip())
+        if git("rev-list", "--count", f"{remoto}/main..HEAD").stdout.strip() == "0":
+            print("nada novo para publicar")
+            return
+        # Só publica commits desta rotina ou alterações anteriores da branch.
+        p = rodar("push", remoto, "HEAD:main")
+        if p.returncode == 0:
+            print("publicado: " + git("rev-parse", "--short", "HEAD").stdout.strip())
+            return
+        ultimo = (p.stderr or p.stdout).strip()
+    raise ValueError("não publicou; os dados continuam salvos no commit local: " + ultimo)
 
 
 def main(argv=None) -> int:
@@ -262,6 +348,7 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="acao", required=True)
     sub.add_parser("listar")
     sub.add_parser("coletar-publicos")
+    sub.add_parser("publicar")
     for nome in ("texto", "descartar"):
         sub.add_parser(nome).add_argument("--id", required=True)
     ing = sub.add_parser("ingerir")
@@ -276,6 +363,8 @@ def main(argv=None) -> int:
             print(json.dumps(listar(base), ensure_ascii=False, indent=2))
         elif a.acao == "coletar-publicos":
             print(json.dumps({"criados": coletar_publicos(base)}, ensure_ascii=False))
+        elif a.acao == "publicar":
+            publicar(RAIZ / "data" / "ofertas_encartes.json")
         elif a.acao == "texto":
             print(json.dumps(texto_deterministico(base, a.id), ensure_ascii=False, indent=2))
         elif a.acao == "descartar":

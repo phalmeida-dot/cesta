@@ -54,7 +54,7 @@ Os filtros "Rótulo não cita glúten" e "Rótulo não cita leite" só dizem que
 
 Carrefour e outras redes aparecem quando há nota fiscal na SEFAZ. O DB entra pelos encartes públicos em PDF. O motivo de não haver coleta de catálogo está em `collector/mercados.py`.
 
-`python -m collector.encartes` atualiza `data/ofertas_encartes.json` sem apagar ofertas de WhatsApp. As páginas de campanha do Assaí ficam no CloudFront e, fora do Brasil, respondem HTTP 403 por bloqueio geográfico: a coleta registra o motivo, preserva o que ainda vale e o Zeroum completa a leitura.
+`python -m collector.encartes` atualiza `data/ofertas_encartes.json` sem apagar ofertas de WhatsApp. As páginas de campanha do Assaí ficam no CloudFront e, fora do Brasil, respondem HTTP 403 por bloqueio geográfico: a coleta registra o motivo e o Zeroum baixa as imagens para a fila privada. O OCR antigo do Assaí foi removido. As imagens do Assaí e da Nova Era aguardam leitura conferida por um bot; veja integrations/marvin-cesta-ofertas/README.md.
 
 O módulo `collector/fontes/ofertas_manaus.py` está desligado: os termos do site não permitem exibir o material sem autorização.
 
