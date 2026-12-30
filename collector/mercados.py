@@ -87,7 +87,7 @@ SEM_COLETA = [
     {
         "id": "db",
         "nome": "DB Supermercados",
-        "motivo": "O site institucional não publica encarte nem preço. O delivery é pelo WhatsApp.",
+        "motivo": "O catálogo do site não publica preço de loja. Os encartes públicos em PDF entram por collector.encartes.",
     },
     {
         "id": "coema",

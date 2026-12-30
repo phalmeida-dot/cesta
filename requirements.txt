@@ -1,5 +1,6 @@
 requests>=2.31
 pytest>=8.0
+pymupdf>=1.23
 # Leitura dos encartes do Assaí (imagens)
 numpy>=1.26
 opencv-python-headless>=4.9

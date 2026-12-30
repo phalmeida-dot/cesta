@@ -1,0 +1,17 @@
+{
+  "id": "cesta-ofertas",
+  "name": "Cesta ofertas",
+  "description": "Recebe encartes e ofertas encaminhados, enfileira a extração e não responde às lojas.",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "configPath": { "type": "string" },
+      "cadastroPath": { "type": "string" },
+      "filaDir": { "type": "string" },
+      "python": { "type": "string" },
+      "extrator": { "type": "string" }
+    }
+  }
+}
