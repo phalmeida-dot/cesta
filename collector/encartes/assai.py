@@ -57,9 +57,11 @@ def coletar(hoje: date, caminho_assai: Path, atualizar_legado: bool = True) -> d
     falhas = []
     pendentes = []
     total = 0
+    aguardando = []
     for encarte in vigentes:
         for n, url in enumerate(encarte.get("imagens") or [], 1):
             total += 1
+            aguardando.append({"encarte": encarte.get("id"), "pagina": n, "url": url, "ate": encarte.get("valido_ate")})
             try:
                 img = _baixar_imagem(url)
                 pendentes.append({"encarte": encarte.get("id"), "pagina": n, "url": url, "bytes": img,
@@ -67,7 +69,7 @@ def coletar(hoje: date, caminho_assai: Path, atualizar_legado: bool = True) -> d
                                   "unidades": encarte.get("lojas") or UNIDADES})
             except Exception as erro:
                 motivo = erro.motivo if isinstance(erro, ErroHTTP) else tipo_do_erro(erro)
-                falhas.append({"encarte": encarte.get("id"), "pagina": n, "motivo": motivo})
+                falhas.append({"encarte": encarte.get("id"), "pagina": n, "url": url, "motivo": motivo})
     motivos = sorted({f["motivo"] for f in falhas} | set(erros))
     partes = []
     if falhas:
@@ -84,6 +86,7 @@ def coletar(hoje: date, caminho_assai: Path, atualizar_legado: bool = True) -> d
         "paginas_lidas": len(pendentes),
         "paginas_total": total,
         "download_falhas": falhas,
+        "paginas_aguardando": aguardando,
         "aviso_legado": None,
     }
     return {"ofertas": [], "pendentes_visao": pendentes, "meta": meta}

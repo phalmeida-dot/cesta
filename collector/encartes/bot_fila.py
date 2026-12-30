@@ -5,6 +5,7 @@
   python -m collector.encartes.bot_fila texto --id ID
   python -m collector.encartes.bot_fila ingerir --id ID --arquivo leitura.json
   python -m collector.encartes.bot_fila descartar --id ID
+  python -m collector.encartes.bot_fila recalcular --saida data/ofertas_encartes.json
 
 leitura.json:
 {"conferido": true, "de": "2026-12-30", "ate": "2026-12-31",
@@ -220,6 +221,16 @@ def montar(job: dict, leitura: dict, hoje: date) -> list[dict]:
     return saida
 
 
+def _jobs(base: Path, atual: dict | None = None) -> list[dict]:
+    jobs = []
+    for p in sorted((base / "fila").glob("*.json")):
+        j = ler(p)
+        if atual is not None and j.get("id") == atual.get("id"):
+            j = atual
+        jobs.append(j)
+    return jobs
+
+
 def ingerir(base: Path, ident: str, leitura: dict, saida: Path) -> tuple[int, int]:
     p = caminho_job(base, ident)
     job = ler(p)
@@ -239,11 +250,21 @@ def ingerir(base: Path, ident: str, leitura: dict, saida: Path) -> tuple[int, in
         "motivo": None,
         "paginas_falhas": [],
     }
+    from .estado import chave_rede, recalcular_fontes
+
+    rede = str(leitura.get("rede") or job.get("rede") or "").strip()
+    processado = {**job, "status": "processado", "rede_conferida": rede}
+    chaves = [chave_rede(rede)]
+    # Recalcula também as outras redes lidas, preservando fontes sem relação com a leitura.
+    for o in doc["ofertas"]:
+        if o.get("fonte") == "bot" and chave_rede(o.get("rede")) not in chaves:
+            chaves.append(chave_rede(o.get("rede")))
+    recalcular_fontes(doc, hoje, chaves=chaves, jobs=_jobs(base, processado))
     erros = validar_documento(doc)
     if erros:
         raise ValueError("; ".join(erros[:8]))
     gravar(doc, saida)
-    job.update({"status": "processado", "processado_em": agora_manaus().isoformat(), "ofertas_gravadas": len(novas)})
+    job.update({"status": "processado", "processado_em": agora_manaus().isoformat(), "ofertas_gravadas": len(novas), "rede_conferida": rede})
     salvar(p, job)
     return len(novas), len(leitura["ofertas"]) - len(novas)
 
@@ -317,6 +338,22 @@ def publicar(saida: Path) -> None:
                     "motivo": None,
                     "paginas_falhas": [],
                 }
+                from .estado import chave_rede, recalcular_fontes
+
+                chaves = list(dict.fromkeys(
+                    chave_rede(o.get("rede")) for o in junto["ofertas"] if o.get("fonte") == "bot"
+                ))
+                for k, meta in (local.get("fontes") or {}).items():
+                    if k != "bot" and meta.get("paginas_conferidas"):
+                        if k not in chaves:
+                            chaves.append(k)
+                        destino = dict(junto["fontes"].get(k) or {})
+                        destino["paginas_conferidas"] = [
+                            *(destino.get("paginas_conferidas") or []),
+                            *meta["paginas_conferidas"],
+                        ]
+                        junto["fontes"][k] = destino
+                recalcular_fontes(junto, hoje_manaus(), chaves=chaves)
                 conferir(junto)
             except Exception:
                 rodar("rebase", "--abort")
@@ -351,6 +388,8 @@ def main(argv=None) -> int:
     sub.add_parser("publicar")
     for nome in ("texto", "descartar"):
         sub.add_parser(nome).add_argument("--id", required=True)
+    rec = sub.add_parser("recalcular", help="Recalcula a situação das fontes sem alterar as ofertas")
+    rec.add_argument("--saida", default=str(ARQUIVO))
     ing = sub.add_parser("ingerir")
     ing.add_argument("--id", required=True)
     ing.add_argument("--arquivo", required=True)
@@ -363,6 +402,18 @@ def main(argv=None) -> int:
             print(json.dumps(listar(base), ensure_ascii=False, indent=2))
         elif a.acao == "coletar-publicos":
             print(json.dumps({"criados": coletar_publicos(base)}, ensure_ascii=False))
+        elif a.acao == "recalcular":
+            from .estado import chave_rede, recalcular_fontes
+
+            saida = Path(a.saida)
+            doc = ler(saida)
+            chaves = [k for k in (doc.get("fontes") or {}) if k != "bot"]
+            for o in doc.get("ofertas") or []:
+                chaves.append(chave_rede(o.get("rede")))
+            # Fontes sem leitura por bot mantêm seus avisos, mas recebem a contagem real.
+            recalcular_fontes(doc, hoje_manaus(), chaves=chaves, jobs=_jobs(base))
+            gravar(doc, saida)
+            print(json.dumps({k: {"status": v.get("status"), "itens": v.get("itens")} for k, v in doc["fontes"].items()}, ensure_ascii=False))
         elif a.acao == "publicar":
             publicar(RAIZ / "data" / "ofertas_encartes.json")
         elif a.acao == "texto":

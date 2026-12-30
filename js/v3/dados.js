@@ -3,6 +3,7 @@ import { GENERICO, ITENS_CESTA_BASICA, escolherItemCesta } from "../comum/cesta_
 import { medidaDoProduto } from "../comum/medida.js";
 import { eanValido, limiteDeIdade } from "../comum/regras.js";
 import { fold, chaveLoja, diaMenos, chaveDaLinha, sufixoMedida, redeDaLoja, VERSAO_INDICE } from "./nucleo.js";
+import { mercadoDaRede, ofertaEncartesVigente, hojeManaus } from "../comum/encartes.js";
 
 // Bairros de Manaus com a grafia oficial (os dados da SEFAZ vêm sem acento e em caixa alta).
 const BAIRROS = [
@@ -369,7 +370,76 @@ export function precoComparavel(item, linha, oferta, tipoLoja) {
 }
 
 /** Situação de cada fonte: quando foi lida e de que dia é o dado mais novo dela. */
-export function montarFontes({ doc, sefaz, amazon, aberto }) {
+function ofertasUnificadas(encartesDoc, id, agora = Date.now()) {
+  const hoje = hojeManaus(new Date(agora));
+  const mercado = { assai: "assai", db: "db_encarte", nova_era: "nova_era_encarte", atacadao: "atacadao_encarte" }[id];
+  return (encartesDoc?.ofertas || []).filter((o) => {
+    if (!o || o.fonte === "assai" || !ofertaEncartesVigente(o, hoje)) return false;
+    const m = mercadoDaRede(o.rede).id;
+    return mercado ? m === mercado : m === "encarte_" + fold(String(o.rede || ""));
+  });
+}
+
+const avisoDeLeitura = (t) => /aguard\w*\s+(?:a\s+)?leitura/i.test(String(t || ""));
+
+function dataDasOfertas(ofertas) {
+  return ofertas.map((o) => diaDe(o.validade?.recebido_em)).filter(Boolean).sort().pop() || null;
+}
+
+function pendenciaResolvida(f, ofertas) {
+  if (!f || !avisoDeLeitura(f.motivo)) return false;
+  const correspondentes = ofertas.filter((o) => {
+    if (f.pagina != null && String(f.pagina) !== String(o.pagina)) return false;
+    if (f.url) return f.url === o.origem;
+    const titulo = String(f.encarte || "");
+    if (titulo && (titulo === String(o.encarte || "") || titulo === String(o.origem || ""))) return true;
+    // Metadados antigos da Nova Era identificavam o PDF somente pelo título com as datas.
+    const v = o.validade || {};
+    if (!v.de || !v.ate) return false;
+    const partes = (d) => String(d).split("-").map(Number);
+    const [ay, am, ad] = partes(v.de), [by, bm, bd] = partes(v.ate);
+    const normal = titulo.replace(/\./g, "/");
+    const r = normal.match(/(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2,4}))?)?\s*(?:a|até|-)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/i);
+    if (!r) return false;
+    const ano = (x) => x ? (Number(x) < 100 ? 2000 + Number(x) : Number(x)) : null;
+    if (fold(titulo).includes("max teixeira") && !(o.unidades || []).some((u) => fold(u).includes("max teixeira"))) return false;
+    return Number(r[1]) === ad && Number(r[2] || r[5]) === am && Number(r[4]) === bd && Number(r[5]) === bm
+      && (!ano(r[3]) || ano(r[3]) === ay) && (!ano(r[6]) || ano(r[6]) === by);
+  });
+  return correspondentes.length > 0;
+}
+
+function estadoUnificado(encartesDoc, id, meta = {}, agora = Date.now()) {
+  const ofertas = ofertasUnificadas(encartesDoc, id, agora);
+  if (!Array.isArray(encartesDoc?.ofertas)) {
+    return { itens: meta.itens || 0, status: meta.status || "ok", aviso: meta.motivo || "", dia: null, ofertas };
+  }
+  if (id === "bot") {
+    const bot = (encartesDoc.ofertas || []).filter((o) => o?.fonte === "bot" && ofertaEncartesVigente(o, hojeManaus(new Date(agora))));
+    return { itens: bot.length, status: meta.status || "ok", aviso: meta.motivo || "", dia: dataDasOfertas(bot), ofertas: bot };
+  }
+  if (!ofertas.length) {
+    return { itens: 0, status: meta.status || "ok", aviso: meta.motivo || "", dia: null, ofertas };
+  }
+  const falhas = (meta.paginas_falhas || []).filter((f) => !pendenciaResolvida(f, ofertas));
+  const restantesAssai = (meta.paginas_aguardando || []).filter((f) => !pendenciaResolvida({ ...f, motivo: "aguardando leitura" }, ofertas));
+  let aviso = meta.motivo || "";
+  if (avisoDeLeitura(aviso)) {
+    const pendentes = falhas.filter((f) => avisoDeLeitura(f?.motivo));
+    const reais = [...falhas.filter((f) => !avisoDeLeitura(f?.motivo)), ...(meta.download_falhas || []).filter((f) => !pendenciaResolvida({ ...f, motivo: "aguardando leitura" }, ofertas))];
+    const mensagens = reais.map((f) => f?.motivo).filter(Boolean);
+    if (pendentes.length || restantesAssai.length) mensagens.push("Imagens aguardando leitura conferida por um bot.");
+    // Sem lista de páginas, o coletor registra ainda haver imagens na fila.
+    if (aviso === "Imagens aguardando leitura conferida por um bot." && !falhas.length && !restantesAssai.length
+        && !(meta.paginas_falhas || []).length && !Array.isArray(meta.paginas_aguardando)) {
+      mensagens.push(aviso);
+    }
+    aviso = [...new Set(mensagens)].join(" ");
+  }
+  return { itens: ofertas.length, status: "ok", aviso, dia: dataDasOfertas(ofertas), ofertas };
+}
+
+export function montarFontes({ doc, sefaz, amazon, aberto, encartesDoc, agora = Date.now() }) {
   const fontes = [];
   // Itens e data de cada loja, contados nas próprias ofertas: as duas lojas do Atacadão têm números diferentes.
   const porLoja = new Map();
@@ -407,27 +477,63 @@ export function montarFontes({ doc, sefaz, amazon, aberto }) {
     fontes.push({ nome: "SEFAZ-AM · dados abertos" + (aberto.periodo ? " (" + aberto.periodo + ")" : ""), tipo: "nota", quando: aberto.gerado_em, dia: diaDe(novo), status: "ok", semanal: true });
   }
   if (amazon?.gerado_em) fontes.push({ nome: "Amazon Brasil", tipo: "online", quando: amazon.gerado_em, dia: diaDe(amazon.gerado_em), status: "ok" });
-  if (doc.assai) {
-    const a = doc.assai;
+  const unificadoAssai = Array.isArray(encartesDoc?.ofertas)
+    ? estadoUnificado(encartesDoc, "assai", encartesDoc.fontes?.assai || {}, agora)
+    : null;
+  if (doc.assai || unificadoAssai?.itens) {
+    const a = doc.assai || {};
     // A hora da leitura não é data de preço: sem nenhuma oferta, a fonte está sem preços.
-    const itens = (a.ofertas_encarte || 0) + (a.ofertas_app || 0);
-    fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: a.gerado_em || null, dia: itens ? diaDe(porLoja.get("assai")?.dia) || diaDe(a.gerado_em) : null, status: a.status || "ok", itens, vazia: !itens, aviso: doc.fontes?.assai?.aviso || a.erro || (a.status === "ok" && !(a.ofertas_encarte || a.ofertas_app) ? "Nenhuma oferta vigente lida no encarte." : "") });
+    const legado = (a.ofertas_encarte || 0) + (a.ofertas_app || 0);
+    if (unificadoAssai?.itens) {
+      const dia = unificadoAssai.dia || diaDe(encartesDoc.gerado_em);
+      fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: encartesDoc.gerado_em || a.gerado_em || null,
+        dia, status: "ok", itens: unificadoAssai.itens, vazia: false, aviso: unificadoAssai.aviso });
+    } else if (unificadoAssai && (encartesDoc.fontes?.assai || (encartesDoc.ofertas || []).some((o) => mercadoDaRede(o?.rede).id === "assai"))) {
+      // O arquivo unificado substitui o catálogo do OCR antigo: ofertas vencidas não contam.
+      fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: encartesDoc.gerado_em || a.gerado_em || null,
+        dia: null, status: "ok", itens: 0, vazia: true, aviso: "Nenhuma oferta vigente lida no encarte." });
+      const ultima = fontes[fontes.length - 1];
+      const meta = encartesDoc.fontes?.assai || {};
+      if (meta.status && meta.status !== "ok") {
+        ultima.status = meta.status;
+        ultima.aviso = meta.motivo || ultima.aviso;
+      }
+    } else {
+      const itens = legado;
+      fontes.push({ nome: "Assaí (encartes)", tipo: "encarte", quando: a.gerado_em || null, dia: itens ? diaDe(porLoja.get("assai")?.dia) || diaDe(a.gerado_em) : null, status: a.status || "ok", itens, vazia: !itens, aviso: doc.fontes?.assai?.aviso || a.erro || (a.status === "ok" && !(a.ofertas_encarte || a.ofertas_app) ? "Nenhuma oferta vigente lida no encarte." : "") });
+    }
   }
   return fontes;
 }
 
-export function fontesEncartes(docEncartes) {
-  const nomes = { db: "DB (encartes)", nova_era: "Nova Era (encartes)", assai: "Assaí (pipeline unificado)", atacadao: "Atacadão (encartes)" };
+export function fontesEncartes(docEncartes, agora = Date.now()) {
+  const nomes = { db: "DB (encartes)", nova_era: "Nova Era (encartes)", assai: "Assaí (pipeline unificado)", atacadao: "Atacadão (encartes)", bot: "Encartes lidos por bot" };
   const saida = [];
   for (const [id, meta] of Object.entries(docEncartes?.fontes || {})) {
-    const itens = meta.itens || 0;
+    const conhecido = ["db", "nova_era", "assai", "atacadao", "bot"].includes(id);
+    const e = conhecido ? estadoUnificado(docEncartes, id, meta || {}, agora) : { itens: meta?.itens || 0, status: meta?.status || "ok", aviso: meta?.motivo || "" };
+    const itens = e.itens;
+    const dia = Array.isArray(docEncartes?.ofertas) && conhecido ? e.dia || (itens ? diaDe(docEncartes.gerado_em) : null) : itens ? diaDe(docEncartes.gerado_em) : null;
     saida.push({
-      nome: nomes[id] || id, tipo: "encarte", quando: docEncartes.gerado_em || null,
-      dia: itens ? diaDe(docEncartes.gerado_em) : null, status: meta.status || "ok", itens, vazia: !itens && meta.status !== "parcial",
-      aviso: meta.motivo || "",
+      nome: nomes[id] || REDES_NOME(docEncartes, id), tipo: "encarte", quando: docEncartes.gerado_em || null,
+      dia, status: e.status, itens, vazia: !itens && e.status !== "parcial",
+      aviso: e.aviso,
     });
   }
+  // Se os metadados estiverem ausentes, as ofertas ainda informam a situação das redes.
+  if (Array.isArray(docEncartes?.ofertas)) {
+    for (const id of ["db", "nova_era", "assai", "atacadao"]) {
+      if (docEncartes.fontes?.[id]) continue;
+      const e = estadoUnificado(docEncartes, id, {}, agora);
+      if (e.itens) saida.push({ nome: nomes[id], tipo: "encarte", quando: docEncartes.gerado_em || null, dia: e.dia, status: "ok", itens: e.itens, vazia: false, aviso: "" });
+    }
+  }
   return saida;
+}
+
+function REDES_NOME(doc, id) {
+  const o = (doc?.ofertas || []).find((x) => x && fold(String(x.rede || "")).replace(/[^a-z0-9]+/g, "_") === id);
+  return o ? o.rede + " (encartes)" : id;
 }
 
 function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, stats, agora, encartesDoc }) {
@@ -482,7 +588,7 @@ function montarInicio({ indice, produtos, porId, doc, sefaz, amazon, aberto, sta
       amazon: amz && amz.base === base ? amz : null, rep: rep && porId.has(rep.id) ? { k: chaveDaLinha(p[porId.get(rep.id)]), nome: rep.nome } : null,
     });
   }
-  const fontes = [...montarFontes({ doc, sefaz, amazon, aberto }), ...fontesEncartes(encartesDoc)];
+  const fontes = [...montarFontes({ doc, sefaz, amazon, aberto, encartesDoc, agora }), ...fontesEncartes(encartesDoc, agora)];
   return {
     v: VERSAO_INDICE, gerado_em: new Date(agora).toISOString(), dados_ate: recente, dias, semanais,
     lojas: Object.fromEntries([...new Set(itens.flatMap((i) => [...i.top, i.amazon].filter(Boolean).map((c) => c.loja)))].map((i) => [i, l[i]])),

@@ -80,6 +80,20 @@ def executar(argv=None) -> int:
         rodar("atacadao", lambda: coletar_atacadao(hoje))
 
     doc = mesclar(anterior, novas, fontes, hoje)
+    # A coleta diária não deve voltar a marcar como pendentes as imagens já conferidas.
+    from .bot_fila import _jobs
+    from .estado import chave_rede, recalcular_fontes
+
+    jobs = None
+    if fila and not args.sem_fila and Path(fila).is_dir():
+        jobs = _jobs(Path(fila))
+    chaves = []
+    for k in ("assai", "nova_era", "db", "atacadao"):
+        tem_bot = any(o.get("fonte") == "bot" and chave_rede(o.get("rede")) == k for o in doc["ofertas"])
+        tem_lidas = bool(((anterior.get("fontes") or {}).get(k) or {}).get("paginas_conferidas"))
+        if tem_bot or tem_lidas:
+            chaves.append(k)
+    recalcular_fontes(doc, hoje, chaves=chaves, jobs=jobs, anterior=anterior)
     gravar(doc, saida)
     por_rede = {}
     for o in doc["ofertas"]:

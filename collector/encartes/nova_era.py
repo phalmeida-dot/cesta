@@ -79,7 +79,7 @@ def coletar(hoje: date, extrator=None) -> dict:
         if extra["paginas_texto"] == 0:
             pendentes.append({"encarte": titulo, "pdf": cartao["pdf"], "bytes": pdf, "de": de, "ate": ate, "unidades": unidades})
             if extrator is None:
-                falhas.append({"encarte": titulo, "pagina": None, "motivo": "PDF só com imagem; aguardando leitura por um bot."})
+                falhas.append({"encarte": titulo, "pagina": None, "url": cartao["pdf"], "motivo": "PDF só com imagem; aguardando leitura por um bot."})
             continue
         de = extra["valido_de"] or de
         ate = extra["valido_ate"] or ate or hoje.isoformat()
