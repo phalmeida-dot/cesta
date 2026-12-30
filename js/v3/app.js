@@ -836,7 +836,7 @@ function cartaoComparativo(r) {
   const m = c.mercado;
   const L = r.lojas;
   const opcoes = opcoesMercados(dados);
-  const cobertura = (n) => n + " de " + textoItens(c.totalLista) + " " + (c.totalLista === 1 ? (n ? "encontrado" : "") : "encontrados");
+  const cobertura = (n) => n + " de " + textoItens(c.totalLista) + (n === 1 ? " encontrado" : " encontrados");
   const cob = (n) => c.totalLista === 1 ? (n ? "1 de 1 item encontrado" : "0 de 1 item encontrado") : cobertura(n);
   const nome = m.tipo === "rede" ? m.nome : m.base;
 
