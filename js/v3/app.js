@@ -1,6 +1,6 @@
 // Cesta v3 — app enxuto: abre na hora com o início já embutido na página e
 // carrega o catálogo completo em segundo plano (trabalhador), sem travar a tela.
-import { limiteDeIdade, TEXTO_PRAZO, formatarPreco, textoMedida, precoPorBase, dataCurta, textoQuando, idadeDias, idadeTexto, fold, redeDaLoja } from "./nucleo.js";
+import { fonteParaAlerta, limiteDeIdade, TEXTO_PRAZO, formatarPreco, textoMedida, precoPorBase, dataCurta, textoQuando, idadeDias, idadeTexto, fold, redeDaLoja } from "./nucleo.js";
 import { marcaDoMercado } from "../comum/emblema.js";
 import {
   alternarFavorito, apagarLocalizacao, chaveDaClassica, comDistancia, copiarTexto, ehFavorito, gravarJson, importarFavoritos, lerFavoritos, lerJson, lerLocalizacao,
@@ -270,7 +270,7 @@ function renderInicio() {
   pintar($("frescor"), [el("span", { class: "ponto " + classeIdade(datas[datas.length - 1], true), "aria-hidden": "true" }), datas.length ? periodo(datas[0], datas[datas.length - 1]) : "Preços desatualizados"]);
   // As datas acima já passaram pelo prazo de cada fonte.
   // Só a fonte mais atrasada, e só quando passa do limite.
-  const atrasada = (ini.fontes || []).filter((f) => f.vazia || (f.dia && velho(f.dia, f.semanal))).sort((a, b) => (a.dia || "").localeCompare(b.dia || ""))[0];
+  const atrasada = fonteParaAlerta(ini.fontes, velho);
   $("fonte-atrasada").hidden = !atrasada;
   if (atrasada) $("fonte-atrasada").textContent = atrasada.vazia ? atrasada.nome + ": sem preços nesta coleta." : "Fonte atrasada: " + atrasada.nome + ", " + idadeTexto(atrasada.dia, hoje) + ". Os preços dela não entram nas contas.";
 }

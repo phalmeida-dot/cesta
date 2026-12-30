@@ -176,6 +176,8 @@ def recalcular_fontes(doc: dict, hoje: date, chaves=None, jobs=None, anterior=No
                     meta["paginas_lidas"] = max(0, total - len(aguardando_assai))
                 else:
                     meta["paginas_lidas"] = min(total, len(lidas)) if isinstance(total, int) and total else len(lidas)
+        if k == "atacadao" and (atuais or antes.get("ja_recebeu_ofertas") or meta.get("ja_recebeu_ofertas")):
+            meta["ja_recebeu_ofertas"] = True
         fontes[k] = meta
 
     if "bot" in fontes:

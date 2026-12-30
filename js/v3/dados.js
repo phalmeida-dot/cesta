@@ -436,6 +436,9 @@ function estadoUnificado(encartesDoc, id, meta = {}, agora = Date.now()) {
     }
     aviso = [...new Set(mensagens)].join(" ");
   }
+  if (id === "atacadao" && aviso.startsWith("Encarte do Atacadão não lido") && ofertas.some((o) => o.fonte === "bot")) {
+    aviso = [...new Set(falhas.filter((f) => !String(f?.motivo || "").startsWith("API do encarte respondeu, mas o conteúdo não é lista estruturada de preços")).map((f) => f?.motivo).filter(Boolean))].join(" ");
+  }
   return { itens: ofertas.length, status: "ok", aviso, dia: dataDasOfertas(ofertas), ofertas };
 }
 
@@ -514,10 +517,13 @@ export function fontesEncartes(docEncartes, agora = Date.now()) {
     const e = conhecido ? estadoUnificado(docEncartes, id, meta || {}, agora) : { itens: meta?.itens || 0, status: meta?.status || "ok", aviso: meta?.motivo || "" };
     const itens = e.itens;
     const dia = Array.isArray(docEncartes?.ofertas) && conhecido ? e.dia || (itens ? diaDe(docEncartes.gerado_em) : null) : itens ? diaDe(docEncartes.gerado_em) : null;
+    const jaRecebeu = id === "atacadao" && Boolean(meta?.ja_recebeu_ofertas || (meta?.paginas_conferidas || []).length ||
+      (docEncartes?.ofertas || []).some((o) => o && mercadoDaRede(o.rede).id === "atacadao_encarte"));
     saida.push({
       nome: nomes[id] || REDES_NOME(docEncartes, id), tipo: "encarte", quando: docEncartes.gerado_em || null,
       dia, status: e.status, itens, vazia: !itens && e.status !== "parcial",
       aviso: e.aviso,
+      ...(id === "atacadao" && !itens && !jaRecebeu ? { aguardandoPrimeiroEncarte: true } : {}),
     });
   }
   // Se os metadados estiverem ausentes, as ofertas ainda informam a situação das redes.

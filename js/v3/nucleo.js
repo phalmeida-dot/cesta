@@ -791,3 +791,11 @@ export function compararLojas(precos, itens, a, b) {
     linhas,
   };
 }
+// A fonte de encartes do Atacadão aguarda o primeiro envio pelo WhatsApp.
+// Enquanto isso, só o aviso inicial dela fica fora do topo; o painel de fontes mantém o detalhe.
+export function fonteParaAlerta(fontes, estaVelho) {
+  return (fontes || [])
+    .filter((f) => !(f.nome === "Atacadão (encartes)" && f.tipo === "encarte" && f.aguardandoPrimeiroEncarte === true && !f.itens))
+    .filter((f) => f.vazia || (f.dia && estaVelho(f.dia, f.semanal)))
+    .sort((a, b) => (a.dia || "").localeCompare(b.dia || ""))[0];
+}

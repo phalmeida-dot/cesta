@@ -305,11 +305,20 @@ def mesclar(
     for lista in novas_por_fonte.values():
         novas.extend(lista)
     ofertas = unificar([*mantidas, *novas], hoje)
+    fontes_finais = {**(anterior.get("fontes") or {}), **fontes_meta}
+    from .estado import chave_rede
+
+    recebeu_atacadao = (
+        bool(((anterior.get("fontes") or {}).get("atacadao") or {}).get("ja_recebeu_ofertas"))
+        or any(chave_rede(o.get("rede")) == "atacadao" for o in [*(anterior.get("ofertas") or []), *ofertas])
+    )
+    if recebeu_atacadao:
+        fontes_finais["atacadao"] = {**(fontes_finais.get("atacadao") or {}), "ja_recebeu_ofertas": True}
     return {
         "versao": 1,
         "gerado_em": agora_manaus().isoformat(),
         "fuso": "America/Manaus",
         "unidade_preco": UNIDADE_PRECO,
         "ofertas": ofertas,
-        "fontes": {**(anterior.get("fontes") or {}), **fontes_meta},
+        "fontes": fontes_finais,
     }
