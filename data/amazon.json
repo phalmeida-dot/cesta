@@ -459,14 +459,6 @@
           "prime": false,
           "frete_gratis": false,
           "similar": false
-        },
-        {
-          "titulo": "NISSIN LAMEN - SABOR PICANHA",
-          "preco": 9.99,
-          "url": "https://www.amazon.com.br/dp/B08BTKFSD9",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
         }
       ]
     },
@@ -525,14 +517,6 @@
           "prime": false,
           "frete_gratis": true,
           "similar": true
-        },
-        {
-          "titulo": "NS Salg Camarão Hot Nongshin Sabor CAMARÃO APIMENTADO 75g",
-          "preco": 19.1,
-          "url": "https://www.amazon.com.br/dp/B00D4JF3HO",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
         }
       ]
     },
