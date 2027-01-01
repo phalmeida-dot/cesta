@@ -1,11 +1,19 @@
 {
-  "gerado_em": "2026-12-31T06:56:25-04:00",
+  "gerado_em": "2027-01-01T07:01:44-04:00",
   "fonte": "Amazon Brasil",
   "url": "https://www.amazon.com.br/",
   "itens": [
     {
       "busca": "arroz 5kg",
       "resultados": [
+        {
+          "titulo": "Arroz Oriental Taiyô-mai Tipo 1 Pacote 5kg",
+          "preco": 69.73,
+          "url": "https://www.amazon.com.br/dp/B0HS1WZZC9",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
+        },
         {
           "titulo": "Arroz Branco Tio João - 5Kg",
           "preco": 27.9,
@@ -15,35 +23,27 @@
           "similar": false
         },
         {
-          "titulo": "Arroz Branco Tipo 1 Camil - Camil - 5 Kg",
-          "preco": 37.98,
-          "url": "https://www.amazon.com.br/dp/B0GPM5G7Z8",
+          "titulo": "Arroz Branco Tipo 1 Camil Reserva Especial, 5 kg",
+          "preco": 29.49,
+          "url": "https://www.amazon.com.br/dp/B08RKS378D",
           "prime": false,
           "frete_gratis": false,
           "similar": false
         },
         {
           "titulo": "Tio João Arroz Parboilizado - 5Kg",
-          "preco": 40.15,
+          "preco": 28.99,
           "url": "https://www.amazon.com.br/dp/B09XJN6H92",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        },
-        {
-          "titulo": "Arroz Mirokumai 5kg",
-          "preco": 101.27,
-          "url": "https://www.amazon.com.br/dp/B086H6PZ81",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Arroz Parboilizado T1 Meu Biju - 5kg",
-          "preco": 32.21,
-          "url": "https://www.amazon.com.br/dp/B09XJN3YRF",
+          "titulo": "Arroz Branco Tipo 1 Camil - Camil - 5 Kg",
+          "preco": 37.98,
+          "url": "https://www.amazon.com.br/dp/B0GPM5G7Z8",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         }
       ]
@@ -51,6 +51,22 @@
     {
       "busca": "feijão carioca 1kg",
       "resultados": [
+        {
+          "titulo": "Feijão Carioca Urbano 1kg",
+          "preco": 8.23,
+          "url": "https://www.amazon.com.br/dp/B0BS1S6Q8V",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Broto Legal Feijão Carioca 1kg",
+          "preco": 12.98,
+          "url": "https://www.amazon.com.br/dp/B00ZO93YT6",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
         {
           "titulo": "Broto Legal Feijão Carioca 1kg | Tradição na Mesa dos Brasileiros | Qualidade e Sabor para Todas as Refeições (Embalagem com 3)",
           "preco": 38.94,
@@ -61,35 +77,19 @@
         },
         {
           "titulo": "Feijão Carioca Tipo 1 Camil Pct 1kg",
-          "preco": 13.25,
+          "preco": 11.49,
           "url": "https://www.amazon.com.br/dp/B07G1K2T9R",
           "prime": false,
           "frete_gratis": false,
           "similar": false
         },
         {
-          "titulo": "3 Feijão Carioca Tipo 1 Camil Pct 1kg",
-          "preco": 39.8,
-          "url": "https://www.amazon.com.br/dp/B0HPPT2458",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
-          "titulo": "Feijao Carioca 1Kg Solito",
-          "preco": 12.0,
-          "url": "https://www.amazon.com.br/dp/B0FBCHHK2K",
+          "titulo": "Feijão Carioca Urbano 1kg",
+          "preco": 19.53,
+          "url": "https://www.amazon.com.br/dp/B0D4B1QHM4",
           "prime": false,
           "frete_gratis": true,
           "similar": false
-        },
-        {
-          "titulo": "Kicaldo Feijão Carioca Sem Glúten Fardo com 3 Unidades 1kg",
-          "preco": 48.98,
-          "url": "https://www.amazon.com.br/dp/B0HSLGPMYJ",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": true
         }
       ]
     },
@@ -98,23 +98,31 @@
       "resultados": [
         {
           "titulo": "Açúcar Refinado Especial União Pct 1kg",
-          "preco": 8.59,
+          "preco": 4.39,
           "url": "https://www.amazon.com.br/dp/B00IMOHUIQ",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
           "titulo": "Açúcar Refinado 1kg Fardo 10 UN União",
-          "preco": 61.75,
+          "preco": 58.13,
           "url": "https://www.amazon.com.br/dp/B07WJVPKCW",
           "prime": false,
           "frete_gratis": true,
           "similar": true
         },
         {
+          "titulo": "Açucar Cristal 1Kg Mais Doce",
+          "preco": 9.0,
+          "url": "https://www.amazon.com.br/dp/B0FBC12487",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
           "titulo": "Açúcar Refinado 1Kg Caravelas",
-          "preco": 19.12,
+          "preco": 10.0,
           "url": "https://www.amazon.com.br/dp/B0099V4SNG",
           "prime": false,
           "frete_gratis": true,
@@ -125,16 +133,8 @@
           "preco": 21.59,
           "url": "https://www.amazon.com.br/dp/B0HN27N2G8",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
-        },
-        {
-          "titulo": "UNIÃO Açúcar Cristal Cristalcucar Pct 1kg",
-          "preco": 6.59,
-          "url": "https://www.amazon.com.br/dp/B00H2ZTJY4",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
         }
       ]
     },
@@ -142,9 +142,9 @@
       "busca": "café 500g",
       "resultados": [
         {
-          "titulo": "Café Tradicional Rei do Café 500g – Arábica Especial da Alta Mogiana, Torra Escura, Sabor Rico e Encorpado, Moído Fresco",
-          "preco": 45.49,
-          "url": "https://www.amazon.com.br/dp/B0DD1SFXP3",
+          "titulo": "CAFE PILAO CAFETERIA ESPECIALIDADES ESPRESSO POUCH 500G",
+          "preco": 35.49,
+          "url": "https://www.amazon.com.br/dp/B0H2FGZM6S",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -167,18 +167,18 @@
         },
         {
           "titulo": "Café Extraforte Melitta Vácuo 500g",
-          "preco": 24.49,
+          "preco": 23.31,
           "url": "https://www.amazon.com.br/dp/B0182A2A0M",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "3 Corações Café Torrado e Moído Tradicional, 500g vácuo",
-          "preco": 22.9,
-          "url": "https://www.amazon.com.br/dp/B08S1NXKS1",
+          "titulo": "Café Tradicional Melitta Pouch 500g",
+          "preco": 23.31,
+          "url": "https://www.amazon.com.br/dp/B01HBW0Q4E",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         }
       ]
@@ -199,7 +199,7 @@
           "preco": 39.9,
           "url": "https://www.amazon.com.br/dp/B0HWTN3CZL",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
         },
         {
@@ -207,7 +207,7 @@
           "preco": 15.39,
           "url": "https://www.amazon.com.br/dp/B07QDNRQTL",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -219,12 +219,12 @@
           "similar": true
         },
         {
-          "titulo": "ÓLEO DE SOJA LIZA 900ML - KIT COM 6 UNIDADES",
-          "preco": 68.9,
-          "url": "https://www.amazon.com.br/dp/B0HN2HLQBN",
+          "titulo": "OLEO DE SOJA 900ML - COAMO",
+          "preco": 18.77,
+          "url": "https://www.amazon.com.br/dp/B0FBCDG4NH",
           "prime": false,
-          "frete_gratis": false,
-          "similar": true
+          "frete_gratis": true,
+          "similar": false
         }
       ]
     },
@@ -232,9 +232,9 @@
       "busca": "leite integral 1L",
       "resultados": [
         {
-          "titulo": "Camponesa Leite UHT Integral 1 L (Embalagem com 5)",
+          "titulo": "Betânia Leite UHT Integral 1L (Embalagem com 5)",
           "preco": 39.95,
-          "url": "https://www.amazon.com.br/dp/B0HK28HFK4",
+          "url": "https://www.amazon.com.br/dp/B0HK1ZRZ59",
           "prime": false,
           "frete_gratis": true,
           "similar": true
@@ -248,14 +248,6 @@
           "similar": false
         },
         {
-          "titulo": "Betânia Leite UHT Integral 1L (Embalagem com 5)",
-          "preco": 39.95,
-          "url": "https://www.amazon.com.br/dp/B0HK1ZRZ59",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
           "titulo": "LEITE UHT ITAMBÉ INTEGRAL 1L",
           "preco": 7.79,
           "url": "https://www.amazon.com.br/dp/B088NHFJQZ",
@@ -265,11 +257,19 @@
         },
         {
           "titulo": "Leite Integral Pack com 12 unidades de 1L",
-          "preco": 158.99,
+          "preco": 151.04,
           "url": "https://www.amazon.com.br/dp/B0H2X93BLF",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
+        },
+        {
+          "titulo": "Leite Leitissimo Integral 1L",
+          "preco": 14.26,
+          "url": "https://www.amazon.com.br/dp/B07Y2FKKGF",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
         }
       ]
     },
@@ -285,15 +285,7 @@
           "similar": false
         },
         {
-          "titulo": "Farinha de Mandioca Crua Fina, KiSabor, 1 Kilo",
-          "preco": 11.79,
-          "url": "https://www.amazon.com.br/dp/B0BRTJXSVS",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "Farinha de Mandioca Crua, Chinezinho, 1 Kilo",
+          "titulo": "Farinha de Mandioca Crua, Chinezinho, 1kg",
           "preco": 12.3,
           "url": "https://www.amazon.com.br/dp/B0BGM7NCFW",
           "prime": false,
@@ -301,17 +293,25 @@
           "similar": false
         },
         {
-          "titulo": "Farinha de Mandioca Fina Crua 1Kg Mani",
-          "preco": 9.0,
-          "url": "https://www.amazon.com.br/dp/B0FBCF924N",
+          "titulo": "Farinha de Mandioca Crua Fina, KiSabor, 1kg",
+          "preco": 11.79,
+          "url": "https://www.amazon.com.br/dp/B0BRTJXSVS",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "FARINHA MANDIOCA FINA CALDO NOBRE 1KG",
-          "preco": 8.44,
-          "url": "https://www.amazon.com.br/dp/B0HLM5L4V6",
+          "titulo": "Farinha de Mandioca Torrada, Chinezinho, 1kg",
+          "preco": 13.34,
+          "url": "https://www.amazon.com.br/dp/B0BGM56HB6",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Farinha de Mandioca Grossa Crua 1Kg Mani",
+          "preco": 9.0,
+          "url": "https://www.amazon.com.br/dp/B0FBC12NNQ",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -330,12 +330,12 @@
           "similar": false
         },
         {
-          "titulo": "Macarrão Espaguete Sem Glúten 500g - Kit com 2 unidades Renata",
-          "preco": 23.97,
-          "url": "https://www.amazon.com.br/dp/B0GY17Z7M1",
+          "titulo": "Macarrão Tipo Espaguete Santa Felicidade, Sem Ovos, 500g",
+          "preco": 12.6,
+          "url": "https://www.amazon.com.br/dp/B0CS6YTF88",
           "prime": false,
           "frete_gratis": true,
-          "similar": true
+          "similar": false
         },
         {
           "titulo": "Macarrão Espaguete Integral Levit 500G, Massa Espaguete De Sêmola Integral Pasta Spaghetti Integrali, Laranja, Sem Colesterol, Vegano, Fonte de Proteínas E Fibra, Grãos Integrais Selecionados",
@@ -346,20 +346,20 @@
           "similar": true
         },
         {
-          "titulo": "Macarrão Tipo Espaguete de Sêmola Sem Ovos Germani, Amarelo, 500g",
-          "preco": 10.2,
-          "url": "https://www.amazon.com.br/dp/B09PJ49118",
+          "titulo": "Macarrão Tipo Espaguete Adria, com Ovos, 500g",
+          "preco": 6.9,
+          "url": "https://www.amazon.com.br/dp/B00KQ3LSBQ",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Urbano Macarrão de Arroz Espaguete Integral Zero Glúten 500g (Embalagem com 4)",
-          "preco": 27.2,
-          "url": "https://www.amazon.com.br/dp/B0HK2F6DR1",
+          "titulo": "Macarrão Espaguete n8 com Ovos Barilla 500g",
+          "preco": 7.01,
+          "url": "https://www.amazon.com.br/dp/B08DJF91H8",
           "prime": false,
-          "frete_gratis": true,
-          "similar": true
+          "frete_gratis": false,
+          "similar": false
         }
       ]
     },
@@ -369,15 +369,106 @@
     },
     {
       "busca": "frango congelado",
-      "resultados": []
+      "resultados": [
+        {
+          "titulo": "Korin Fígado de Frango Congelado",
+          "preco": 10.49,
+          "url": "https://www.amazon.com.br/dp/B0GWLLDLG5",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Korin Filé de Peito de Frango Congelado Boa Pedida",
+          "preco": 56.99,
+          "url": "https://www.amazon.com.br/dp/B0GKF18XKF",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        }
+      ]
     },
     {
       "busca": "carne patinho kg",
-      "resultados": []
+      "resultados": [
+        {
+          "titulo": "Vpj Carne Moída de Patinho Angus Beef Todo Dia 300 g",
+          "preco": 29.69,
+          "url": "https://www.amazon.com.br/dp/B0GKFG3RZZ",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Patinho em Bifes Bassar Congelado 400 g",
+          "preco": 38.59,
+          "url": "https://www.amazon.com.br/dp/B0GXQKWD8H",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Patinho em Iscas Bassar Congelado 400 g",
+          "preco": 36.79,
+          "url": "https://www.amazon.com.br/dp/B0GXQTSR42",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Patinho em Cubos Bassar Congelado 400 g",
+          "preco": 39.19,
+          "url": "https://www.amazon.com.br/dp/B0GXQF6X8J",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        }
+      ]
     },
     {
       "busca": "picanha kg",
-      "resultados": []
+      "resultados": [
+        {
+          "titulo": "Vpj Steak de Picanha Angus Beef Linha Grill 300 g",
+          "preco": 47.09,
+          "url": "https://www.amazon.com.br/dp/B0GNZ182Q8",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Prieto Linguiça De Picanha Suína Refrigerada 400 G",
+          "preco": 25.29,
+          "url": "https://www.amazon.com.br/dp/B0H5TR4TMS",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "Picanha Suína Ao Alho Seara Gourmet - - 800 g",
+          "preco": 49.49,
+          "url": "https://www.amazon.com.br/dp/B0H9BKFQ4X",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "VPJ Picanha De Cordeiro Linha Grill 250 G",
+          "preco": 29.99,
+          "url": "https://www.amazon.com.br/dp/B0H5DCCQ2R",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
+          "titulo": "NISSIN LAMEN - SABOR PICANHA",
+          "preco": 9.99,
+          "url": "https://www.amazon.com.br/dp/B08BTKFSD9",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        }
+      ]
     },
     {
       "busca": "bacalhau",
@@ -387,7 +478,7 @@
           "preco": 164.34,
           "url": "https://www.amazon.com.br/dp/B0HRYVTRR4",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -395,7 +486,7 @@
           "preco": 280.24,
           "url": "https://www.amazon.com.br/dp/B0HRYM2KBC",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -403,7 +494,7 @@
           "preco": 379.99,
           "url": "https://www.amazon.com.br/dp/B0HS2YBXDY",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -411,7 +502,7 @@
           "preco": 104.49,
           "url": "https://www.amazon.com.br/dp/B0HS3CGMJQ",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -419,7 +510,7 @@
           "preco": 546.24,
           "url": "https://www.amazon.com.br/dp/B0HRYY26RX",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         }
       ]
@@ -432,13 +523,13 @@
           "preco": 117.79,
           "url": "https://www.amazon.com.br/dp/B0FBS94DMC",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
         },
         {
-          "titulo": "Brinquedo felino formato de camarão corpo de pelúcia",
-          "preco": 114.52,
-          "url": "https://www.amazon.com.br/dp/B0HYKJ9NFX",
+          "titulo": "NS Salg Camarão Hot Nongshin Sabor CAMARÃO APIMENTADO 75g",
+          "preco": 19.1,
+          "url": "https://www.amazon.com.br/dp/B00D4JF3HO",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -449,43 +540,43 @@
       "busca": "sabão em pó",
       "resultados": [
         {
-          "titulo": "Sabão em Pó Lipon Concentrado 5kg Rende até 80 Lavagens Roupas Brancas",
-          "preco": 30.96,
-          "url": "https://www.amazon.com.br/dp/B0HFK74QMX",
+          "titulo": "Brilhante Lava-Roupas em Pó Perfume e Cuidado Extraordinário Pacote 4kg",
+          "preco": 41.8,
+          "url": "https://www.amazon.com.br/dp/B0FNQ3C9CC",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Sabão em Pó Surf 5 em 1 Explosão de Flores 1,6 kg – Rende 28 Lavagens",
-          "preco": 39.9,
-          "url": "https://www.amazon.com.br/dp/B0HS2C2QKB",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "Sabão em Pó Surf 5 em 1 Delicadeza do Coco 2,4 kg – Rende 42 Lavagens",
-          "preco": 46.45,
-          "url": "https://www.amazon.com.br/dp/B0HS2ZZKNM",
+          "titulo": "Lava-Roupas em Pó Omo Todo Ciclo Caixa 2kg",
+          "preco": 24.99,
+          "url": "https://www.amazon.com.br/dp/B0HD2TBTXM",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
           "titulo": "Brilhante Limpeza Total - Sabão Em Pó 2 2Kg",
-          "preco": 27.62,
+          "preco": 27.67,
           "url": "https://www.amazon.com.br/dp/B0B94SLNXK",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Brilhante Lava-Roupas em Pó Perfume e Cuidado Extraordinário Pacote 4kg",
-          "preco": 41.8,
-          "url": "https://www.amazon.com.br/dp/B0FNQ3C9CC",
+          "titulo": "Ypê Lava Roupas em Pó Tixan Maciez 1,6Kg",
+          "preco": 16.99,
+          "url": "https://www.amazon.com.br/dp/B09SNHDHG4",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Ypê Lava Roupas em Pó Tixan Sensitive Sachê 4Kg",
+          "preco": 39.99,
+          "url": "https://www.amazon.com.br/dp/B09SNFMKH7",
+          "prime": false,
+          "frete_gratis": true,
           "similar": false
         }
       ]
@@ -494,50 +585,66 @@
       "busca": "manteiga",
       "resultados": [
         {
-          "titulo": "Manteiga PATRICIA Lata 500g - Sem conservantes - Com Sal - 100 Anos de Tradição Mineira do Interior",
-          "preco": 59.75,
-          "url": "https://www.amazon.com.br/dp/B0GV19V5X6",
+          "titulo": "Manteiga Com Sal President - 198 g",
+          "preco": 14.99,
+          "url": "https://www.amazon.com.br/dp/B0GPHSXQKZ",
           "prime": false,
           "frete_gratis": false,
           "similar": false
         },
         {
-          "titulo": "Manteiga Aviacao Lata 200g - Armazém Seu Luiz",
-          "preco": 16.1,
-          "url": "https://www.amazon.com.br/dp/B0GZX36JH9",
+          "titulo": "Manteiga com Sal Lata de 200g, Aviação",
+          "preco": 21.9,
+          "url": "https://www.amazon.com.br/dp/B008DZ0WTS",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Manteiga Nordestina De Garrafa 500ML 100% Pura Sem Glúten Uso Comercial",
-          "preco": 25.99,
-          "url": "https://www.amazon.com.br/dp/B0HHSV6R9N",
+          "titulo": "Manteiga Italac Com Sal - - 500 g",
+          "preco": 27.99,
+          "url": "https://www.amazon.com.br/dp/B0GKJLFY2Q",
           "prime": false,
-          "frete_gratis": false,
-          "similar": true
+          "frete_gratis": true,
+          "similar": false
         },
         {
-          "titulo": "Manteiga Real Lata de 200g e 500g - Premium - Com Sal - Sem Conservantes - Primeira Qualidade - Tradição Mineira do Interior. (500g)",
-          "preco": 59.75,
-          "url": "https://www.amazon.com.br/dp/B0GR1QWRJL",
+          "titulo": "Manteiga Extra Galbani Com Sal Pote - - 200 g",
+          "preco": 18.04,
+          "url": "https://www.amazon.com.br/dp/B0GKJ5NZNK",
           "prime": false,
           "frete_gratis": false,
           "similar": false
         },
         {
-          "titulo": "COMBO 3 Manteigas - REAL - PATRICIA - TURVO - Latas 500g Sem conservantes - 100 Anos pura Tradição",
-          "preco": 166.15,
-          "url": "https://www.amazon.com.br/dp/B0GV1B87NK",
+          "titulo": "Manteiga com Sal Pote de 200g, Aviação",
+          "preco": 19.99,
+          "url": "https://www.amazon.com.br/dp/B0CVCQJ5VZ",
           "prime": false,
           "frete_gratis": false,
-          "similar": true
+          "similar": false
         }
       ]
     },
     {
       "busca": "pão francês",
       "resultados": [
+        {
+          "titulo": "Pão Francês Modelado Congelado - 260 g",
+          "preco": 10.99,
+          "url": "https://www.amazon.com.br/dp/B0GLFB4VN7",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": true
+        },
+        {
+          "titulo": "Pao Frances Integral 280G 31 De Cereais Integrais Brico Bread - - 280 g",
+          "preco": 14.49,
+          "url": "https://www.amazon.com.br/dp/B0GKLX41HF",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
         {
           "titulo": "Schar Pão Francês Sem Glúten e Sem Lactose 100g (Pré Assado)",
           "preco": 14.1,
@@ -556,27 +663,11 @@
         },
         {
           "titulo": "Molde de pão francês para assar pães e pães para cozinhar e perfurar para circulação de ar",
-          "preco": 211.33,
-          "url": "https://www.amazon.com.br/dp/B0F93CHFJP",
+          "preco": 208.54,
+          "url": "https://www.amazon.com.br/dp/B0F93CDFM8",
           "prime": false,
           "frete_gratis": true,
           "similar": false
-        },
-        {
-          "titulo": "Nita Pão Francês Ancestral Mix 5kg",
-          "preco": 53.01,
-          "url": "https://www.amazon.com.br/dp/B0HQFMBK48",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
-          "titulo": "Pão Francês Sem Glúten Sem Lactose Schär - 10 pacotes de 100g",
-          "preco": 155.68,
-          "url": "https://www.amazon.com.br/dp/B0DGGN1ZS5",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": true
         }
       ]
     },
@@ -596,44 +687,44 @@
       "busca": "farinha de trigo 1kg",
       "resultados": [
         {
-          "titulo": "Farinha de Trigo 1kg | Renata Tipo 1 Puríssima",
-          "preco": 17.97,
-          "url": "https://www.amazon.com.br/dp/B0GTY1ZVNC",
+          "titulo": "Kit 2 Farinha de Trigo Integral Anaconda 1kg Sem misturas e Rica em Fibras",
+          "preco": 31.9,
+          "url": "https://www.amazon.com.br/dp/B0H6CG5SK5",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Farinha de Trigo Sarraceno Giroil - 1 Kg",
+          "preco": 29.9,
+          "url": "https://www.amazon.com.br/dp/B0CCSWJNDB",
           "prime": false,
           "frete_gratis": true,
           "similar": false
+        },
+        {
+          "titulo": "Farinha De Trigo Premium Anaconda 1kg - Kit 3 Unidades",
+          "preco": 43.6,
+          "url": "https://www.amazon.com.br/dp/B0H2N136BV",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Anaconda Kit Farinha de Trigo Integral e Premium 1kg",
+          "preco": 29.9,
+          "url": "https://www.amazon.com.br/dp/B0HBL8L7C3",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
         },
         {
           "titulo": "Farinha de Trigo de 1 Kg, Tipo 1, Globo Superiore W300.",
           "preco": 5.49,
           "url": "https://www.amazon.com.br/dp/B0BLP86QT3",
           "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        },
-        {
-          "titulo": "Farinha de Trigo de 1 Kg, Tipo 1, Embalagem Plástica, Globo Original.",
-          "preco": 5.0,
-          "url": "https://www.amazon.com.br/dp/B0BLPBDHRZ",
-          "prime": false,
           "frete_gratis": true,
           "similar": false
-        },
-        {
-          "titulo": "Farinha de Trigo de 1 Kg, Tipo 1, Linha Gourmet, Famiglia Venturelli.",
-          "preco": 7.49,
-          "url": "https://www.amazon.com.br/dp/B0BJSPN6WG",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        },
-        {
-          "titulo": "Farinha de Trigo de 1 Kg, Tipo 1, Globo Superiore W300. (Embalagem com 5)",
-          "preco": 27.45,
-          "url": "https://www.amazon.com.br/dp/B0HK1ZWGV4",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
         }
       ]
     },
@@ -641,11 +732,27 @@
       "busca": "papel higiênico",
       "resultados": [
         {
-          "titulo": "Papel Higiênico Institucional Hands Folha Dupla 170m 8 Rolos",
-          "preco": 161.4,
-          "url": "https://www.amazon.com.br/dp/B0HSQG9DWJ",
+          "titulo": "Personal Papel Higiênico Kilométrico Folha Dupla, Com 20 Rolos 50M",
+          "preco": 71.22,
+          "url": "https://www.amazon.com.br/dp/B08YL8CJ97",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Papel Higiênico Cotton Deluxe Folha Dupla 30m Pacote com 24 Rolos",
+          "preco": 61.65,
+          "url": "https://www.amazon.com.br/dp/B0HVX6LTJS",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Papel Higiênico Cotton Deluxe Folha Dupla 30m Pacote com 24 Rolos",
+          "preco": 61.65,
+          "url": "https://www.amazon.com.br/dp/B0HHC34HGJ",
+          "prime": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -653,29 +760,13 @@
           "preco": 111.14,
           "url": "https://www.amazon.com.br/dp/B0F24RW8V2",
           "prime": false,
-          "frete_gratis": false,
-          "similar": true
-        },
-        {
-          "titulo": "Personal VIP - Papel Higiênico Folha Dupla, Branco 24 unidades (Embalagem pode variar)",
-          "preco": 56.97,
-          "url": "https://www.amazon.com.br/dp/B07D5LZZCC",
-          "prime": false,
           "frete_gratis": true,
           "similar": true
         },
         {
-          "titulo": "Papel Higiênico Neve Folha Tripla Leve 32 Pague 28 20 Metros",
-          "preco": 85.0,
-          "url": "https://www.amazon.com.br/dp/B08DZ8WLZ7",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": true
-        },
-        {
-          "titulo": "Personal Papel Higiênico Vip Folha Tripla, 32 Rolos De 20M",
-          "preco": 73.97,
-          "url": "https://www.amazon.com.br/dp/B0C75GP7VP",
+          "titulo": "Personal Papel Higiênico Vip Folha Tripla Com 12 Rolos De 20M",
+          "preco": 19.99,
+          "url": "https://www.amazon.com.br/dp/B0C4CFDJVJ",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -686,43 +777,43 @@
       "busca": "detergente",
       "resultados": [
         {
-          "titulo": "JIMO Lava Louca Gel Detergente Concentrado Desengordurante Super Brilho Limpeza Biodegradavel Rende 20 lavagens 500g",
-          "preco": 28.3,
-          "url": "https://www.amazon.com.br/dp/B08HM98C86",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "Ypê Pack Detergente Clear 500ml (6 unidades)",
-          "preco": 27.8,
-          "url": "https://www.amazon.com.br/dp/B096ZV6PM1",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
           "titulo": "Ypê Pack Detergente Neutro 500ml (6 unidades)",
-          "preco": 20.97,
+          "preco": 17.94,
           "url": "https://www.amazon.com.br/dp/B096ZVGWYB",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
         },
         {
-          "titulo": "Ypê Detergente Clear 5L",
-          "preco": 35.99,
-          "url": "https://www.amazon.com.br/dp/B076BJMK4N",
+          "titulo": "Ypê Pack Detergente Limão 500ml (6 unidades)",
+          "preco": 17.94,
+          "url": "https://www.amazon.com.br/dp/B096ZW6VMY",
           "prime": false,
           "frete_gratis": true,
           "similar": true
         },
         {
           "titulo": "Ypê Detergente Neutro 5L",
-          "preco": 32.9,
+          "preco": 27.39,
           "url": "https://www.amazon.com.br/dp/B07HZMBBBQ",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Ypê Detergente Maçã 500ml Pack com 6 Unidades",
+          "preco": 27.8,
+          "url": "https://www.amazon.com.br/dp/B0HT48CQDB",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Detergente para Lava-Louças Líquido Concentrado Cif Clear, 420ml",
+          "preco": 6.99,
+          "url": "https://www.amazon.com.br/dp/B08KHZ2GQT",
+          "prime": false,
+          "frete_gratis": true,
           "similar": true
         }
       ]
@@ -732,10 +823,10 @@
       "resultados": [
         {
           "titulo": "Sal Marinho Integral Fino BR Spices, 1kg",
-          "preco": 22.99,
+          "preco": 8.31,
           "url": "https://www.amazon.com.br/dp/B0D3VLTGV4",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         },
         {
@@ -743,7 +834,7 @@
           "preco": 2.59,
           "url": "https://www.amazon.com.br/dp/B0073X07G4",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": true
         },
         {
@@ -756,18 +847,18 @@
         },
         {
           "titulo": "Natu's, Sal Marinho, 1 Kilo",
-          "preco": 6.22,
+          "preco": 6.55,
           "url": "https://www.amazon.com.br/dp/B0D9JB5VG7",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Sal Marinho de Mossoró Smart, Fino, 1kg",
-          "preco": 12.4,
-          "url": "https://www.amazon.com.br/dp/B07XSJ2PCM",
+          "titulo": "Sal Marinho Moído Iodado 1kg - Grings",
+          "preco": 8.9,
+          "url": "https://www.amazon.com.br/dp/B07X7XL5XB",
           "prime": false,
-          "frete_gratis": false,
+          "frete_gratis": true,
           "similar": false
         }
       ]
