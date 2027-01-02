@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2027-01-01T07:01:44-04:00",
+  "gerado_em": "2027-01-02T06:55:10-04:00",
   "fonte": "Amazon Brasil",
   "url": "https://www.amazon.com.br/",
   "itens": [
@@ -23,19 +23,19 @@
           "similar": false
         },
         {
-          "titulo": "Arroz Branco Tipo 1 Camil Reserva Especial, 5 kg",
-          "preco": 29.49,
-          "url": "https://www.amazon.com.br/dp/B08RKS378D",
-          "prime": false,
-          "frete_gratis": false,
-          "similar": false
-        },
-        {
           "titulo": "Tio João Arroz Parboilizado - 5Kg",
           "preco": 28.99,
           "url": "https://www.amazon.com.br/dp/B09XJN6H92",
           "prime": false,
           "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Arroz Branco Tipo 1 Camil Reserva Especial, 5 kg",
+          "preco": 29.49,
+          "url": "https://www.amazon.com.br/dp/B08RKS378D",
+          "prime": false,
+          "frete_gratis": false,
           "similar": false
         },
         {
@@ -106,7 +106,7 @@
         },
         {
           "titulo": "Açúcar Refinado 1kg Fardo 10 UN União",
-          "preco": 58.13,
+          "preco": 61.75,
           "url": "https://www.amazon.com.br/dp/B07WJVPKCW",
           "prime": false,
           "frete_gratis": true,
@@ -142,9 +142,9 @@
       "busca": "café 500g",
       "resultados": [
         {
-          "titulo": "CAFE PILAO CAFETERIA ESPECIALIDADES ESPRESSO POUCH 500G",
-          "preco": 35.49,
-          "url": "https://www.amazon.com.br/dp/B0H2FGZM6S",
+          "titulo": "Café Tradicional Rei do Café 500g – Arábica Especial da Alta Mogiana, Torra Escura, Sabor Rico e Encorpado, Moído Fresco",
+          "preco": 45.49,
+          "url": "https://www.amazon.com.br/dp/B0DD1SFXP3",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -167,7 +167,7 @@
         },
         {
           "titulo": "Café Extraforte Melitta Vácuo 500g",
-          "preco": 23.31,
+          "preco": 21.89,
           "url": "https://www.amazon.com.br/dp/B0182A2A0M",
           "prime": false,
           "frete_gratis": true,
@@ -175,7 +175,7 @@
         },
         {
           "titulo": "Café Tradicional Melitta Pouch 500g",
-          "preco": 23.31,
+          "preco": 24.6,
           "url": "https://www.amazon.com.br/dp/B01HBW0Q4E",
           "prime": false,
           "frete_gratis": true,
@@ -219,12 +219,12 @@
           "similar": true
         },
         {
-          "titulo": "OLEO DE SOJA 900ML - COAMO",
-          "preco": 18.77,
-          "url": "https://www.amazon.com.br/dp/B0FBCDG4NH",
+          "titulo": "ÓLEO DE SOJA LIZA 900ML - KIT COM 6 UNIDADES",
+          "preco": 68.9,
+          "url": "https://www.amazon.com.br/dp/B0HN2HLQBN",
           "prime": false,
-          "frete_gratis": true,
-          "similar": false
+          "frete_gratis": false,
+          "similar": true
         }
       ]
     },
@@ -244,7 +244,7 @@
           "preco": 7.99,
           "url": "https://www.amazon.com.br/dp/B09VYF7G5B",
           "prime": false,
-          "frete_gratis": true,
+          "frete_gratis": false,
           "similar": false
         },
         {
@@ -309,9 +309,9 @@
           "similar": false
         },
         {
-          "titulo": "Farinha de Mandioca Grossa Crua 1Kg Mani",
-          "preco": 9.0,
-          "url": "https://www.amazon.com.br/dp/B0FBC12NNQ",
+          "titulo": "FARINHA MANDIOCA FINA CALDO NOBRE 1KG",
+          "preco": 8.44,
+          "url": "https://www.amazon.com.br/dp/B0HLM5L4V6",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -355,7 +355,7 @@
         },
         {
           "titulo": "Macarrão Espaguete n8 com Ovos Barilla 500g",
-          "preco": 7.01,
+          "preco": 7.0,
           "url": "https://www.amazon.com.br/dp/B08DJF91H8",
           "prime": false,
           "frete_gratis": false,
@@ -371,6 +371,14 @@
       "busca": "frango congelado",
       "resultados": [
         {
+          "titulo": "Espetto Carioca De Frango Congelado 500 G",
+          "preco": 28.99,
+          "url": "https://www.amazon.com.br/dp/B0H5NMRNMT",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
+        },
+        {
           "titulo": "Korin Fígado de Frango Congelado",
           "preco": 10.49,
           "url": "https://www.amazon.com.br/dp/B0GWLLDLG5",
@@ -380,7 +388,7 @@
         },
         {
           "titulo": "Korin Filé de Peito de Frango Congelado Boa Pedida",
-          "preco": 56.99,
+          "preco": 56.49,
           "url": "https://www.amazon.com.br/dp/B0GKF18XKF",
           "prime": false,
           "frete_gratis": false,
@@ -437,17 +445,17 @@
           "similar": false
         },
         {
-          "titulo": "Prieto Linguiça De Picanha Suína Refrigerada 400 G",
-          "preco": 25.29,
-          "url": "https://www.amazon.com.br/dp/B0H5TR4TMS",
+          "titulo": "Picanha Suína Ao Alho Seara Gourmet - - 800 g",
+          "preco": 49.49,
+          "url": "https://www.amazon.com.br/dp/B0H9BKFQ4X",
           "prime": false,
           "frete_gratis": false,
           "similar": false
         },
         {
-          "titulo": "Picanha Suína Ao Alho Seara Gourmet - - 800 g",
-          "preco": 49.49,
-          "url": "https://www.amazon.com.br/dp/B0H9BKFQ4X",
+          "titulo": "Prieto Linguiça De Picanha Suína Refrigerada 400 G",
+          "preco": 25.29,
+          "url": "https://www.amazon.com.br/dp/B0H5TR4TMS",
           "prime": false,
           "frete_gratis": false,
           "similar": false
@@ -465,6 +473,14 @@
     {
       "busca": "bacalhau",
       "resultados": [
+        {
+          "titulo": "Display Nutrisco Atum e Bacalhau 48 tubos de 14g",
+          "preco": 180.4,
+          "url": "https://www.amazon.com.br/dp/B0DK7HKGDL",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
         {
           "titulo": "Bacalhau Do Porto Premium Desfiado Sem Pele E Espinha 1kg",
           "preco": 164.34,
@@ -496,14 +512,6 @@
           "prime": false,
           "frete_gratis": true,
           "similar": false
-        },
-        {
-          "titulo": "Filé De Bacalhau Do Porto Limpo Sem Pele - 2kg",
-          "preco": 546.24,
-          "url": "https://www.amazon.com.br/dp/B0HRYY26RX",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
         }
       ]
     },
@@ -517,6 +525,14 @@
           "prime": false,
           "frete_gratis": true,
           "similar": true
+        },
+        {
+          "titulo": "Bandeja de alimentação de camarão ventosa para uma área de",
+          "preco": 121.5,
+          "url": "https://www.amazon.com.br/dp/B0HYRZ4RRG",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": false
         }
       ]
     },
@@ -524,43 +540,43 @@
       "busca": "sabão em pó",
       "resultados": [
         {
-          "titulo": "Brilhante Lava-Roupas em Pó Perfume e Cuidado Extraordinário Pacote 4kg",
-          "preco": 41.8,
-          "url": "https://www.amazon.com.br/dp/B0FNQ3C9CC",
+          "titulo": "Sabão em Pó Lipon 5kg Rende até 80 Lavagens para Máquina de Lavar Roupas",
+          "preco": 30.96,
+          "url": "https://www.amazon.com.br/dp/B0HFK74QMX",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
-          "titulo": "Lava-Roupas em Pó Omo Todo Ciclo Caixa 2kg",
-          "preco": 24.99,
-          "url": "https://www.amazon.com.br/dp/B0HD2TBTXM",
+          "titulo": "Sabão em Pó Surf 5 em 1 Explosão de Flores 1,6 kg – Rende 28 Lavagens",
+          "preco": 39.9,
+          "url": "https://www.amazon.com.br/dp/B0HS2C2QKB",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Sabão de Coco em Pó Lava Roupas 100% Natural Hipoalergênico 800g - positiv.a eco (Sem perfume)",
+          "preco": 39.99,
+          "url": "https://www.amazon.com.br/dp/B0G87HX775",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "Lava Roupas em Pó Concentrado 4kg Home Land PRO - Brancas e Coloridas",
+          "preco": 36.99,
+          "url": "https://www.amazon.com.br/dp/B0HVFQ7Q54",
           "prime": false,
           "frete_gratis": true,
           "similar": false
         },
         {
           "titulo": "Brilhante Limpeza Total - Sabão Em Pó 2 2Kg",
-          "preco": 27.67,
+          "preco": 18.99,
           "url": "https://www.amazon.com.br/dp/B0B94SLNXK",
           "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "Ypê Lava Roupas em Pó Tixan Maciez 1,6Kg",
-          "preco": 16.99,
-          "url": "https://www.amazon.com.br/dp/B09SNHDHG4",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "Ypê Lava Roupas em Pó Tixan Sensitive Sachê 4Kg",
-          "preco": 39.99,
-          "url": "https://www.amazon.com.br/dp/B09SNFMKH7",
-          "prime": false,
-          "frete_gratis": true,
+          "frete_gratis": false,
           "similar": false
         }
       ]
@@ -589,7 +605,7 @@
           "preco": 27.99,
           "url": "https://www.amazon.com.br/dp/B0GKJLFY2Q",
           "prime": false,
-          "frete_gratis": true,
+          "frete_gratis": false,
           "similar": false
         },
         {
@@ -602,7 +618,7 @@
         },
         {
           "titulo": "Manteiga com Sal Pote de 200g, Aviação",
-          "preco": 19.99,
+          "preco": 18.99,
           "url": "https://www.amazon.com.br/dp/B0CVCQJ5VZ",
           "prime": false,
           "frete_gratis": false,
@@ -700,25 +716,17 @@
       "busca": "papel higiênico",
       "resultados": [
         {
-          "titulo": "Personal Papel Higiênico Kilométrico Folha Dupla, Com 20 Rolos 50M",
-          "preco": 71.22,
-          "url": "https://www.amazon.com.br/dp/B08YL8CJ97",
+          "titulo": "Neve Papel Higiênico Toque de Seda, 30m, Leve 16 Pague 15 Rolos",
+          "preco": 42.75,
+          "url": "https://www.amazon.com.br/dp/B07FNGB4VX",
           "prime": false,
           "frete_gratis": true,
-          "similar": false
+          "similar": true
         },
         {
           "titulo": "Papel Higiênico Cotton Deluxe Folha Dupla 30m Pacote com 24 Rolos",
           "preco": 61.65,
           "url": "https://www.amazon.com.br/dp/B0HVX6LTJS",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": false
-        },
-        {
-          "titulo": "Papel Higiênico Cotton Deluxe Folha Dupla 30m Pacote com 24 Rolos",
-          "preco": 61.65,
-          "url": "https://www.amazon.com.br/dp/B0HHC34HGJ",
           "prime": false,
           "frete_gratis": true,
           "similar": false
@@ -730,6 +738,14 @@
           "prime": false,
           "frete_gratis": true,
           "similar": true
+        },
+        {
+          "titulo": "Papel Higiênico Cotton Deluxe Folha Dupla 30m Pacote com 24 Rolos",
+          "preco": 61.65,
+          "url": "https://www.amazon.com.br/dp/B0HHC34HGJ",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
         },
         {
           "titulo": "Personal Papel Higiênico Vip Folha Tripla Com 12 Rolos De 20M",
@@ -745,30 +761,6 @@
       "busca": "detergente",
       "resultados": [
         {
-          "titulo": "Ypê Pack Detergente Neutro 500ml (6 unidades)",
-          "preco": 17.94,
-          "url": "https://www.amazon.com.br/dp/B096ZVGWYB",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
-          "titulo": "Ypê Pack Detergente Limão 500ml (6 unidades)",
-          "preco": 17.94,
-          "url": "https://www.amazon.com.br/dp/B096ZW6VMY",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
-          "titulo": "Ypê Detergente Neutro 5L",
-          "preco": 27.39,
-          "url": "https://www.amazon.com.br/dp/B07HZMBBBQ",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
           "titulo": "Ypê Detergente Maçã 500ml Pack com 6 Unidades",
           "preco": 27.8,
           "url": "https://www.amazon.com.br/dp/B0HT48CQDB",
@@ -777,9 +769,33 @@
           "similar": true
         },
         {
-          "titulo": "Detergente para Lava-Louças Líquido Concentrado Cif Clear, 420ml",
-          "preco": 6.99,
-          "url": "https://www.amazon.com.br/dp/B08KHZ2GQT",
+          "titulo": "JIMO Lava Louca Gel Detergente Concentrado Desengordurante Super Brilho Limpeza Biodegradavel Rende 20 lavagens 500g",
+          "preco": 30.9,
+          "url": "https://www.amazon.com.br/dp/B08HM98C86",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": false
+        },
+        {
+          "titulo": "DETERGENTE 5L HIPER CONCENTRADO NEUTRO/UN/PREMISSE",
+          "preco": 71.53,
+          "url": "https://www.amazon.com.br/dp/B07QVHBLLY",
+          "prime": false,
+          "frete_gratis": false,
+          "similar": true
+        },
+        {
+          "titulo": "Ypê Pack Detergente Neutro 500ml (6 unidades)",
+          "preco": 17.94,
+          "url": "https://www.amazon.com.br/dp/B096ZVGWYB",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
+        },
+        {
+          "titulo": "Ypê Detergente Neutro 5L",
+          "preco": 27.39,
+          "url": "https://www.amazon.com.br/dp/B07HZMBBBQ",
           "prime": false,
           "frete_gratis": true,
           "similar": true
@@ -806,20 +822,20 @@
           "similar": true
         },
         {
-          "titulo": "Br Spices Sal Marinho Integral Fino Br Spices Pouch 1Kg (Embalagem com 3)",
-          "preco": 24.93,
-          "url": "https://www.amazon.com.br/dp/B0HK24YN84",
-          "prime": false,
-          "frete_gratis": true,
-          "similar": true
-        },
-        {
           "titulo": "Natu's, Sal Marinho, 1 Kilo",
           "preco": 6.55,
           "url": "https://www.amazon.com.br/dp/B0D9JB5VG7",
           "prime": false,
           "frete_gratis": true,
           "similar": false
+        },
+        {
+          "titulo": "Br Spices Sal Marinho Integral Fino Br Spices Pouch 1Kg (Embalagem com 3)",
+          "preco": 24.93,
+          "url": "https://www.amazon.com.br/dp/B0HK24YN84",
+          "prime": false,
+          "frete_gratis": true,
+          "similar": true
         },
         {
           "titulo": "Sal Marinho Moído Iodado 1kg - Grings",
